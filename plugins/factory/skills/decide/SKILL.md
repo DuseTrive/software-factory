@@ -78,4 +78,4 @@ Follow `${CLAUDE_PLUGIN_ROOT}/references/stack-rules.md`.
 
 Each document: show it, get corrections, then set `Status: approved by <owner> on <YYYY-MM-DD>` and add a line to `.wrapup/DECISIONS.md`. When all five are approved, say the next step is for the owner to type `/factory:lock`, and that after the lock these documents change only through `/factory:change`.
 
-When the flows are approved, run `/factory:progress` to seed the plan (`docs/progress/PLAN.md`): it gives the owner a percent for the whole job from then on. Anything the owner adds later goes into the plan first.
+When the flows are approved, run `/factory:progress` to seed the plan (`docs/progress/PLAN.md`): it gives the owner a percent for the whole job from then on. Ask the owner to name the main parts of the project (for example UI, API, database, device), add each with `--section`, and move the flow items into the part they belong to. Anything the owner adds later goes into the plan first.

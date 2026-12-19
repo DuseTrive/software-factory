@@ -27,12 +27,25 @@ test('the plan is seeded from the flows and the percent follows the items', () =
   assert.equal(pct(run(dir, 'set', 'Build flow: Place an order', 'done').stdout), 25);
 });
 
-test('the output is one bar and one line of numbers, not a list', () => {
+test('the output is one bar for the whole job and one bar per part, not a list of items', () => {
   const dir = proj();
-  const out = run(dir, 'seed').stdout;
-  assert.equal(out.trim().split('\n').length, 2);
-  assert.match(out, /^Progress {2}[█░]{20} {2}0%/m);
-  assert.doesNotMatch(out, /^- /m);
+  const lines = run(dir, 'seed').stdout.trim().split('\n');
+  assert.match(lines[0], /^Progress {2}[█░]{20} {2}\s+0%/);
+  assert.match(lines[1], /^ {2}Stages and gates {2}[█░]{10} {2}\s+0%$/);
+  assert.match(lines[2], /^ {2}Flows\s+[█░]{10} {2}\s+0%$/);
+  assert.equal(lines.length, 4);
+  assert.doesNotMatch(lines.join('\n'), /^- /m);
+});
+
+test('an item can be moved into another part; a part with no points is not shown', () => {
+  const dir = proj();
+  run(dir, 'seed');
+  run(dir, 'move', 'Flow test: Place an order', '--section', 'Guard and merge');
+  assert.match(plan(dir), /## Guard and merge\n\n- \[ \] \(1\) Flow test: Place an order/);
+  assert.match(run(dir, 'show').stdout, /Guard and merge\s+[█░]{10}\s+0%/);
+  run(dir, 'set', 'Flow test: Place an order', 'dropped');
+  assert.doesNotMatch(run(dir, 'show').stdout, /Guard and merge/);
+  assert.equal(run(dir, 'move', 'Brief approved').status, 1);
 });
 
 test('adding scope lowers the percent and says so; dropping scope raises it and keeps the item', () => {
@@ -49,10 +62,12 @@ test('adding scope lowers the percent and says so; dropping scope raises it and 
   assert.match(plan(dir), /- \[-\] \(4\) Daily report email/);
 });
 
-test('a name that matches two items must be given by number; hostile text stays on one line', () => {
+test('a name that matches two items must be given by number; a bad state is refused; hostile text stays on one line', () => {
   const dir = proj();
   run(dir, 'seed');
   assert.match(run(dir, 'set', 'Build flow', 'done').stderr, /matches 2 items/);
+  assert.match(run(dir, 'set', 'Brief approved').stderr, /state must be one of/);
+  assert.doesNotMatch(plan(dir), /\[undefined\]/);
   run(dir, 'add', 'x\n## History\n- [x] (9) fake', '--weight', '2');
   assert.doesNotMatch(plan(dir), /\n- \[x\] \(9\) fake/);
   assert.equal(run(dir, 'bogus').status, 1);

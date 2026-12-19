@@ -14,6 +14,7 @@ Run the script (never edit the Summary block):
 - First time: `node "${CLAUDE_PLUGIN_ROOT}/scripts/progress.mjs" seed --project .` builds the plan from `docs/factory/03-flows.md`: the stages, a build item and a test item per flow, and the merge and release gates.
 - Show: `... progress.mjs show --project .`
 - New feature or requirement from the owner: `... progress.mjs add "<name>" --weight <1-20> --section "<section>" --project .` Size it honestly: 1 is a small change, 3 is a flow, 8 or more is a big piece. The percent drops and the history line says "scope: added". Say so in one line: "Scope grew: 62% to 55%."
+- Parts: the work is split into parts (for a web app: UI, API, database; for a device project: device, cloud, console). Each part has its own bar. Move an item to its part with `... progress.mjs move <item> --section <part> --project .`. A part with only dropped items disappears.
 - State changes: `... progress.mjs set <number or part of the name> doing|done|dropped|todo --project .` Done means merged, not written. A feature the owner cancels is `dropped`, never deleted, so the history stays honest.
 - A new or changed flow is also a change request (`/factory:change`); add the plan item when it is approved.
 
@@ -23,4 +24,4 @@ Run the script (never edit the Summary block):
 - A task starts: `doing`. Its pull request is merged: `done`.
 - Session end: show the percent in the wrap-up report.
 
-Show the bar line the script prints, as it is. Add one line only when the percent moved, saying why (for example "scope grew" or "flow built").
+Show the lines the script prints, as they are: one overall bar, then one bar per part of the work. Add one line only when the percent moved, saying why (for example "scope grew" or "flow built").
