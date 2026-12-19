@@ -12,6 +12,7 @@ No language or framework is assumed. The factory first gets the project explaine
 | 4. Build | `/factory:build` | Tests first → implement → gate → independent review, in parallel on separate branches and worktrees. Nothing merges without you |
 | Gates | `/factory:test` | Task, PR, merge and release gates: property and fuzz tests, mutation testing, monkey testing, QA walk, dynamic scan and pentest. Repeats until no Critical, High or Medium finding is open |
 | Review | `/factory:review` | Size and scope first, then dependencies, tests, correctness, flows and security. A second agent tries to disprove every finding |
+| Any time | `/factory:docs` | Documents and diagrams for people: solution proposals, design docs, runbooks, workflow charts. Mermaid by default, so GitHub draws them with nothing installed |
 | Any time | `/factory:wrap-up` | Save the handoff notes |
 | Any time | `/factory:change` | Ask to change something locked. Only you can approve and relock |
 | Any time | `/factory:learn` | Send a general lesson back to this repository, tagged, for future projects |
@@ -42,10 +43,13 @@ The factory calls these when they are installed and uses its own fallback when t
 | Tool | Used for |
 | --- | --- |
 | [pstack](https://github.com/cursor/plugins) (Lauren Tan) | `reframe` and `sharpen` to explain the project; `architect`, `interrogate`, `tdd`, `blast-radius` later |
-| [gstack](https://github.com/garrytan/gstack) (Garry Tan) | `office-hours`, plan reviews, `review`, `qa`, `cso` |
+| [gstack](https://github.com/garrytan/gstack) (Garry Tan) | `office-hours`, plan reviews, `review`, `qa`, `cso`; `diagram` and `make-pdf` for documents |
 | [Cloudflare security-audit](https://github.com/cloudflare/security-audit-skill) | Threat model in stage 2, branch security review in stage 4, full audit before a release |
 | [NVIDIA SkillSpector](https://github.com/NVIDIA/SkillSpector) | Scan every third-party skill, plugin or MCP server before it is installed |
 | [Microsoft TokenEconomizer](https://github.com/microsoft/TokenEconomizer) | Keep token use down over long builds |
+| [Anthropic skills](https://github.com/anthropics/skills) | `doc-coauthoring` for proposals and specs; `docx` and `pdf` for Word and PDF |
+| [draw.io skill](https://github.com/Agents365-ai/drawio-skill) | Editable architecture diagrams, when draw.io desktop is installed |
+| [Mermaid CLI](https://github.com/mermaid-js/mermaid-cli) | PNG, SVG or PDF export of diagrams, only when asked |
 
 Scan each of them before you install it, including these.
 

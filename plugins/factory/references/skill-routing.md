@@ -55,6 +55,19 @@ Names differ by install. pstack in Claude Code is `/pstack:<skill>`. gstack is `
 
 The reasons and the gate table are in `testing-strategy.md`.
 
+## Documents and diagrams
+
+| Job | First choice | Also useful | Fallback when missing |
+| --- | --- | --- | --- |
+| Proposal, spec or decision document | Anthropic `doc-coauthoring` | | The kinds and sections in `/factory:docs` |
+| Word or PDF output | Anthropic `docx`, `pdf` | gstack `make-pdf` (Markdown to PDF) | Markdown; say which skill would produce the file |
+| Flowchart or workflow chart, editable | gstack `diagram` (Mermaid or plain English to `.excalidraw` plus SVG and PNG) | | Mermaid in Markdown |
+| Architecture diagram, editable | draw.io skill (`Agents365-ai/drawio-skill`) | gstack `diagram` | Mermaid `flowchart` with subgraphs |
+| PNG, SVG or PDF of a Mermaid diagram | `mmdc` if on the PATH | `npx @mermaid-js/mermaid-cli` (downloads a browser: ask first) | Leave it as Mermaid; GitHub draws it |
+| Documentation of existing code | gstack `document-generate` | | `/factory:docs` handover kind, from the project map |
+
+Needs: Anthropic's `docx` and `pdf` use Python and Node libraries; gstack `diagram` needs bun and gstack's browser; the draw.io skill needs the draw.io desktop app.
+
 ## Supply chain: scan before you install
 
 Every third-party skill, plugin or MCP server is scanned before it is installed, including the ones on this page and their updates.
@@ -78,4 +91,4 @@ Ask the owner to run these in a terminal when the skill list is unclear:
     claude plugin list
     ls ~/.claude/skills
 
-Install sources, for the owner to run after a scan: pstack (`/plugin marketplace add cursor/plugins`, `/plugin install pstack@cursor-plugins`), gstack (`garrytan/gstack`), Cloudflare (`cloudflare/security-audit-skill`, copy `skills/security-audit` into `~/.claude/skills/`), SkillSpector (`python -m pip install --upgrade skillspector`, Python 3.12 or 3.13), TokenEconomizer (`microsoft/TokenEconomizer`). Check each project's README for the current steps; these change.
+Install sources, for the owner to run after a scan: pstack (`/plugin marketplace add cursor/plugins`, `/plugin install pstack@cursor-plugins`), gstack (`garrytan/gstack`), Cloudflare (`cloudflare/security-audit-skill`, copy `skills/security-audit` into `~/.claude/skills/`), SkillSpector (`python -m pip install --upgrade skillspector`, Python 3.12 or 3.13), TokenEconomizer (`microsoft/TokenEconomizer`), Anthropic skills (`anthropics/skills`, no tagged releases: pin a commit; checked at `c82f95b` on 2026-12-19), draw.io skill (`Agents365-ai/drawio-skill`, tag `v3.5.1` on 2026-12-19), Mermaid CLI (`@mermaid-js/mermaid-cli`). Check each project's README for the current steps; these change.

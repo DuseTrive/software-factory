@@ -15,7 +15,7 @@ The factory takes a rough idea, or an existing repo, through five stages. Nothin
 | 3. Lock | `/factory:lock` | hooks, agents, guard, CLAUDE.md, `.factory/protected.lock` | the owner types it |
 | 4. Build | `/factory:build` | code, on agent branches, reviewed | anyone |
 | Gates | `/factory:test`, `/factory:review` | test gates (fuzz, mutation, monkey, QA, pentest) and code review with refutation | anyone |
-| 5. Keep going | `/factory:wrap-up`, `/factory:change`, `/factory:learn` | notes, change requests, lessons for the next project | anyone / owner |
+| 5. Keep going | `/factory:wrap-up`, `/factory:change`, `/factory:learn`, `/factory:docs` | notes, change requests, lessons for the next project, documents and diagrams for people | anyone / owner |
 
 ## What to do now
 
