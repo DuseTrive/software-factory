@@ -30,9 +30,11 @@ export function score(items) {
 
 export function summary(items) {
   const all = score(items);
-  const sections = [...new Set(items.map((i) => i.section))].map((s) => ({ s, ...score(items.filter((i) => i.section === s)) })).filter((x) => x.total);
-  const next = items.filter((i) => i.mark === '~' || i.mark === ' ').slice(0, 5).map((i) => `${i.mark === '~' ? 'in progress' : 'next'}: ${i.name}`);
-  return [`**${all.percent}% complete** (${all.done} of ${all.total} points; ${all.open} items open). Updated ${today()}.`, '', ...sections.map((x) => `- ${x.s}: ${x.percent}% (${x.done}/${x.total})`), '', ...next.map((n) => `- ${n}`)].join('\n');
+  const width = 20;
+  const filled = Math.round((all.percent / 100) * width);
+  const bar = `${'█'.repeat(filled)}${'░'.repeat(width - filled)}`;
+  const next = items.find((i) => i.mark === '~') ?? items.find((i) => i.mark === ' ');
+  return [`Progress  ${bar}  ${all.percent}%`, `${all.done} of ${all.total} pts · ${all.open} open${next ? ` · next: ${next.name}` : ''}`].join('\n');
 }
 
 export function refresh(text, note = '') {

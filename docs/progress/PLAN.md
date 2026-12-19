@@ -5,17 +5,8 @@ The percent is computed from the items below. Add items when scope grows; mark o
 ## Summary
 
 <!-- summary:start -->
-**49% complete** (29.5 of 60 points; 17 items open). Updated 2026-12-19.
-
-- Plan: 69% (25/36)
-- Now: 50% (4.5/9)
-- Next: 0% (0/15)
-
-- next: Flow test: Install the factory into a project
-- next: Flow test: Block an agent's file edit
-- next: Flow test: Block an agent's shell command
-- next: Flow test: Verify the lock
-- next: Flow test: Run a gate
+Progress  ██████████░░░░░░░░░░  49%
+29.5 of 60 pts · 17 open · next: Owner merge and ship tools (PR 7)
 <!-- summary:end -->
 
 ## Plan

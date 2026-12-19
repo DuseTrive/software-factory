@@ -23,4 +23,4 @@ Run the script (never edit the Summary block):
 - A task starts: `doing`. Its pull request is merged: `done`.
 - Session end: show the percent in the wrap-up report.
 
-Report in at most three lines: the percent, what changed since last time, and the next item.
+Show the bar line the script prints, as it is. Add one line only when the percent moved, saying why (for example "scope grew" or "flow built").

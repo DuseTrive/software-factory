@@ -14,14 +14,25 @@ const proj = () => {
 };
 const run = (dir, ...args) => spawnSync(process.execPath, [script, ...args, '--project', dir], { encoding: 'utf8', env: { ...process.env, FACTORY_TODAY: '2026-12-19' } });
 const plan = (dir) => readFileSync(join(dir, 'docs', 'progress', 'PLAN.md'), 'utf8');
+const pct = (out) => Number(out.match(/ (\d+)%/)[1]);
 
 test('the plan is seeded from the flows and the percent follows the items', () => {
   const dir = proj();
-  assert.match(run(dir, 'seed').stdout, /\*\*0% complete\*\* \(0 of 16 points/);
+  const seeded = run(dir, 'seed').stdout;
+  assert.match(seeded, /0 of 16 pts/);
+  assert.equal(pct(seeded), 0);
   assert.match(plan(dir), /Build flow: Place an order/);
-  assert.match(run(dir, 'set', 'Brief approved', 'done').stdout, /6% complete/);
-  assert.match(run(dir, 'set', 'Build flow: Place an order', 'doing').stdout, /16% complete/);
-  assert.match(run(dir, 'set', 'Build flow: Place an order', 'done').stdout, /25% complete/);
+  assert.equal(pct(run(dir, 'set', 'Brief approved', 'done').stdout), 6);
+  assert.equal(pct(run(dir, 'set', 'Build flow: Place an order', 'doing').stdout), 16);
+  assert.equal(pct(run(dir, 'set', 'Build flow: Place an order', 'done').stdout), 25);
+});
+
+test('the output is one bar and one line of numbers, not a list', () => {
+  const dir = proj();
+  const out = run(dir, 'seed').stdout;
+  assert.equal(out.trim().split('\n').length, 2);
+  assert.match(out, /^Progress {2}[█░]{20} {2}0%/m);
+  assert.doesNotMatch(out, /^- /m);
 });
 
 test('adding scope lowers the percent and says so; dropping scope raises it and keeps the item', () => {
@@ -29,13 +40,12 @@ test('adding scope lowers the percent and says so; dropping scope raises it and 
   run(dir, 'seed');
   run(dir, 'set', '1', 'done');
   run(dir, 'set', '2', 'done');
-  const before = run(dir, 'show').stdout.match(/(\d+)% complete/)[1];
-  const added = run(dir, 'add', 'Daily report email', '--weight', '4', '--section', 'Reports').stdout.match(/(\d+)% complete/)[1];
-  assert.ok(Number(added) < Number(before));
+  const before = pct(run(dir, 'show').stdout);
+  const added = pct(run(dir, 'add', 'Daily report email', '--weight', '4', '--section', 'Reports').stdout);
+  assert.ok(added < before);
   assert.match(plan(dir), /scope: added "Daily report email"/);
   assert.match(plan(dir), /## Reports\n\n- \[ \] \(4\) Daily report email/);
-  const dropped = run(dir, 'set', 'Daily report email', 'dropped').stdout.match(/(\d+)% complete/)[1];
-  assert.equal(dropped, before);
+  assert.equal(pct(run(dir, 'set', 'Daily report email', 'dropped').stdout), before);
   assert.match(plan(dir), /- \[-\] \(4\) Daily report email/);
 });
 
