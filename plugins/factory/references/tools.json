@@ -2,8 +2,20 @@
   "node": {
     "floor": 26,
     "install": {
-      "win32": ["winget", "install", "--id", "OpenJS.NodeJS.LTS", "--exact", "--source", "winget"],
-      "darwin": ["brew", "install", "node"],
+      "win32": [
+        "winget",
+        "install",
+        "--id",
+        "OpenJS.NodeJS.LTS",
+        "--exact",
+        "--source",
+        "winget"
+      ],
+      "darwin": [
+        "brew",
+        "install",
+        "node"
+      ],
       "linux": null
     }
   },
@@ -13,31 +25,99 @@
       "kind": "cli",
       "required": true,
       "for": "everything",
-      "check": ["git", "--version"],
-      "install": { "win32": ["winget", "install", "--id", "Git.Git", "--exact", "--source", "winget"], "darwin": ["xcode-select", "--install"], "linux": null }
+      "check": [
+        "git",
+        "--version"
+      ],
+      "install": {
+        "win32": [
+          "winget",
+          "install",
+          "--id",
+          "Git.Git",
+          "--exact",
+          "--source",
+          "winget"
+        ],
+        "darwin": [
+          "xcode-select",
+          "--install"
+        ],
+        "linux": null
+      }
     },
     {
       "name": "skillspector",
       "kind": "cli",
       "for": "scanning every outside skill before it is installed",
-      "check": ["skillspector", "--version"],
+      "check": [
+        "skillspector",
+        "--version"
+      ],
       "pin": "v2.14.0",
       "repo": "NVIDIA/SkillSpector",
-      "install": { "any": ["python", "-m", "pip", "install", "--upgrade", "skillspector==2.14.0"] }
+      "install": {
+        "any": [
+          "python",
+          "-m",
+          "pip",
+          "install",
+          "--upgrade",
+          "skillspector==2.14.0"
+        ]
+      }
     },
     {
       "name": "gitleaks",
       "kind": "cli",
       "for": "the secret scan gate",
-      "check": ["gitleaks", "version"],
-      "install": { "win32": ["winget", "install", "--id", "Gitleaks.Gitleaks", "--exact", "--source", "winget"], "darwin": ["brew", "install", "gitleaks"], "linux": null }
+      "check": [
+        "gitleaks",
+        "version"
+      ],
+      "install": {
+        "win32": [
+          "winget",
+          "install",
+          "--id",
+          "Gitleaks.Gitleaks",
+          "--exact",
+          "--source",
+          "winget"
+        ],
+        "darwin": [
+          "brew",
+          "install",
+          "gitleaks"
+        ],
+        "linux": null
+      }
     },
     {
       "name": "bun",
       "kind": "cli",
       "for": "gstack's diagram and browser skills",
-      "check": ["bun", "--version"],
-      "install": { "win32": ["winget", "install", "--id", "Oven-sh.Bun", "--exact", "--source", "winget"], "darwin": ["brew", "install", "oven-sh/bun/bun"], "linux": null }
+      "check": [
+        "bun",
+        "--version"
+      ],
+      "install": {
+        "win32": [
+          "winget",
+          "install",
+          "--id",
+          "Oven-sh.Bun",
+          "--exact",
+          "--source",
+          "winget"
+        ],
+        "darwin": [
+          "brew",
+          "install",
+          "oven-sh/bun/bun"
+        ],
+        "linux": null
+      }
     },
     {
       "name": "pstack",
@@ -46,7 +126,8 @@
       "repo": "cursor/plugins",
       "pin": "21fd23b",
       "marketplace": "cursor-plugins",
-      "plugin": "pstack"
+      "plugin": "pstack",
+      "commit": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
     },
     {
       "name": "gstack",
@@ -56,7 +137,10 @@
       "pin": "v1.113.1.0",
       "marketplace": "gstack",
       "plugin": "gstack",
-      "needs": ["bun"]
+      "needs": [
+        "bun"
+      ],
+      "commit": "5f8995cc2232539f9e991e1f7c05064f63d2663a"
     },
     {
       "name": "tokeneconomizer",
@@ -65,7 +149,8 @@
       "repo": "microsoft/TokenEconomizer",
       "pin": "v0.1.0",
       "marketplace": "tokeneconomizer",
-      "plugin": "tokeneconomizer"
+      "plugin": "tokeneconomizer",
+      "commit": "ec8ff5ec7ed5924520ee71b705a920ee64fe2918"
     },
     {
       "name": "document-skills",
@@ -74,7 +159,8 @@
       "repo": "anthropics/skills",
       "pin": "c82f95b",
       "marketplace": "anthropic-agent-skills",
-      "plugin": "document-skills"
+      "plugin": "document-skills",
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0"
     },
     {
       "name": "doc-coauthoring",
@@ -82,7 +168,8 @@
       "for": "proposals and specs in /factory:docs",
       "repo": "anthropics/skills",
       "pin": "c82f95b",
-      "path": "skills/doc-coauthoring"
+      "path": "skills/doc-coauthoring",
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0"
     },
     {
       "name": "security-audit",
@@ -90,7 +177,8 @@
       "for": "threat model, branch security review, release audit",
       "repo": "cloudflare/security-audit-skill",
       "pin": "15939b9e",
-      "path": "skills/security-audit"
+      "path": "skills/security-audit",
+      "commit": "15939b9ecd55c2dcf402c1fb053d370ac94da467"
     },
     {
       "name": "drawio-skill",
@@ -98,7 +186,8 @@
       "for": "editable architecture diagrams (needs the draw.io desktop app)",
       "repo": "Agents365-ai/drawio-skill",
       "pin": "v3.5.1",
-      "path": "skills/drawio-skill"
+      "path": "skills/drawio-skill",
+      "commit": "bb6b351ea78e1ec8d97590050b3cd31cf2718df4"
     }
   ]
 }

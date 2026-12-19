@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const { MANIFEST, check, installTool, sourceDir } = await import(pathToFileURL(join(dirname(fileURLToPath(import.meta.url)), '..', 'plugins', 'factory', 'scripts', 'tools.mjs')));
+const { MANIFEST, check, installTool, scanRecord, sourceDir, which } = await import(pathToFileURL(join(dirname(fileURLToPath(import.meta.url)), '..', 'plugins', 'factory', 'scripts', 'tools.mjs')));
 
 const home = mkdtempSync(join(tmpdir(), 'factory home '));
 process.env.FACTORY_CLAUDE_HOME = home;
@@ -17,12 +17,23 @@ function project() {
   return dir;
 }
 
+const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+
 function fetched(name) {
   const t = MANIFEST.tools.find((x) => x.name === name);
   const dir = sourceDir(t);
   mkdirSync(join(dir, t.path), { recursive: true });
   writeFileSync(join(dir, t.path, 'SKILL.md'), '---\nname: x\n---\n');
-  return dir;
+  git(dir, 'init', '-q');
+  git(dir, 'add', '.');
+  git(dir, '-c', 'user.email=t@example.invalid', '-c', 'user.name=t', 'commit', '-q', '-m', 'pinned');
+  t.commit = git(dir, 'rev-parse', 'HEAD');
+  return t;
+}
+
+function scanned(t, clean = true, extra = {}) {
+  mkdirSync(dirname(scanRecord(t)), { recursive: true });
+  writeFileSync(scanRecord(t), JSON.stringify({ name: t.name, pin: t.pin, commit: t.commit, path: t.path, clean, ...extra }));
 }
 
 test('every tool in the manifest is well formed', () => {
@@ -42,17 +53,38 @@ test('check reports node and every tool', () => {
   assert.deepEqual(rows.slice(1).map((r) => r.name), MANIFEST.tools.map((t) => t.name));
 });
 
-test('install refuses an unfetched or unscanned tool and a bad scope', () => {
+test('install refuses an unfetched, unscanned, moved or unclean tool and a bad scope', () => {
   const dir = project();
   assert.throws(() => installTool('drawio-skill', { scope: 'local', project: dir }), /not fetched/);
-  fetched('drawio-skill');
+  const t = fetched('drawio-skill');
+  writeFileSync(join(sourceDir(t), '.factory-scan.txt'), 'exit: 0\n');
   assert.throws(() => installTool('drawio-skill', { scope: 'local', project: dir }), /no scan on record/);
+  scanned(t, true, { name: 'other-skill' });
+  assert.throws(() => installTool('drawio-skill', { scope: 'local', project: dir }), /no scan on record/);
+  scanned(t, false);
+  assert.throws(() => installTool('drawio-skill', { scope: 'local', project: dir }), /reported findings/);
+  assert.match(installTool('drawio-skill', { scope: 'local', project: dir, acceptFindings: true }), /copied/);
+  writeFileSync(join(sourceDir(t), t.path, 'SKILL.md'), 'changed');
+  git(sourceDir(t), '-c', 'user.email=t@example.invalid', '-c', 'user.name=t', 'commit', '-q', '-am', 'moved');
+  assert.throws(() => installTool('drawio-skill', { scope: 'local', project: dir }), /not the pinned commit/);
   assert.throws(() => installTool('drawio-skill', { scope: 'device', project: dir }), /scope must be/);
 });
 
+test('programs are found on PATH, never in the current folder', () => {
+  const dir = project();
+  writeFileSync(join(dir, process.platform === 'win32' ? 'git.exe' : 'git'), 'planted');
+  const cwd = process.cwd();
+  process.chdir(dir);
+  try {
+    assert.ok(which('git'));
+    assert.notEqual(dirname(which('git')), dir);
+  } finally {
+    process.chdir(cwd);
+  }
+});
+
 test('a scanned skill installs per worktree, per project or per device', () => {
-  const src = fetched('doc-coauthoring');
-  writeFileSync(join(src, '.factory-scan.txt'), 'exit: 0\n');
+  scanned(fetched('doc-coauthoring'));
   const local = project();
   installTool('doc-coauthoring', { scope: 'local', project: local });
   assert.ok(existsSync(join(local, '.claude/skills/doc-coauthoring/SKILL.md')));

@@ -46,10 +46,10 @@ Show the command first; it uses the platform's package manager and may ask for a
 
 Plugins and skills:
 
-1. `tools.mjs scan <name>`: clones the pinned tag or commit into `~/.claude/plugin-sources/` and runs a static SkillSpector scan on that exact copy.
+1. `tools.mjs scan <name>`: clones the pin into `~/.claude/plugin-sources/`, checks it is the exact commit in `tools.json` (a moved tag is refused), runs a static SkillSpector scan on that copy, and records the result outside the copy, so the tool cannot ship its own "clean" record.
 2. Show the findings. Read the scripts the tool runs (setup scripts, hooks, MCP servers) and say in plain words what they do. A high-severity finding, anything that reads credentials, or anything that sends data out: do not install without the owner's written yes after they have read it. A security skill may flag its own attack examples; say when that is what a finding is.
 3. Ask: install `<name>` at `<pin>` for `<scope>`?
-4. `tools.mjs install <name> --scope <local|project|user> --project .`
+4. `tools.mjs install <name> --scope <local|project|user> --project .` It refuses unless the recorded scan is of this tool at this commit. If the scan reported findings, add `--accept-findings` only after the owner has read them and said yes.
 
 Never pass `--no-scan` unless the owner says so in this conversation after being told SkillSpector cannot run here. Never install a different version than the pin; if the owner wants a newer one, update the pin in `tools.json` through a pull request to the factory, and scan again.
 

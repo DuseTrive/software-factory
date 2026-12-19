@@ -1,26 +1,41 @@
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { delimiter, dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const MANIFEST = JSON.parse(readFileSync(join(HERE, '..', 'references', 'tools.json'), 'utf8'));
 export const SCOPES = ['user', 'project', 'local'];
-const SCAN_FILE = '.factory-scan.txt';
-
 const claudeHome = () => process.env.FACTORY_CLAUDE_HOME || join(homedir(), '.claude');
+
+export function which(name) {
+  const exts = process.platform === 'win32' ? (process.env.PATHEXT ?? '.EXE;.CMD;.BAT').split(';') : [''];
+  for (const dir of (process.env.PATH ?? '').split(delimiter)) {
+    if (!isAbsolute(dir)) continue;
+    for (const ext of exts) {
+      const path = join(dir, name + ext);
+      if (existsSync(path) && !statSync(path).isDirectory()) return path;
+    }
+  }
+  return null;
+}
+
 const sh = (program, args, opts = {}) => {
-  const r = spawnSync(program, args, { encoding: 'utf8', ...opts });
-  return { ok: r.status === 0, out: `${r.stdout ?? ''}${r.stderr ?? ''}`.trim(), missing: r.error?.code === 'ENOENT' };
+  const path = which(program);
+  if (!path) return { ok: false, out: `${program} not found on PATH`, missing: true };
+  const r = spawnSync(path, args, { encoding: 'utf8', ...opts });
+  return { ok: r.status === 0, out: `${r.stdout ?? ''}${r.stderr ?? ''}`.trim(), missing: false };
 };
 const tool = (name) => MANIFEST.tools.find((t) => t.name === name) ?? fail(`unknown tool "${name}". Known: ${MANIFEST.tools.map((t) => t.name).join(', ')}`);
 const isCommit = (pin) => /^[0-9a-f]{7,40}$/.test(pin);
 const fail = (message) => {
   throw new Error(`factory tools: ${message}`);
 };
+const headOf = (dir) => sh('git', ['-C', dir, 'rev-parse', 'HEAD']).out;
 
 export const sourceDir = (t) => join(claudeHome(), 'plugin-sources', `${t.repo.split('/')[1]}-${t.pin}`);
+export const scanRecord = (t) => join(claudeHome(), 'plugin-sources', '.scans', `${t.name}-${t.pin}.json`);
 export const skillTarget = (scope, project) => join(scope === 'user' ? claudeHome() : join(project, '.claude'), 'skills');
 
 function pluginList(project) {
@@ -68,10 +83,10 @@ export function fetchTool(name) {
     mkdirSync(dirname(dir), { recursive: true });
     const r = isCommit(t.pin) ? sh('git', ['clone', '--quiet', '--filter=blob:none', url, dir]) : sh('git', ['clone', '--quiet', '--depth', '1', '--branch', t.pin, url, dir]);
     if (!r.ok) fail(`clone failed: ${r.out}`);
-    if (isCommit(t.pin) && !sh('git', ['-C', dir, 'checkout', '--quiet', '--detach', t.pin]).ok) fail(`commit ${t.pin} not found in ${t.repo}`);
+    if (isCommit(t.pin) && !sh('git', ['-C', dir, 'checkout', '--quiet', '--detach', t.commit]).ok) fail(`commit ${t.commit} not found in ${t.repo}`);
   }
-  const head = sh('git', ['-C', dir, 'rev-parse', 'HEAD']).out;
-  if (isCommit(t.pin) && !head.startsWith(t.pin)) fail(`${dir} is at ${head.slice(0, 8)}, not the pinned ${t.pin}. Move it aside and fetch again.`);
+  const head = headOf(dir);
+  if (head !== t.commit) fail(`${dir} is at ${head.slice(0, 12)}, not the pinned commit ${t.commit.slice(0, 12)} (${t.pin}). The tag may have moved: do not install. Move the folder aside and tell the owner.`);
   return dir;
 }
 
@@ -81,8 +96,10 @@ export function scanTool(name) {
   const target = t.path ? join(dir, t.path) : dir;
   const r = sh('skillspector', ['scan', target, '--no-llm']);
   if (r.missing) fail('skillspector is not installed. Install it first: tools.mjs install skillspector');
-  writeFileSync(join(dir, SCAN_FILE), `tool: ${name}\npin: ${t.pin}\nmode: static (--no-llm)\ndate: ${new Date().toISOString()}\nexit: ${r.ok ? 0 : 1}\n\n${r.out}\n`);
-  return { dir, report: r.out, clean: r.ok };
+  const record = scanRecord(t);
+  mkdirSync(dirname(record), { recursive: true });
+  writeFileSync(record, `${JSON.stringify({ name, pin: t.pin, commit: headOf(dir), path: t.path ?? '', mode: 'static (--no-llm)', date: new Date().toISOString(), clean: r.ok, report: r.out }, null, 2)}\n`);
+  return { record, report: r.out, clean: r.ok };
 }
 
 const run = (program, args, opts) => {
@@ -91,7 +108,7 @@ const run = (program, args, opts) => {
   return r.out;
 };
 
-export function installTool(name, { scope = 'user', project = process.cwd(), noScan = false } = {}) {
+export function installTool(name, { scope = 'user', project = process.cwd(), noScan = false, acceptFindings = false } = {}) {
   const t = tool(name);
   if (!SCOPES.includes(scope)) fail(`scope must be one of ${SCOPES.join(', ')}`);
   if (t.kind === 'cli') {
@@ -101,7 +118,13 @@ export function installTool(name, { scope = 'user', project = process.cwd(), noS
   }
   const dir = sourceDir(t);
   if (!existsSync(dir)) fail(`not fetched. Run: tools.mjs scan ${name}`);
-  if (!noScan && !existsSync(join(dir, SCAN_FILE))) fail(`no scan on record for ${dir}. Run: tools.mjs scan ${name}, and show the owner the findings.`);
+  const head = headOf(dir);
+  if (head !== t.commit) fail(`${dir} is at ${head.slice(0, 12)}, not the pinned commit ${t.commit.slice(0, 12)}. Do not install.`);
+  if (!noScan) {
+    const record = existsSync(scanRecord(t)) ? JSON.parse(readFileSync(scanRecord(t), 'utf8')) : null;
+    if (!record || record.name !== name || record.commit !== head || record.path !== (t.path ?? '')) fail(`no scan on record for ${name} at ${t.pin}. Run: tools.mjs scan ${name}, and show the owner the findings.`);
+    if (!record.clean && !acceptFindings) fail(`the scan of ${name} reported findings. Show them to the owner; install only with --accept-findings after their yes.`);
+  }
   if (t.kind === 'plugin') {
     run('claude', ['plugin', 'marketplace', 'add', dir, '--scope', scope], { cwd: project });
     return run('claude', ['plugin', 'install', `${t.plugin}@${t.marketplace}`, '--scope', scope], { cwd: project });
@@ -109,7 +132,7 @@ export function installTool(name, { scope = 'user', project = process.cwd(), noS
   const dest = join(skillTarget(scope, project), t.name);
   cpSync(join(dir, t.path), dest, { recursive: true });
   if (scope === 'local') {
-    const common = resolve(project, sh('git', ['rev-parse', '--git-common-dir'], { cwd: project }).out);
+    const common = resolve(project, sh('git', ['-C', project, 'rev-parse', '--git-common-dir']).out);
     mkdirSync(join(common, 'info'), { recursive: true });
     appendFileSync(join(common, 'info', 'exclude'), `\n.claude/skills/${t.name}/\n`);
   }
@@ -132,11 +155,11 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       process.exitCode = rows.some((r) => !r.ok && (r.required || r.name === 'node')) ? 1 : 0;
     } else if (command === 'fetch') console.log(fetchTool(name));
     else if (command === 'scan') {
-      const { dir, report, clean } = scanTool(name);
-      console.log(`${report}\n\nscan ${clean ? 'passed' : 'reported findings'}; saved to ${join(dir, SCAN_FILE)}. Show the owner the findings before installing.`);
-    } else if (command === 'install') console.log(installTool(name, { scope: arg('--scope') ?? 'user', project, noScan: process.argv.includes('--no-scan') }));
+      const { record, report, clean } = scanTool(name);
+      console.log(`${report}\n\nscan ${clean ? 'passed' : 'reported findings'}; recorded in ${record}. Show the owner the findings before installing.`);
+    } else if (command === 'install') console.log(installTool(name, { scope: arg('--scope') ?? 'user', project, noScan: process.argv.includes('--no-scan'), acceptFindings: process.argv.includes('--accept-findings') }));
     else {
-      console.error('usage: tools.mjs check [--json] [--project dir] | fetch <tool> | scan <tool> | install <tool> --scope user|project|local [--project dir] [--no-scan]');
+      console.error('usage: tools.mjs check [--json] [--project dir] | fetch <tool> | scan <tool> | install <tool> --scope user|project|local [--project dir] [--no-scan] [--accept-findings]');
       process.exitCode = 2;
     }
   } catch (error) {
