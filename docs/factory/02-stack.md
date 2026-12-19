@@ -31,7 +31,7 @@ A: keep plain JavaScript ES modules on Node, with no dependencies.
 - It already meets every hard need, and switching needs evidence the current stack cannot; there is none.
 - Zero dependencies is a promise to every locked project, not only to this repo.
 - B ties on score but adds a dependency and a newer Node floor for no failure we have today.
-- Against A: no type check. A wrong property name is caught only by a test. The 19-case suite runs every script end to end, which is what carries that weight.
+- Against A: no type check. A wrong property name is caught only by a test. The 21-case suite runs every script end to end, which is what carries that weight.
 - What would make A wrong: the guard growing past about 2,000 lines, or a bug a type check would have caught reaching a project. Then move to B.
 
 ## The Node floor (owner's decision, 2026-12-19: always the latest LTS)
@@ -44,7 +44,7 @@ Node 20 reached end of life on 2026-04-30; the docs said "Node 20 or newer". The
 Required: Node 26 or newer. CI tests `lts/*` and `current` on Windows and Ubuntu, so each new release is tested without a change here. `scripts/freshness.mjs` runs weekly and opens an issue when a newer LTS ships; raising the floor is then a one-line pull request.
 
 ## Versions
-- Runtime: Node 26 or newer, the latest LTS (tested on `lts/*` and `current`). The owner's machine has 24.19.0 and needs upgrading.
+- Runtime: Node 26 or newer, the latest LTS (tested on `lts/*` and `current`).
 - git: any version with `worktree` (2.5 or newer).
 - No packages.
 

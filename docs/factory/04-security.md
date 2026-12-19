@@ -41,7 +41,7 @@ Threat model written by the fallback in the routing page (STRIDE per trust bound
 11. Secrets: none are needed. `.env*`, keys and certificates are denied to Read. CI uses only the built-in `github.token`, with `contents: read` and, for the freshness job, `issues: write`.
 
 ## Agent rules
-Never read secret files, run attack tools outside scope, install a skill, push to main, merge, relock, or put anything from another project into this repository (including `SETUP_PROMPT.md` and the kit zip kept beside it).
+Never read secret files, run attack tools outside scope, install a skill, push to main, merge, relock, or put anything from another project into this repository.
 
 ## Rules of engagement
 There is no service to attack. `pentest.scopeHosts` keeps the defaults (localhost, `*.localhost`, `*.test`). No denial of service; nothing outside this machine.

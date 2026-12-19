@@ -47,7 +47,7 @@ Only text the owner writes: briefs, decisions, lessons. Lessons are public and m
 - Readable by a person: skills are short, plain English, at most about 80 lines each.
 
 ## Existing code
-Version 0.3.0. Eleven skills (including `/factory:docs`), a dependency-free installer, eight guard scripts, seven hooks, five agent templates, four lessons and a 19-case `node:test` suite. Everything works; the suite failed to load on Windows because of a dynamic import of a raw drive path (fixed on `fix/windows-test-imports`). The repo had no CI of its own.
+Version 0.3.0. Eleven skills (including `/factory:docs`), a dependency-free installer, eight guard scripts, seven hooks, five agent templates, four lessons and a 21-case `node:test` suite. Everything works; the suite failed to load on Windows because of a dynamic import of a raw drive path (fixed on `fix/windows-test-imports`). The repo had no CI of its own.
 
 ## Glossary
 - Lock: the owner's hash of every locked file, in `.factory/protected.lock`.

@@ -84,7 +84,16 @@
   },
   "largeChangeLabel": "large-change-approved",
   "gates": {
-    "task": [],
+    "task": [
+      {
+        "name": "tests",
+        "run": [
+          "node",
+          "--test",
+          "test/*.test.mjs"
+        ]
+      }
+    ],
     "pr": [
       {
         "name": "secret scan",

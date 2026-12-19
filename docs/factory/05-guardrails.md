@@ -24,9 +24,9 @@ Limits: the defaults (file 250 lines, aim 200; function 50; a change at most 400
 ## Rules already set
 | # | Existing rule | Source | Becomes | Rule id |
 | --- | --- | --- | --- | --- |
-| 1 | Install outside skills only from a tagged release or pinned commit, scanned first | owner's global instructions | review + ci `freshness` | — |
-| 2 | Never merge, no `--force`, no `rm -rf`, ask before outside actions | owner's global instructions | hook `guard-bash` (merge, force); review (rest) | force-push, pr-merge |
-| 3 | Notes in `.wrapup/` | owner's global instructions, README | stays in CLAUDE.md | — |
+| 1 | Scan each outside skill before you install it | README | review + ci `freshness` | — |
+| 2 | Nothing merges without the owner | README | hook `guard-bash`, settings deny | pr-merge |
+| 3 | Notes in `.wrapup/` | README | stays in CLAUDE.md | — |
 
 ## Supply chain
 | Tool | Source | Version | Scan date | Mode | Result |
