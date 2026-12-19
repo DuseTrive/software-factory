@@ -17,7 +17,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: lts/*
       - name: Guard (lock, size, comments, map, corrections)
         run: node .factory/guard/verify.mjs --ci
       - name: Locked paths need the owner's label

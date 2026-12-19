@@ -1,0 +1,53 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [lts/*, current]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: git config --global user.email ci@example.invalid && git config --global user.name ci
+      - run: node --test "test/*.test.mjs"
+
+  freshness:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - name: Compare the Node floor and pinned skills with their latest releases
+        id: check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/freshness.mjs > report.md || echo "stale=1" >> "$GITHUB_OUTPUT"
+      - name: Open or update the freshness issue
+        if: steps.check.outputs.stale == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create freshness --color fbca04 --force
+          n=$(gh issue list --label freshness --state open --json number -q '.[0].number')
+          if [ -n "$n" ]; then gh issue comment "$n" -F report.md; else gh issue create --title "Node or a pinned skill is out of date" --label freshness -F report.md; fi

@@ -11,7 +11,7 @@ After this stage the stack, the flows, the security rules and the guard itself c
 ## 0. Preconditions (stop if any fails)
 
 - `docs/factory/01-brief.md` to `04-security.md` and `06-testing.md` each have `Status: approved`. `05-guardrails.md` and `.factory/config.json` exist and `owner` is filled in.
-- Node 20 or newer and git are on the PATH (the guard needs nothing else).
+- Node 26 or newer and git are on the PATH (the guard needs nothing else).
 - The folder is a git repository with at least one commit. If it has none, ask the owner to make the first commit; do not make it yourself on a main branch.
 - You are on a branch named `setup/factory`, not a main branch. Create it if needed.
 - Pull lessons: `node "${CLAUDE_PLUGIN_ROOT}/scripts/learnings.mjs" find --any --tags phase:lock,area:hooks,stack:<chosen>,os:<owner's OS>`.

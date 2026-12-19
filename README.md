@@ -24,7 +24,7 @@ No language or framework is assumed. The factory first gets the project explaine
     /plugin marketplace add DuseTrive/software-factory
     /plugin install factory@software-factory
 
-Needs Node 20 or newer and git. The guard has no other dependencies.
+Needs Node 26 or newer (the latest LTS) and git. The guard has no other dependencies. A weekly check opens an issue here when a newer LTS ships or a pinned outside skill releases, so this line stays current.
 
 ## What gets locked, and how
 
@@ -78,6 +78,7 @@ The factory includes the wrap-up skill as `/factory:wrap-up` and uses `.wrapup/`
 
 ## Tests
 
-    node --test test/factory.test.mjs
+    node --test "test/*.test.mjs"
+    node scripts/freshness.mjs   # is the Node floor still the latest LTS, are pinned skills current?
 
 MIT licensed.
