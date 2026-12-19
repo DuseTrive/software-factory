@@ -14,6 +14,7 @@ No language or framework is assumed. The factory first gets the project explaine
 | Gates | `/factory:test` | Task, PR, merge and release gates: property and fuzz tests, mutation testing, monkey testing, QA walk, dynamic scan and pentest. Repeats until no Critical, High or Medium finding is open |
 | Review | `/factory:review` | Size and scope first, then dependencies, tests, correctness, flows and security. A second agent tries to disprove every finding |
 | Any time | `/factory:docs` | Documents and diagrams for people: solution proposals, design docs, runbooks, workflow charts. Mermaid by default, so GitHub draws them with nothing installed |
+| Any time | `/factory:progress` | How far the whole planned work is, as a percent. New features and requirements go into the plan first, so the percent drops and the history says why. Plan: `docs/progress/PLAN.md` |
 | Any time | `/factory:wrap-up` | Save the handoff notes |
 | Any time | `/factory:change` | Ask to change something locked. Only you can approve and relock |
 | Any time | `/factory:learn` | Send a general lesson back to this repository, tagged, for future projects |

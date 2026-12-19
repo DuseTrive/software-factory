@@ -1,7 +1,7 @@
 {
   "name": "factory",
   "displayName": "Software Factory",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Take any project from a rough idea to locked, guarded, agent-built software: discover, decide the stack, flows and security, lock, build, wrap up, and learn.",
   "author": { "name": "DuseTrive" },
   "repository": "https://github.com/DuseTrive/software-factory",

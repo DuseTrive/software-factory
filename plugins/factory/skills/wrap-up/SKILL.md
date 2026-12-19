@@ -32,6 +32,8 @@ Formats:
 1. Create `.wrapup/` with empty `STATE.md`, `DECISIONS.md`, `ISSUES.md`, `LOG.md` (skip any that exist).
 2. Skip if the project's `CLAUDE.md` already has a wrap-up or factory notes section; otherwise append a `## Wrap-up rules for this project` section (create the file if missing) for rules unique to this project; ask the user what to put there, or leave a placeholder line.
 
+If `docs/progress/PLAN.md` exists, run `/factory:progress show` and put the overall percent, each part's bar and the next item at the top of `.wrapup/STATE.md`.
+
 ## Working rules between wrap-ups
 
 - As things happen, append to `DECISIONS.md` and `ISSUES.md`. Rewrite `STATE.md` when direction changes.
