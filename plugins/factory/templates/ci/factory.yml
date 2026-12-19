@@ -18,24 +18,24 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: lts/*
-      - name: Guard (lock, size, comments, map, corrections)
-        run: node .factory/guard/verify.mjs --ci
-      - name: Base branch's guard, for the next step
+      - name: Base branch's guard (its code and its settings, not the pull request's)
         if: github.event_name == 'pull_request'
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           path: base-guard
-      - name: Locked paths need the owner's label (checked by the base branch's guard, not the pull request's)
+      - name: Locked paths need the owner's label
         if: github.event_name == 'pull_request'
         env:
           PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
         run: |
           if [ -f base-guard/.factory/guard/protected.mjs ]; then
-            FACTORY_ROOT="$GITHUB_WORKSPACE" node base-guard/.factory/guard/protected.mjs --base "origin/${{ github.base_ref }}"
+            FACTORY_ROOT="$GITHUB_WORKSPACE" FACTORY_POLICY_ROOT="$GITHUB_WORKSPACE/base-guard" node base-guard/.factory/guard/protected.mjs --base "origin/${{ github.base_ref }}"
           else
             echo "The base branch has no guard yet: this pull request installs it, so the owner reviews it by hand."
           fi
+      - name: Guard (lock, size, comments, map, corrections)
+        run: node .factory/guard/verify.mjs --ci
       - name: Change is small enough to review
         if: github.event_name == 'pull_request'
         env:

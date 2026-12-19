@@ -129,6 +129,21 @@ test('fileCheck never gets a file name that a shell would act on, in string or a
   assert.equal(run(evil).status, 2);
 });
 
+test('a pull request cannot approve itself by renaming the approval label', () => {
+  const dir = locked();
+  git(dir, 'branch', 'base');
+  git(dir, 'checkout', '-q', '-b', 'pr');
+  const cfg = join(dir, '.factory', 'config.json');
+  writeFileSync(cfg, JSON.stringify({ ...JSON.parse(readFileSync(cfg, 'utf8')), approvalLabel: 'bug' }));
+  git(dir, 'commit', '-q', '--no-verify', '-am', 'rename label');
+  const baseDir = mkdtempSync(join(tmpdir(), 'factory base '));
+  git(dir, 'worktree', 'add', '-q', '--detach', baseDir, 'base');
+  const check = (policy) => spawnSync(process.execPath, ['.factory/guard/protected.mjs', '--base', 'base'], { cwd: dir, encoding: 'utf8', env: { ...process.env, PR_LABELS: 'bug', FACTORY_ROOT: '', FACTORY_POLICY_ROOT: policy } });
+  assert.equal(check('').status, 0);
+  assert.equal(check(baseDir).status, 1);
+  assert.equal(spawnSync(process.execPath, ['.factory/guard/protected.mjs', '--base', 'base'], { cwd: dir, encoding: 'utf8', env: { ...process.env, PR_LABELS: ',', FACTORY_ROOT: '', FACTORY_POLICY_ROOT: baseDir } }).status, 1);
+});
+
 test('hooks block edits and commits on a main branch', () => {
   const dir = locked();
   git(dir, 'checkout', '-q', 'main');

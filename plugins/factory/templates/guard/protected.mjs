@@ -60,7 +60,7 @@ if (isEntry(import.meta.url)) {
   } else if (args.includes('--base')) {
     const base = args[args.indexOf('--base') + 1];
     const hits = changedSince(base);
-    const approved = (process.env.PR_LABELS ?? '').split(',').includes(config.approvalLabel);
+    const approved = Boolean(config.approvalLabel) && (process.env.PR_LABELS ?? '').split(',').filter(Boolean).includes(config.approvalLabel);
     if (hits.length && !approved) {
       console.log([`protected: ${hits.length} protected path(s) changed since ${base}. Needs the "${config.approvalLabel}" label (${config.owner} only).`, ...hits.slice(0, 50)].join('\n'));
       process.exitCode = 1;
