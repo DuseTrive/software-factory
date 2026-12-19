@@ -28,7 +28,7 @@
  ".githooks/pre-commit": "596139ff354b8cec740e110e8ff932ad57645d3094625642b7994181896a783d",
  ".githooks/pre-push": "a589f94d39890500a9a83e2142c29240da833adb3d6f3a415f3cbbe2d05d5080",
  ".github/workflows/ci.yml": "63fa66e2d8a0d568a7603822d57138bdc676c321ba6a08ff15c165324e4c068b",
- ".github/workflows/factory.yml": "4f0aeb788e941ae31232b211b7ff107888fa62ebf118389ad44ac3ed9bbd5e38",
+ ".github/workflows/factory.yml": "971b00318883c3121fe75b68409f8b9a5d3acaa9057dbddb57f9afebc4763a70",
  "CLAUDE.md": "9e3bdb78df83294d4bd8290eb977ed9ebec5d35f22add5c85d29e4ac67034296",
  "docs/factory/01-brief.md": "b08b8a7c4fd9d4306f2b0a56bf3959bbabfb5b01519d42efabd4a8b6f940f8cc",
  "docs/factory/02-stack.md": "fef1522e2ef4ba3fe6bfe88dfc995792b9a47c81d77aa5562e3f806b2e758b15",
