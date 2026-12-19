@@ -13,7 +13,7 @@ const now = () => Date.parse(process.env.FACTORY_NOW ?? new Date().toISOString()
 // WHY: a worktree that is gone must read as no signal, so the idle clock falls back to the last beat.
 function worktreeSignal(dir) {
   if (!dir || !existsSync(dir)) return 0;
-  const git = (...a) => { try { return execFileSync('git', a, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return ''; } };
+  const git = (...a) => { try { return execFileSync('git', ['-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=', ...a], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return ''; } };
   const times = [Number(git('log', '-1', '--format=%ct').trim()) * 1000];
   for (const line of git('status', '--porcelain').split('\n').filter(Boolean)) {
     try { times.push(statSync(join(dir, line.slice(3).replace(/"/g, ''))).mtimeMs); } catch { /* WHY: a deleted file has no mtime */ }
