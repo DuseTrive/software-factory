@@ -60,6 +60,7 @@ The main session is the orchestrator: it plans, splits, delegates, reads summari
 | `node .factory/guard/map.mjs` | Regenerate the project map |
 | `node .factory/guard/selftest.mjs` | Prove each guard still blocks what it should |
 | `node .factory/guard/gate.mjs <task\|pr\|merge\|release>` | Run a gate's command steps with a seed; report in `docs/reports/gates/` |
+| `node .factory/guard/ship.mjs [pr]` | Owner only, in their own terminal, one command: shows what changed, asks you to type the PR number once, then relocks if needed, commits and pushes the lock, adds the approval labels, waits for every check and merges that exact commit. `--dry-run` shows the plan |
 | `node .factory/guard/merge.mjs <pr>` | Owner only, in their own terminal: checks the labels, waits for every check to pass, asks for the PR number, then merges that exact commit. `--dry-run` waits and reports without merging |
 | `node .factory/guard/review-size.mjs` | Size of this branch's change against the base |
 
