@@ -17,6 +17,7 @@ No language or framework is assumed. The factory first gets the project explaine
 | Any time | `/factory:wrap-up` | Save the handoff notes |
 | Any time | `/factory:change` | Ask to change something locked. Only you can approve and relock |
 | Any time | `/factory:learn` | Send a general lesson back to this repository, tagged, for future projects |
+| Every message | `/factory:mean` | Reads what you meant despite spelling and grammar slips, shows "Read as: ..." when it matters, sharpens task requests, and keeps your patterns on this device only |
 
 `/factory:start` tells you which stage a project is in and carries on from there.
 

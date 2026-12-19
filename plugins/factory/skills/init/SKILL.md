@@ -34,7 +34,11 @@ Recommend this device for tools used everywhere (SkillSpector, gstack, pstack), 
 
 ## 4. Ask what to install
 
-Offer every non-ok row, in this order: required programs, then SkillSpector (everything after it is scanned with it), then the rest. Multiple choice, the owner picks. Name what each is for, from the table.
+The check table has two groups.
+- **Required** (`tier: required`): Node, git, SkillSpector, gitleaks and pstack. The factory does not work without them: offer every one that is not ok, first, and say plainly that it is needed. SkillSpector comes before every tool that is scanned with it. They are still scanned and pinned like anything else; "required" never skips the scan.
+- **Optional** (`tier: optional`): offer a short multiple-choice list of the non-ok rows, nothing pre-selected, each with what it is for. A row with `when: ui` is offered only when `check` found a UI in the project (its status reads "not needed" otherwise); if the owner says the project will have a UI, install it anyway. Say that an optional tool can be added later with `/factory:init`.
+
+Multiple choice, the owner picks.
 
 ## 5. Scan in parallel, install one at a time
 

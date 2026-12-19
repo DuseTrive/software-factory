@@ -47,13 +47,26 @@ function pluginList(project) {
   }
 }
 
+const UI_FILES = /\.(html|tsx|jsx|vue|svelte|xaml|razor|cshtml|storyboard|swiftui|kv)$|(^|\/)(react|vue|svelte|@angular\/core|next|flutter)\b/i;
+
+export function detect(project) {
+  const r = sh('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: project });
+  const found = new Set();
+  if (r.ok && r.out.split('\n').some((f) => UI_FILES.test(f))) found.add('ui');
+  const pkg = join(project, 'package.json');
+  if (!found.has('ui') && existsSync(pkg) && /"(react|vue|svelte|@angular\/core|next|solid-js|preact)"/.test(readFileSync(pkg, 'utf8'))) found.add('ui');
+  return found;
+}
+
 export function check(project = process.cwd()) {
+  const has = detect(project);
   const rows = [];
   const major = Number(process.versions.node.split('.')[0]);
   rows.push({ name: 'node', for: 'everything', ok: major >= MANIFEST.node.floor, status: `${process.versions.node} (need ${MANIFEST.node.floor} or newer)` });
   const plugins = MANIFEST.tools.some((t) => t.kind === 'plugin') ? pluginList(project) : [];
   for (const t of MANIFEST.tools) {
     let status = 'missing';
+    let anyOn = false;
     if (t.kind === 'cli') {
       const r = sh(t.check[0], t.check.slice(1));
       if (r.ok) status = r.out.split('\n')[0];
@@ -61,15 +74,18 @@ export function check(project = process.cwd()) {
     } else if (t.kind === 'plugin') {
       if (plugins === null) status = 'unknown (claude CLI not found)';
       else {
-        const hits = [...new Set(plugins.filter((p) => p.id.startsWith(`${t.plugin}@`)).map((p) => `${p.version}, ${p.scope}${p.enabled ? '' : ', disabled'}`))];
+        const mine = plugins.filter((p) => p.id.startsWith(`${t.plugin}@`));
+        const hits = [...new Set(mine.map((p) => `${p.version}, ${p.scope}${p.enabled ? '' : ', disabled'}`))];
         if (hits.length) status = hits.join('; ');
+        anyOn = mine.some((p) => p.enabled);
       }
       if (status === 'missing' && existsSync(join(skillTarget('user', project), t.name, 'SKILL.md'))) status = 'installed as a skills folder, user';
     } else {
       const where = SCOPES.filter((s) => s !== 'local').filter((s) => existsSync(join(skillTarget(s, project), t.name, 'SKILL.md')));
       if (where.length) status = `installed, ${where.join(' and ')}`;
     }
-    rows.push({ name: t.name, for: t.for, required: Boolean(t.required), ok: !/^(missing|unknown)/.test(status) && !status.includes('disabled'), status, pin: t.pin ?? '' });
+    const relevant = !t.when || has.has(t.when);
+    rows.push({ name: t.name, for: t.for, tier: t.tier ?? 'optional', required: t.tier === 'required', relevant, when: t.when ?? null, ok: !/^(missing|unknown)/.test(status) && (t.kind !== 'plugin' || anyOn || !status.includes('disabled')), status, pin: t.pin ?? '' });
   }
   return rows;
 }
@@ -191,7 +207,11 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     if (command === 'check') {
       const rows = check(project);
       if (process.argv.includes('--json')) console.log(JSON.stringify(rows, null, 2));
-      else console.log(['| Tool | Used for | Status | Pin |', '| --- | --- | --- | --- |', ...rows.map((r) => `| ${r.ok ? 'ok' : r.required || r.name === 'node' ? 'NEEDED' : 'missing'} ${r.name} | ${r.for} | ${r.status} | ${r.pin ?? ''} |`)].join('\n'));
+      else {
+        const mark = (r) => (r.ok ? 'ok' : r.required || r.name === 'node' ? 'NEEDED' : r.relevant ? 'missing' : 'not needed');
+        const part = (title, list) => (list.length ? [`\n${title}`, '| Tool | Used for | Status | Pin |', '| --- | --- | --- | --- |', ...list.map((r) => `| ${mark(r)} ${r.name} | ${r.for}${r.when && !r.relevant ? ` (only for projects with a ${r.when})` : ''} | ${r.status} | ${r.pin ?? ''} |`)] : []);
+        console.log([...part('Required', rows.filter((r) => r.required || r.name === 'node')), ...part('Optional', rows.filter((r) => !r.required && r.name !== 'node'))].join('\n').trim());
+      }
       process.exitCode = rows.some((r) => !r.ok && (r.required || r.name === 'node')) ? 1 : 0;
     } else if (command === 'fetch') console.log(fetchTool(name));
     else if (command === 'scan') {

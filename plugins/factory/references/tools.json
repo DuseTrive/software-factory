@@ -23,7 +23,7 @@
     {
       "name": "git",
       "kind": "cli",
-      "required": true,
+      "tier": "required",
       "for": "everything",
       "check": [
         "git",
@@ -49,6 +49,7 @@
     {
       "name": "skillspector",
       "kind": "cli",
+      "tier": "required",
       "for": "scanning every outside skill before it is installed (needs uv; Python 3.12 or 3.13)",
       "check": [
         "skillspector",
@@ -70,6 +71,7 @@
     {
       "name": "gitleaks",
       "kind": "cli",
+      "tier": "required",
       "for": "the secret scan gate",
       "check": [
         "gitleaks",
@@ -96,6 +98,7 @@
     {
       "name": "bun",
       "kind": "cli",
+      "tier": "optional",
       "for": "gstack's diagram and browser skills",
       "check": [
         "bun",
@@ -122,6 +125,7 @@
     {
       "name": "pstack",
       "kind": "plugin",
+      "tier": "required",
       "for": "reframe and sharpen in discover; architect, interrogate, tdd, blast-radius later",
       "repo": "cursor/plugins",
       "pin": "21fd23b",
@@ -139,6 +143,7 @@
     {
       "name": "gstack",
       "kind": "plugin",
+      "tier": "optional",
       "for": "office-hours, plan reviews, review, qa, cso, diagram, make-pdf",
       "repo": "garrytan/gstack",
       "pin": "v1.113.1.0",
@@ -152,6 +157,7 @@
     {
       "name": "tokeneconomizer",
       "kind": "plugin",
+      "tier": "optional",
       "for": "keeping token use down over long builds",
       "repo": "microsoft/TokenEconomizer",
       "pin": "v0.1.0",
@@ -168,6 +174,7 @@
     {
       "name": "document-skills",
       "kind": "plugin",
+      "tier": "optional",
       "for": "Word, PDF, slides and spreadsheets in /factory:docs",
       "repo": "anthropics/skills",
       "pin": "c82f95b",
@@ -178,6 +185,7 @@
     {
       "name": "doc-coauthoring",
       "kind": "skill",
+      "tier": "optional",
       "for": "proposals and specs in /factory:docs",
       "repo": "anthropics/skills",
       "pin": "c82f95b",
@@ -193,6 +201,8 @@
     {
       "name": "frontend-design",
       "kind": "skill",
+      "tier": "optional",
+      "when": "ui",
       "for": "visual direction when building or reshaping a UI",
       "repo": "anthropics/skills",
       "pin": "c82f95b",
@@ -200,8 +210,42 @@
       "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0"
     },
     {
+      "name": "web-design-guidelines",
+      "kind": "skill",
+      "tier": "optional",
+      "when": "ui",
+      "for": "checking a UI against web design and accessibility guidelines",
+      "repo": "vercel-labs/agent-skills",
+      "pin": "18e8440",
+      "path": "skills/web-design-guidelines",
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97"
+    },
+    {
+      "name": "shadcn",
+      "kind": "skill",
+      "tier": "optional",
+      "when": "ui",
+      "for": "building with shadcn components (only for shadcn projects)",
+      "repo": "shadcn-ui/ui",
+      "pin": "shadcn@4.24.1",
+      "path": "skills/shadcn",
+      "commit": "a3ba5d44947e53034ac124f728e20b3b5b20e53f"
+    },
+    {
+      "name": "ui-ux-pro-max",
+      "kind": "skill",
+      "tier": "optional",
+      "when": "ui",
+      "for": "styles, palettes, type pairings and UX rules for web and mobile (its scripts call outside image services: read them first)",
+      "repo": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "pin": "v2.15.0",
+      "path": ".claude/skills/ui-ux-pro-max",
+      "commit": "a38d04c3d5c298c851dbe5e6ee1965ee3de42cb5"
+    },
+    {
       "name": "security-audit",
       "kind": "skill",
+      "tier": "optional",
       "for": "threat model, branch security review, release audit",
       "repo": "cloudflare/security-audit-skill",
       "pin": "15939b9e",
@@ -211,6 +255,7 @@
     {
       "name": "drawio-skill",
       "kind": "skill",
+      "tier": "optional",
       "for": "editable architecture diagrams (needs the draw.io desktop app)",
       "repo": "Agents365-ai/drawio-skill",
       "pin": "v3.5.1",
