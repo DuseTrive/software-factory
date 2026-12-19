@@ -27,7 +27,7 @@ const plain = command.replace(/["'`\\]/g, '');
 for (const [id, re, why] of RULES) if (re.test(command) || re.test(plain)) block(`guard-bash/${id}: ${why}`);
 
 const MERGE_ALONE = /^\s*gh\s+pr\s+merge\s+(\d+)(?:\s+--(?:merge|squash|rebase|delete-branch))*\s*$/;
-if (/\bpr\s+merge\b/.test(plain)) {
+if (/\bmerge\b/.test(plain) && (/\bgh\b/.test(plain) || (/\$/.test(command) && /\bpr\b/.test(plain)))) {
   const number = command.match(MERGE_ALONE)?.[1];
   const lookup = agent || !number ? null : spawnSync('gh', ['pr', 'view', number, '--json', 'baseRefName', '-q', '.baseRefName'], { cwd, encoding: 'utf8' });
   const base = lookup?.status === 0 ? lookup.stdout.trim() : '';
