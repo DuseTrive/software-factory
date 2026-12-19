@@ -2,11 +2,13 @@ name: factory
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   push:
     branches: [main]
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   guard:
@@ -15,6 +17,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Current labels (read now, not as they were when the run started)
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "PR_LABELS=$(gh pr view ${{ github.event.pull_request.number }} --repo ${{ github.repository }} --json labels -q '[.labels[].name]|join(",")' | tr -d '\r\n')" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with:
           node-version: lts/*
@@ -26,8 +33,6 @@ jobs:
           path: base-guard
       - name: Locked paths need the owner's label
         if: github.event_name == 'pull_request'
-        env:
-          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
         run: |
           if [ -f base-guard/.factory/guard/protected.mjs ]; then
             FACTORY_ROOT="$GITHUB_WORKSPACE" FACTORY_POLICY_ROOT="$GITHUB_WORKSPACE/base-guard" node base-guard/.factory/guard/protected.mjs --base "origin/${{ github.base_ref }}"
@@ -38,8 +43,6 @@ jobs:
         run: node .factory/guard/verify.mjs --ci
       - name: Change is small enough to review
         if: github.event_name == 'pull_request'
-        env:
-          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
         run: node .factory/guard/review-size.mjs --base "origin/${{ github.base_ref }}"
       - name: README rewritten on a merge into the main branch
         if: github.event_name == 'pull_request'
