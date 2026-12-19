@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { delimiter, dirname, isAbsolute, join, resolve } from 'node:path';
+import { delimiter, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -114,7 +114,14 @@ export function scanTool(name, { force = false } = {}) {
   return { ...record, from: file, report: r.out, cached: false };
 }
 
-export function refuseLinks(folder) {
+export function refuseLinks(folder, within = null) {
+  if (within) {
+    let at = within;
+    for (const part of relative(within, folder).split(/[\\/]/).filter(Boolean)) {
+      at = join(at, part);
+      if (lstatSync(at).isSymbolicLink()) fail(`${at} is a link. The path to a scanned folder must not contain one; do not install.`);
+    }
+  }
   for (const entry of readdirSync(folder, { withFileTypes: true, recursive: true })) {
     if (entry.isSymbolicLink()) fail(`${join(entry.parentPath, entry.name)} is a link. A scanned folder must not point outside itself; do not install.`);
   }
@@ -125,7 +132,7 @@ export function narrowMarket(t, dir, tree) {
   const manifest = join(market, '.claude-plugin', 'marketplace.json');
   if (existsSync(manifest)) return market;
   if (existsSync(market)) fail(`${market} is incomplete. Ask the owner to delete it, then install again.`);
-  refuseLinks(join(dir, t.path));
+  refuseLinks(join(dir, t.path), dir);
   cpSync(join(dir, t.path), join(market, t.plugin), { recursive: true });
   mkdirSync(dirname(manifest), { recursive: true });
   writeFileSync(manifest, `${JSON.stringify({ name: t.marketplace, owner: { name: 'factory init' }, plugins: [{ name: t.plugin, source: `./${t.plugin}` }] }, null, 2)}\n`);
@@ -162,7 +169,7 @@ export function installTool(name, { scope = 'user', project = process.cwd(), noS
     return run('claude', ['plugin', 'install', `${t.plugin}@${t.marketplace}`, '--scope', scope], { cwd: project });
   }
   const dest = join(skillTarget(scope, project), t.name);
-  refuseLinks(join(dir, t.path));
+  refuseLinks(join(dir, t.path), dir);
   cpSync(join(dir, t.path), dest, { recursive: true });
   if (scope === 'local') {
     const common = resolve(project, sh('git', ['-C', project, 'rev-parse', '--git-common-dir']).out);

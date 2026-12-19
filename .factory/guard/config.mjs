@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 
 export const ROOT = (process.env.FACTORY_ROOT || fileURLToPath(new URL('../..', import.meta.url))).replace(/\\/g, '/').replace(/\/$/, '');
 export const MAX_OUTPUT = 60;
@@ -71,11 +71,20 @@ export const matcher = (globs) => {
   return (rel) => patterns.some((re) => re.test(rel));
 };
 
+export function canon(p) {
+  try {
+    return realpathSync.native(p);
+  } catch {
+    const up = dirname(p);
+    return up === p ? p : join(canon(up), basename(p));
+  }
+}
+
 export function relative(file, root = ROOT) {
-  const norm = file.replace(/\\/g, '/');
+  const norm = (isAbsolute(file) ? canon(file) : file).replace(/\\/g, '/');
   const inWorktree = norm.match(/\/\.claude\/worktrees\/[^/]+\/(.*)$/);
   if (inWorktree) return inWorktree[1];
-  const base = root.replace(/\\/g, '/').replace(/\/$/, '');
+  const base = (isAbsolute(root) ? canon(root) : root).replace(/\\/g, '/').replace(/\/$/, '');
   const rel = base && norm.toLowerCase().startsWith(`${base.toLowerCase()}/`) ? norm.slice(base.length + 1) : norm;
   return rel.replace(/^\.\//, '');
 }

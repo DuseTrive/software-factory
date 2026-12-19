@@ -113,6 +113,15 @@ test('a skill folder containing a link is never installed', () => {
   assert.throws(() => installTool('security-audit', { scope: 'local', project: project() }), /is a link/);
 });
 
+test('a link in the path to a scanned folder is refused too', () => {
+  const t = { name: 'q', plugin: 'q', marketplace: 'm', path: 'real/q' };
+  const dir = mkdtempSync(join(tmpdir(), 'factory path '));
+  const elsewhere = mkdtempSync(join(tmpdir(), 'factory elsewhere '));
+  mkdirSync(join(elsewhere, 'q'), { recursive: true });
+  symlinkSync(elsewhere, join(dir, 'real'), 'junction');
+  assert.throws(() => narrowMarket(t, dir, 'c'.repeat(40)), /is a link/);
+});
+
 test('programs are found on PATH, never in the current folder', () => {
   const dir = project();
   writeFileSync(join(dir, process.platform === 'win32' ? 'git.exe' : 'git'), 'planted');

@@ -129,6 +129,17 @@ test('fileCheck never gets a file name that a shell would act on, in string or a
   assert.equal(run(evil).status, 2);
 });
 
+test('a short-form Windows path to the project does not slip past the guards', { skip: process.platform !== 'win32' }, () => {
+  const dir = locked();
+  const short = spawnSync('powershell', ['-NoProfile', '-Command', '(New-Object -ComObject Scripting.FileSystemObject).GetFolder($env:P).ShortPath'], { encoding: 'utf8', env: { ...process.env, P: dir } }).stdout.trim();
+  const alias = short && short.toLowerCase() !== dir.toLowerCase() ? short : dir;
+  assert.ok(existsSync(alias));
+  const hook = (name, input) => spawnSync(process.execPath, [join(dir, '.claude', 'hooks', `${name}.mjs`)], { cwd: dir, input: JSON.stringify({ cwd: alias, tool_input: input }), encoding: 'utf8' });
+  assert.equal(hook('guard-bash', { command: 'echo x > CLAUDE.md' }).status, 2);
+  assert.equal(hook('guard-bash', { command: 'sed -i s/a/b/ .factory/config.json' }).status, 2);
+  assert.equal(hook('guard-files', { file_path: join(alias, 'CLAUDE.md') }).status, 2);
+});
+
 test('a pull request cannot approve itself by renaming the approval label', () => {
   const dir = locked();
   git(dir, 'branch', 'base');
