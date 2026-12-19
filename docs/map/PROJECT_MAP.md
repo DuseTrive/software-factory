@@ -25,6 +25,7 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 | `mean.mjs` | 63 |  | patternsFile, load, add, isTask, guide |
 | `progress.mjs` | 134 |  | PLAN, parse, score, summary, refresh, addItem, setState, moveItem, seed |
 | `tools.mjs` | 229 |  | MANIFEST, SCOPES, which, sourceDir, scanRecord, skillTarget, detect, check, fetchTool, treeOf, knownScan, scanTool |
+| `watch.mjs` | 72 |  | verdict, apply |
 
 ## plugins/factory/templates/guard
 
