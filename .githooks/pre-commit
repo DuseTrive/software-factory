@@ -1,0 +1,30 @@
+#!/usr/bin/env node
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+
+const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
+const fail = (message) => {
+  console.error(message.split('\n').slice(0, 60).join('\n'));
+  process.exit(1);
+};
+const run = (label, command, args) => {
+  const r = spawnSync(command, args, { encoding: 'utf8' });
+  if (r.status !== 0) fail(`pre-commit: ${label} failed\n${`${r.stdout ?? ''}${r.stderr ?? ''}`.trim()}`);
+};
+
+const { loadConfig } = await import(new URL(`file://${process.cwd().replace(/\\/g, '/')}/.factory/guard/config.mjs`).href);
+const config = loadConfig(process.cwd().replace(/\\/g, '/'));
+const branch = git('rev-parse', '--abbrev-ref', 'HEAD');
+if (config.mainBranches.includes(branch) && process.env.FACTORY_OWNER_COMMIT !== '1') {
+  fail(`pre-commit: no commits on ${branch}. Use a feature branch in a worktree.`);
+}
+
+const staged = git('diff', '--cached', '--name-only', '--diff-filter=ACMR').split('\n').filter(Boolean);
+if (staged.length) run('guard (size, comments)', process.execPath, ['.factory/guard/checks.mjs', '--files', ...staged]);
+
+run('map', process.execPath, ['.factory/guard/map.mjs']);
+if (existsSync('docs/map')) execFileSync('git', ['add', 'docs/map']);
+
+const gitleaks = spawnSync('gitleaks', ['version'], { encoding: 'utf8' });
+if (gitleaks.status === 0) run('secret scan', 'gitleaks', ['git', '--pre-commit', '--staged', '--redact', '--no-banner']);
+else console.log('pre-commit: gitleaks is not installed here; install it so secrets are caught before they are committed.');

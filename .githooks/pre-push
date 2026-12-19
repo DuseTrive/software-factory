@@ -1,0 +1,22 @@
+#!/usr/bin/env node
+import { spawnSync } from 'node:child_process';
+
+const { loadConfig } = await import(new URL(`file://${process.cwd().replace(/\\/g, '/')}/.factory/guard/config.mjs`).href);
+const config = loadConfig(process.cwd().replace(/\\/g, '/'));
+
+let refs = '';
+for await (const chunk of process.stdin) refs += chunk;
+for (const line of refs.split('\n').filter(Boolean)) {
+  const remoteRef = line.split(' ')[2] ?? '';
+  const name = remoteRef.replace(/^refs\/heads\//, '');
+  if (config.mainBranches.includes(name) && process.env.FACTORY_OWNER_PUSH !== '1') {
+    console.error(`pre-push: never push to ${name}. Open a pull request; ${config.owner} merges.`);
+    process.exit(1);
+  }
+}
+
+const r = spawnSync(process.execPath, ['.factory/guard/verify.mjs', '--fast'], { stdio: 'inherit' });
+if (r.status !== 0) {
+  console.error('pre-push: verify failed. Fix it, then push again.');
+  process.exit(1);
+}
