@@ -112,7 +112,7 @@ test('the map lists each flow with the tests named after it', () => {
   assert.match(map, /\| Cancel an order \| \*\*none\*\* \|/);
 });
 
-test('a string fileCheck never gets a file name that a shell would act on', () => {
+test('fileCheck never gets a file name that a shell would act on, in string or argument-list form', () => {
   const dir = locked({ commands: { fileCheck: 'node --check {file}', verify: null, verifyFast: null, serve: null } });
   git(dir, 'checkout', '-q', '-b', 'agent/x');
   const evil = 'src/a$(touch pwned).py';
@@ -120,8 +120,13 @@ test('a string fileCheck never gets a file name that a shell would act on', () =
   const run = (file) => spawnSync(process.execPath, [join(dir, '.claude', 'hooks', 'fast-check.mjs')], { cwd: dir, input: JSON.stringify({ cwd: dir, tool_input: { file_path: file } }), encoding: 'utf8' });
   const result = run(evil);
   assert.equal(result.status, 2);
-  assert.match(`${result.stderr}${result.stdout}`, /argument list/);
+  assert.match(`${result.stderr}${result.stdout}`, /characters a command line could act on/);
   assert.equal(existsSync(join(dir, 'pwned')), false);
+  const cfg = join(dir, '.factory', 'config.json');
+  const config = JSON.parse(readFileSync(cfg, 'utf8'));
+  config.commands.fileCheck = ['node', '--check', '{file}'];
+  writeFileSync(cfg, JSON.stringify(config));
+  assert.equal(run(evil).status, 2);
 });
 
 test('hooks block edits and commits on a main branch', () => {
