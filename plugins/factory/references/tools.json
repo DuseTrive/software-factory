@@ -23,7 +23,7 @@
     {
       "name": "git",
       "kind": "cli",
-      "required": true,
+      "tier": "required",
       "for": "everything",
       "check": [
         "git",
@@ -49,6 +49,7 @@
     {
       "name": "skillspector",
       "kind": "cli",
+      "tier": "required",
       "for": "scanning every outside skill before it is installed (needs uv; Python 3.12 or 3.13)",
       "check": [
         "skillspector",
@@ -70,6 +71,7 @@
     {
       "name": "gitleaks",
       "kind": "cli",
+      "tier": "required",
       "for": "the secret scan gate",
       "check": [
         "gitleaks",
@@ -96,6 +98,7 @@
     {
       "name": "bun",
       "kind": "cli",
+      "tier": "optional",
       "for": "gstack's diagram and browser skills",
       "check": [
         "bun",
@@ -122,6 +125,7 @@
     {
       "name": "pstack",
       "kind": "plugin",
+      "tier": "required",
       "for": "reframe and sharpen in discover; architect, interrogate, tdd, blast-radius later",
       "repo": "cursor/plugins",
       "pin": "21fd23b",
@@ -139,6 +143,7 @@
     {
       "name": "gstack",
       "kind": "plugin",
+      "tier": "optional",
       "for": "office-hours, plan reviews, review, qa, cso, diagram, make-pdf",
       "repo": "garrytan/gstack",
       "pin": "v1.113.1.0",
@@ -152,6 +157,7 @@
     {
       "name": "tokeneconomizer",
       "kind": "plugin",
+      "tier": "optional",
       "for": "keeping token use down over long builds",
       "repo": "microsoft/TokenEconomizer",
       "pin": "v0.1.0",
@@ -168,6 +174,7 @@
     {
       "name": "document-skills",
       "kind": "plugin",
+      "tier": "optional",
       "for": "Word, PDF, slides and spreadsheets in /factory:docs",
       "repo": "anthropics/skills",
       "pin": "c82f95b",
@@ -178,6 +185,7 @@
     {
       "name": "doc-coauthoring",
       "kind": "skill",
+      "tier": "optional",
       "for": "proposals and specs in /factory:docs",
       "repo": "anthropics/skills",
       "pin": "c82f95b",
@@ -193,6 +201,8 @@
     {
       "name": "frontend-design",
       "kind": "skill",
+      "tier": "optional",
+      "when": "ui",
       "for": "visual direction when building or reshaping a UI",
       "repo": "anthropics/skills",
       "pin": "c82f95b",
@@ -202,6 +212,7 @@
     {
       "name": "security-audit",
       "kind": "skill",
+      "tier": "optional",
       "for": "threat model, branch security review, release audit",
       "repo": "cloudflare/security-audit-skill",
       "pin": "15939b9e",
@@ -211,6 +222,7 @@
     {
       "name": "drawio-skill",
       "kind": "skill",
+      "tier": "optional",
       "for": "editable architecture diagrams (needs the draw.io desktop app)",
       "repo": "Agents365-ai/drawio-skill",
       "pin": "v3.5.1",

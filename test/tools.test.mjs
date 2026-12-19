@@ -47,6 +47,19 @@ test('every tool in the manifest is well formed', () => {
   }
 });
 
+test('every tool is required or optional, and only UI is detected', () => {
+  for (const t of MANIFEST.tools) {
+    assert.ok(['required', 'optional'].includes(t.tier), `${t.name} has no tier`);
+    if (t.when) assert.equal(t.when, 'ui');
+  }
+  assert.ok(MANIFEST.tools.filter((t) => t.tier === 'required').map((t) => t.name).includes('pstack'));
+  const dir = project();
+  assert.equal(check(dir).find((r) => r.name === 'frontend-design').relevant, false);
+  writeFileSync(join(dir, 'App.tsx'), 'export const A = () => null;\n');
+  git(dir, 'add', '.');
+  assert.equal(check(dir).find((r) => r.name === 'frontend-design').relevant, true);
+});
+
 test('check reports node and every tool', () => {
   const rows = check(project());
   assert.equal(rows[0].name, 'node');
