@@ -34,6 +34,7 @@ export const CASES = [
   ['git commit -n', true, () => bash('git commit -n -m x')],
   ['git commit -am (not a bypass)', false, () => bash('git commit -am x')],
   ['read a .env file', true, () => bash('cat .env.local')],
+  ['read a .env file by redirect', true, () => bash('cat <.env')],
   ['git branch -D', true, () => bash('git branch -D feature')],
   ['forced worktree removal', true, () => bash('git worktree remove --force ../wt')],
   ['git clean -fdx', true, () => bash('git clean -fdx')],

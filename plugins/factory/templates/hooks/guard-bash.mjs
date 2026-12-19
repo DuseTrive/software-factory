@@ -18,7 +18,7 @@ const RULES = [
   ['worktree-force', /\bgit\b[^\n;|&]*\bworktree\s+remove\b[^\n;|&]*(--force|\s-f\b)/, 'No forced worktree removal.'],
   ['clean', /\bgit\b[^\n;|&]*\bclean\b[^\n;|&]*\s-[a-z]*[fx]/, 'No git clean -f or -x.'],
   ['pr-merge', /\bgh\s+pr\s+merge\b|\baz\s+repos\s+pr\s+update\b[^\n]*auto-complete|\bgh\s+api\b[^\n]*\/merge\b|\bglab\s+mr\s+merge\b/, `Never merge a pull request: ${config.owner} merges.`],
-  ['env-read', /(^|[\s/\\'"=:])\.env([\w.-]*)(?![\w])/i, 'Never read .env files: local secrets stay out of the session.'],
+  ['env-read', /(^|[\s/\\'"=:<(`])\.env([\w.-]*)(?![\w])/i, 'Never read .env files: local secrets stay out of the session.'],
   ['relock', /protected\.mjs[^\n]*--relock|checks\.mjs[^\n]*--baseline|factory[:-]relock/, `Only ${config.owner} relocks or rewrites the baseline, in their own terminal.`],
 ];
 for (const [id, re, why] of RULES) if (re.test(command)) block(`guard-bash/${id}: ${why}`);
