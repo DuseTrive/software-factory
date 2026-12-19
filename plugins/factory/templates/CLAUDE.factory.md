@@ -26,7 +26,7 @@ The main session is the orchestrator: it plans, splits, delegates, reads summari
 
 - Never work on a main branch ({{mainBranches}}): no edits or commits there → `guard-files`, `guard-bash`, pre-commit and pre-push hooks.
 - No force push, no `--no-verify`, no `git branch -D`, no forced worktree removal → `guard-bash` and the settings deny list.
-- Agents never push, open PRs or merge → `guard-bash/agent-push`. The orchestrator pushes at wrap-up; only {{owner}} merges.
+- Subagents never push, open PRs or merge → `guard-bash/agent-push`. The orchestrator pushes at wrap-up and may merge a pull request into any branch except {{mainBranches}} (an integration branch such as `p1`), by number → `guard-bash/pr-merge`. Only {{owner}} merges into {{mainBranches}}, from one pull request at the end.
 - PR body: task, flows affected ("none" unless an approved change request is linked), evidence, verify result. PRs target `{{baseBranch}}`.
 
 ## 3. Housekeeping (orchestrator, at session start and after a merge)

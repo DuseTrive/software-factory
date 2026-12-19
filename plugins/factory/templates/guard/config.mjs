@@ -93,11 +93,13 @@ export function relative(file, root = ROOT) {
 
 const NEEDS_SHELL = /^(npm|npx|pnpm|yarn|bun|gradlew|mvnw)$|\.(cmd|bat)$/i;
 
+const GIT_STATE = /^GIT_(DIR|WORK_TREE|INDEX_FILE|PREFIX|COMMON_DIR|OBJECT_DIRECTORY|NAMESPACE|ALTERNATE_OBJECT_DIRECTORIES)$/;
+
 export function run(command, { cwd = ROOT, timeout = 540000, env = {} } = {}) {
   const viaShell = typeof command === 'string';
   const [program, ...args] = viaShell ? [command] : command;
   const shell = viaShell || (process.platform === 'win32' && NEEDS_SHELL.test(program));
-  const r = spawnSync(program, args, { cwd, encoding: 'utf8', timeout, shell, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
+  const r = spawnSync(program, args, { cwd, encoding: 'utf8', timeout, shell, env: { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !GIT_STATE.test(k))), ...env }, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
   const output = `${r.stdout ?? ''}${r.stderr ?? ''}${r.error ? r.error.message : ''}`.trim();
   return { ok: r.status === 0, output };
 }

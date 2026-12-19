@@ -5,13 +5,13 @@ The percent is computed from the items below. Each `##` heading is one part of t
 ## Summary
 
 <!-- summary:start -->
-Progress  ██████████░░░░░░░░░░   49%  29.5 of 60 pts
+Progress  ███████████░░░░░░░░░   57%  34 of 60 pts
   Stages and gates  ███░░░░░░░   31%
   Flows             ███████░░░   70%
-  Guard and merge   ███░░░░░░░   33%
-  Skills            █████░░░░░   50%
+  Guard and merge   ███████░░░   67%
+  Skills            ██████████  100%
   Agents            ░░░░░░░░░░    0%
-  next: Owner merge and ship tools (PR 7)
+  next: Merge gate passed
 <!-- summary:end -->
 
 ## Stages and gates
@@ -43,14 +43,14 @@ Progress  ██████████░░░░░░░░░░   49%  29
 
 ## Guard and merge
 
-- [~] (4) Owner merge and ship tools (PR 7)
-- [~] (2) Mandatory splitting and CI label fix (PR 6)
+- [x] (4) Owner merge and ship tools (PR 7)
+- [x] (2) Mandatory splitting and CI label fix (PR 6)
 - [ ] (2) Daily code-review bot (which one?)
 - [ ] (1) Protect main: require a pull request and the guard check
 
 ## Skills
 
-- [~] (3) Progress tracker
+- [x] (3) Progress tracker
 
 ## Agents
 
@@ -80,3 +80,6 @@ Progress  ██████████░░░░░░░░░░   49%  29
 - 2026-12-19 56%: scope: added "Protect main: require a pull request and the guard check"
 - 2026-12-19 54%: scope: added "Move flow tests into test/flows via a change request"
 - 2026-12-19 49%: scope: added "First real project taken through every stage"
+- 2026-12-19 53%
+- 2026-12-19 54%
+- 2026-12-19 57%
