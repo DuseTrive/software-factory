@@ -41,7 +41,9 @@ The owner approves a sample before any UI code (`CLAUDE.md` section 10). These h
 | Components on shadcn | shadcn official `skills/shadcn` (shadcn-ui, tagged, runs only the shadcn CLI) | | Only for shadcn projects |
 | Accessibility audit | Automated checker plus a keyboard-only walk (`testing-strategy.md`) | AccessLint skills (small, unverified) | The walk alone |
 
-Not pinned here, because each needs a look first: `ui-ux-pro-max` (large and popular, but its scripts call third-party image APIs and download stock photos), gstack design skills (one downloads an engine binary at run time, with a hash check), and the Playwright design-review skills by individuals. A star count is not trust: pin a tag or commit, scan, read what its scripts reach.
+The owner is happy with all of these for a UI project; each is in `tools.json` (tier optional, `when: ui`) so `/factory:init` scans and pins it: `frontend-design`, `web-design-guidelines`, `shadcn`, `ui-ux-pro-max` (its scripts reach outside image services: read them before use) and gstack's design skills (one downloads an engine binary at run time, with a hash check). Scan results decide, not star counts.
+
+Not in the manifest, because each needs a look first: the Playwright design-review skills by individuals and AccessLint's skills. A star count is not trust: pin a tag or commit, scan, read what its scripts reach.
 
 ## Build and review
 

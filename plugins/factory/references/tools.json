@@ -210,6 +210,39 @@
       "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0"
     },
     {
+      "name": "web-design-guidelines",
+      "kind": "skill",
+      "tier": "optional",
+      "when": "ui",
+      "for": "checking a UI against web design and accessibility guidelines",
+      "repo": "vercel-labs/agent-skills",
+      "pin": "18e8440",
+      "path": "skills/web-design-guidelines",
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97"
+    },
+    {
+      "name": "shadcn",
+      "kind": "skill",
+      "tier": "optional",
+      "when": "ui",
+      "for": "building with shadcn components (only for shadcn projects)",
+      "repo": "shadcn-ui/ui",
+      "pin": "shadcn@4.24.1",
+      "path": "skills/shadcn",
+      "commit": "a3ba5d44947e53034ac124f728e20b3b5b20e53f"
+    },
+    {
+      "name": "ui-ux-pro-max",
+      "kind": "skill",
+      "tier": "optional",
+      "when": "ui",
+      "for": "styles, palettes, type pairings and UX rules for web and mobile (its scripts call outside image services: read them first)",
+      "repo": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "pin": "v2.15.0",
+      "path": ".claude/skills/ui-ux-pro-max",
+      "commit": "a38d04c3d5c298c851dbe5e6ee1965ee3de42cb5"
+    },
+    {
       "name": "security-audit",
       "kind": "skill",
       "tier": "optional",
