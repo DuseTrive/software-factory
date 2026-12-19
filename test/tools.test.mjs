@@ -70,6 +70,20 @@ test('install refuses an unfetched, unscanned, moved or unclean tool and a bad s
   assert.throws(() => installTool('drawio-skill', { scope: 'device', project: dir }), /scope must be/);
 });
 
+test('a plugin scanned in part installs only if its marketplace entry is inside the scanned folder', () => {
+  const t = MANIFEST.tools.find((x) => x.name === 'pstack');
+  const dir = sourceDir(t);
+  mkdirSync(join(dir, '.claude-plugin'), { recursive: true });
+  mkdirSync(join(dir, t.path), { recursive: true });
+  writeFileSync(join(dir, '.claude-plugin', 'marketplace.json'), JSON.stringify({ plugins: [{ name: 'pstack', source: './elsewhere' }] }));
+  git(dir, 'init', '-q');
+  git(dir, 'add', '.');
+  git(dir, '-c', 'user.email=t@example.invalid', '-c', 'user.name=t', 'commit', '-q', '-m', 'pinned');
+  t.commit = git(dir, 'rev-parse', 'HEAD');
+  scanned(t);
+  assert.throws(() => installTool('pstack', { scope: 'local', project: project() }), /outside the scanned folder/);
+});
+
 test('programs are found on PATH, never in the current folder', () => {
   const dir = project();
   writeFileSync(join(dir, process.platform === 'win32' ? 'git.exe' : 'git'), 'planted');

@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { delimiter, dirname, isAbsolute, join, resolve } from 'node:path';
+import { delimiter, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -126,6 +126,12 @@ export function installTool(name, { scope = 'user', project = process.cwd(), noS
     if (!record.clean && !acceptFindings) fail(`the scan of ${name} reported findings. Show them to the owner; install only with --accept-findings after their yes.`);
   }
   if (t.kind === 'plugin') {
+    if (t.path) {
+      const market = JSON.parse(readFileSync(join(dir, '.claude-plugin', 'marketplace.json'), 'utf8'));
+      const source = market.plugins?.find((p) => p.name === t.plugin)?.source;
+      const inside = typeof source === 'string' && !relative(join(dir, t.path), resolve(dir, source)).startsWith('..') && !isAbsolute(relative(join(dir, t.path), resolve(dir, source)));
+      if (!inside) fail(`the marketplace entry for ${t.plugin} points outside the scanned folder ${t.path}. Do not install; scan the whole repository instead.`);
+    }
     run('claude', ['plugin', 'marketplace', 'add', dir, '--scope', scope], { cwd: project });
     return run('claude', ['plugin', 'install', `${t.plugin}@${t.marketplace}`, '--scope', scope], { cwd: project });
   }
