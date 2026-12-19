@@ -41,7 +41,7 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 
 | File | Lines | Purpose | Symbols |
 | --- | --- | --- | --- |
-| `fast-check.mjs` | 24 |  |  |
+| `fast-check.mjs` | 25 |  |  |
 | `guard-bash.mjs` | 53 |  |  |
 | `guard-files.mjs` | 27 |  |  |
 | `lib.mjs` | 69 |  | config, readInput, block, git, nearestDir, branchOf, topOf, isMain, state, progressFile, readNote, CHECKPOINT |

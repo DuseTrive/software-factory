@@ -112,6 +112,18 @@ test('the map lists each flow with the tests named after it', () => {
   assert.match(map, /\| Cancel an order \| \*\*none\*\* \|/);
 });
 
+test('a string fileCheck never gets a file name that a shell would act on', () => {
+  const dir = locked({ commands: { fileCheck: 'node --check {file}', verify: null, verifyFast: null, serve: null } });
+  git(dir, 'checkout', '-q', '-b', 'agent/x');
+  const evil = 'src/a$(touch pwned).py';
+  writeFileSync(join(dir, evil), 'x = 1\n');
+  const run = (file) => spawnSync(process.execPath, [join(dir, '.claude', 'hooks', 'fast-check.mjs')], { cwd: dir, input: JSON.stringify({ cwd: dir, tool_input: { file_path: file } }), encoding: 'utf8' });
+  const result = run(evil);
+  assert.equal(result.status, 2);
+  assert.match(`${result.stderr}${result.stdout}`, /argument list/);
+  assert.equal(existsSync(join(dir, 'pwned')), false);
+});
+
 test('hooks block edits and commits on a main branch', () => {
   const dir = locked();
   git(dir, 'checkout', '-q', 'main');

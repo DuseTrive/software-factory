@@ -18,6 +18,7 @@ if (findings.length) block(`fast-check on ${rel}: fix this now.\n${findings.join
 
 const template = config.commands.fileCheck;
 if (template) {
+  if (!Array.isArray(template) && !/^[\w ./@+-]+$/.test(rel) || rel.startsWith('-')) block(`fast-check on ${rel}: the string form of commands.fileCheck cannot take this file name safely. Ask the owner to make fileCheck an argument list (["tool", "--flag", "{file}"]).`);
   const command = Array.isArray(template) ? template.map((part) => part.replaceAll('{file}', rel)) : template.replaceAll('{file}', JSON.stringify(rel));
   const result = run(command, { cwd: top, timeout: 120000 });
   if (!result.ok) block(`fast-check on ${rel}: fix this now.\n${tail(result.output, 50)}`);
