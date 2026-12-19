@@ -1,5 +1,5 @@
 # Software factory
-Status: draft
+Status: approved by DuseTrive on 2026-12-19
 
 ## Problem
 Coding agents drift. Given a rough idea they pick a stack on a whim, reorder the steps of a flow, weaken a test to make it pass, edit their own guard rules and merge work nobody read. The owner finds out late, often after a destructive call to an outside system. Example (illustrative; owner to replace with a real one): an agent asked to add one branch to a flow also edits the rules file that defines the flow, and the change only surfaces in review.
@@ -20,7 +20,7 @@ This repository is the fix, shipped as a Claude Code plugin: it gets a project e
 6. Humans get readable documents and diagrams on request (solution proposals, workflow charts). Check: `/factory:docs` produces a Markdown document whose diagrams render on GitHub without extra tools.
 
 ## Scope
-- In: the ten skills, the installer, the guard and hooks templates, agent templates, CI template, lessons and their scrubber, a docs and diagram skill.
+- In: the eleven skills, the installer, the guard and hooks templates, agent templates, CI template, lessons and their scrubber, a docs and diagram skill.
 - Out: building any particular project; hosting; a UI; stopping a person (as opposed to an agent) from editing files.
 - Later: more stacks' lint presets as lessons; a published release tag.
 
@@ -47,7 +47,7 @@ Only text the owner writes: briefs, decisions, lessons. Lessons are public and m
 - Readable by a person: skills are short, plain English, at most about 80 lines each.
 
 ## Existing code
-Version 0.2.0. Ten skills, a dependency-free installer, eight guard scripts, seven hooks, five agent templates, four lessons and an 18-case `node:test` suite. Everything works; the suite failed to load on Windows because of a dynamic import of a raw drive path (fixed on `fix/windows-test-imports`). The repo had no CI of its own.
+Version 0.3.0. Eleven skills (including `/factory:docs`), a dependency-free installer, eight guard scripts, seven hooks, five agent templates, four lessons and a 19-case `node:test` suite. Everything works; the suite failed to load on Windows because of a dynamic import of a raw drive path (fixed on `fix/windows-test-imports`). The repo had no CI of its own.
 
 ## Glossary
 - Lock: the owner's hash of every locked file, in `.factory/protected.lock`.
