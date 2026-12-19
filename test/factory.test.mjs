@@ -4,12 +4,12 @@ import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, write
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const PLUGIN = join(dirname(fileURLToPath(import.meta.url)), '..', 'plugins', 'factory');
-const { install, mergeClaudeMd, mergeSettings } = await import(join(PLUGIN, 'scripts', 'install.mjs'));
-const { find, load, parse, scrub, privateTerms } = await import(join(PLUGIN, 'scripts', 'learnings.mjs'));
-const { toRegex } = await import(join(PLUGIN, 'templates', 'guard', 'config.mjs'));
+const { install, mergeClaudeMd, mergeSettings } = await import(pathToFileURL(join(PLUGIN, 'scripts', 'install.mjs')));
+const { find, load, parse, scrub, privateTerms } = await import(pathToFileURL(join(PLUGIN, 'scripts', 'learnings.mjs')));
+const { toRegex } = await import(pathToFileURL(join(PLUGIN, 'templates', 'guard', 'config.mjs')));
 
 const sh = (cwd, program, ...args) => spawnSync(program, args, { cwd, encoding: 'utf8', env: { ...process.env, FACTORY_OWNER_COMMIT: '1', FACTORY_ROOT: '' } });
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
