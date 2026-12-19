@@ -37,7 +37,9 @@ export const BUILTIN_PROTECTED = [
   '.github/workflows/**',
 ];
 
-export function loadConfig(root = ROOT) {
+export const POLICY_ROOT = (process.env.FACTORY_POLICY_ROOT || ROOT).replace(/\\/g, '/').replace(/\/$/, '');
+
+export function loadConfig(root = POLICY_ROOT) {
   const file = `${root}/.factory/config.json`;
   const given = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
   const merged = { ...DEFAULTS, ...given };
