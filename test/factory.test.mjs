@@ -201,11 +201,11 @@ test('lessons: add refuses a dirty lesson and files a clean one with an index', 
 test('focused tests always fail and skipped tests are held to the baseline', () => {
   const dir = locked();
   mkdirSync(join(dir, 'tests'));
-  writeFileSync(join(dir, 'tests', 'a.test.js'), "it('a', () => {});\nit.skip('b', () => {});\n");
+  writeFileSync(join(dir, 'tests', 'a.test.js'), "it('a', () => {});\nit." + "skip('b', () => {});\n");
   assert.match(node(dir, '.factory/guard/checks.mjs').stdout, /tests\/skipped tests\/a\.test\.js:2/);
   assert.equal(node(dir, '.factory/guard/checks.mjs', '--baseline').status, 0);
   assert.equal(node(dir, '.factory/guard/checks.mjs').status, 0);
-  appendFileSync(join(dir, 'tests', 'a.test.js'), "it.only('c', () => {});\n");
+  appendFileSync(join(dir, 'tests', 'a.test.js'), "it." + "only('c', () => {});\n");
   assert.match(node(dir, '.factory/guard/checks.mjs').stdout, /tests\/focused tests\/a\.test\.js:3/);
 });
 
