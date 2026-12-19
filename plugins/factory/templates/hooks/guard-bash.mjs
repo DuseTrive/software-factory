@@ -19,14 +19,15 @@ const RULES = [
   ['worktree-force', /\bgit\b[^\n;|&]*\bworktree\s+remove\b[^\n;|&]*(--force|\s-f\b)/, 'No forced worktree removal.'],
   ['clean', /\bgit\b[^\n;|&]*\bclean\b[^\n;|&]*\s-[a-z]*[fx]/, 'No git clean -f or -x.'],
   ['pr-merge', /\baz\s+repos\s+pr\s+update\b[^\n]*auto-complete|\bgh\s+api\b[^\n]*\/merge\b|\bglab\s+mr\s+merge\b|guard[\\/](merge|ship)\.mjs/, `Never merge a pull request: ${config.owner} merges.`],
-  ['pr-rebase', /\bgh\s+pr\s+edit\b[^\n;|&]*(--base|\s-B\b)|\bgh\s+api\b[^\n]*\/pulls\/\d+[^\n]*(-X|--method|\s-[fF]\b|--field|--raw-field|--input)/, 'Never change a pull request base or edit one through the API: the base decides who may merge it.'],
+  ['pr-rebase', /\bgh\s+pr\s+edit\b[^\n;|&]*(--base|\s-B)|\bgh\s+api\b[^\n]*(\/pulls\b|graphql)/, 'Never change a pull request base or touch pull requests through gh api: the base decides who may merge it.'],
   ['env-read', /(^|[\s/\\'"=:<(`])\.env([\w.-]*)(?![\w])/i, 'Never read .env files: local secrets stay out of the session.'],
   ['relock', /protected\.mjs[^\n]*--relock|checks\.mjs[^\n]*--baseline|factory[:-]relock/, `Only ${config.owner} relocks or rewrites the baseline, in their own terminal.`],
 ];
-for (const [id, re, why] of RULES) if (re.test(command)) block(`guard-bash/${id}: ${why}`);
+const plain = command.replace(/["'`\\]/g, '');
+for (const [id, re, why] of RULES) if (re.test(command) || re.test(plain)) block(`guard-bash/${id}: ${why}`);
 
 const MERGE_ALONE = /^\s*gh\s+pr\s+merge\s+(\d+)(?:\s+--(?:merge|squash|rebase|delete-branch))*\s*$/;
-if (/\bgh\s+pr\s+merge\b/.test(command)) {
+if (/\bpr\s+merge\b/.test(plain)) {
   const number = command.match(MERGE_ALONE)?.[1];
   const lookup = agent || !number ? null : spawnSync('gh', ['pr', 'view', number, '--json', 'baseRefName', '-q', '.baseRefName'], { cwd, encoding: 'utf8' });
   const base = lookup?.status === 0 ? lookup.stdout.trim() : '';
