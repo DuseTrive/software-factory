@@ -22,6 +22,7 @@ For a message of ten words or more that asks for work, the hook also asks for up
 ## When to save a pattern
 
 - The owner says "I meant X" or "no, X": save the word or phrase they typed and what they meant.
+- Only plain words are saved: letters, digits, spaces and hyphens, at most 40 characters each, no quotes or symbols. Anything else is refused, so do not try to save it.
 - A word they type the same wrong way again: save it once. Save words and short phrases, not whole sentences, and never anything about their project, people or secrets.
 
 ## How to read a message
