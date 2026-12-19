@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "owner": "OWNER NAME",
+  "baseBranch": "main",
+  "mainBranches": ["main", "master"],
+  "agentBranchPrefix": "agent/",
+  "approvalLabel": "factory-change-approved",
+  "source": ["src/**"],
+  "exclude": ["**/node_modules/**", "**/dist/**", "**/build/**", "**/vendor/**", "**/*.min.*", "**/*.lock", "**/*-lock.json"],
+  "protected": ["tests/flows/**"],
+  "protectedJsonKeys": [],
+  "limits": { "fileLines": 250, "fileWarn": 200, "functionLines": 50, "checkpointEvery": 100, "maxParallelAgents": 4, "verifyBlocks": 3 },
+  "comments": { "mode": "why-only", "maxWhyPerFile": 3, "allow": [] },
+  "commands": { "verify": null, "verifyFast": null, "fileCheck": null },
+  "secrets": { "denyRead": ["**/.env*", "**/*.pem", "**/*.pfx", "**/*.key", "**/secrets/**"] }
+}

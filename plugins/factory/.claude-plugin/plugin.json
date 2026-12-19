@@ -1,0 +1,10 @@
+{
+  "name": "factory",
+  "displayName": "Software Factory",
+  "version": "0.1.0",
+  "description": "Take any project from a rough idea to locked, guarded, agent-built software: discover, decide the stack, flows and security, lock, build, wrap up, and learn.",
+  "author": { "name": "DuseTrive" },
+  "repository": "https://github.com/DuseTrive/software-factory",
+  "license": "MIT",
+  "keywords": ["workflow", "guardrails", "hooks", "planning", "security", "handoff"]
+}

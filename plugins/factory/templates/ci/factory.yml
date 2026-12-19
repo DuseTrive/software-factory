@@ -1,0 +1,27 @@
+name: factory
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Guard (lock, size, comments, map, corrections)
+        run: node .factory/guard/verify.mjs --ci
+      - name: Locked paths need the owner's label
+        if: github.event_name == 'pull_request'
+        env:
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: node .factory/guard/protected.mjs --base "origin/${{ github.base_ref }}"

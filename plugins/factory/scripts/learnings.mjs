@@ -1,0 +1,163 @@
+import { execFileSync } from 'node:child_process';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const SHIPPED = join(HERE, '..', 'learnings');
+const NAMESPACES = ['stack', 'setup', 'area', 'phase', 'os'];
+const MAX_BODY = 1200;
+const GENERIC = new Set(['src', 'lib', 'app', 'api', 'web', 'test', 'tests', 'docs', 'main', 'index', 'core', 'utils', 'config', 'server', 'client', 'shared', 'common', 'scripts', 'tools', 'build', 'package', 'readme', 'project', 'module', 'types', 'models', 'services', 'components', 'hooks', 'guard', 'factory', 'claude', 'owner']);
+
+export function parse(text) {
+  const m = text.replace(/\r\n/g, '\n').match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
+  if (!m) return null;
+  const meta = {};
+  for (const line of m[1].split('\n')) {
+    const kv = line.match(/^(\w+):\s*(.*)$/);
+    if (kv) meta[kv[1]] = kv[2].trim();
+  }
+  const tags = (meta.tags ?? '').replace(/^\[|\]$/g, '').split(',').map((t) => t.trim().toLowerCase()).filter(Boolean);
+  return { id: meta.id ?? '', title: meta.title ?? '', date: meta.date ?? '', tags, body: m[2].trim() };
+}
+
+export function load(dir = SHIPPED) {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).filter((f) => f.endsWith('.md') && f !== 'INDEX.md').sort().map((f) => parse(readFileSync(join(dir, f), 'utf8'))).filter(Boolean);
+}
+
+export function find(lessons, wanted, { any = false } = {}) {
+  const tags = wanted.map((t) => t.toLowerCase());
+  const hit = (lesson) => {
+    const has = (t) => lesson.tags.includes(t) || (t.includes(':') && lesson.tags.includes(`${t.split(':')[0]}:any`));
+    return any ? tags.some(has) : tags.every(has);
+  };
+  return lessons.filter(hit);
+}
+
+const git = (cwd, ...args) => {
+  try {
+    return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {
+    return '';
+  }
+};
+const readJson = (file) => {
+  try {
+    return JSON.parse(readFileSync(file, 'utf8'));
+  } catch {
+    return {};
+  }
+};
+
+export function privateTerms(project) {
+  const root = resolve(project);
+  const config = readJson(join(root, '.factory', 'config.json'));
+  const remote = git(root, 'config', '--get', 'remote.origin.url').replace(/\.git$/, '').split(/[/:]/).slice(-2);
+  const OWN = /^(\.factory|\.claude|\.githooks|\.github|\.wrapup|docs\/factory|docs\/map)\/|^(CLAUDE|CORRECTIONS|README|LICENSE)\b/;
+  const files = git(root, 'ls-files', '--cached', '--others', '--exclude-standard').split('\n').filter((f) => f && !OWN.test(f));
+  const brief = existsSync(join(root, 'docs/factory/01-brief.md')) ? readFileSync(join(root, 'docs/factory/01-brief.md'), 'utf8') : '';
+  const terms = [
+    basename(root),
+    ...remote,
+    config.owner,
+    ...(config.privateTerms ?? []),
+    readJson(join(root, 'package.json')).name,
+    brief.match(/^#\s+(.+)$/m)?.[1],
+    git(root, 'config', 'user.name'),
+    git(root, 'config', 'user.email'),
+    ...files.map((f) => basename(f).replace(/\.[^.]+$/, '')).filter((n) => n.length >= 6),
+    ...files.filter((f) => f.includes('/')),
+  ];
+  return [...new Set(terms.filter((t) => typeof t === 'string').map((t) => t.trim().toLowerCase()).filter((t) => t.length >= 3 && !GENERIC.has(t)))];
+}
+
+const PATTERNS = [
+  ['code block', /```|~~~/],
+  ['URL', /\bhttps?:\/\/|\bwww\./i],
+  ['email address', /[\w.+-]+@[\w-]+\.[\w.-]+/],
+  ['IP address', /\b\d{1,3}(\.\d{1,3}){3}\b/],
+  ['GUID', /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i],
+  ['token-like string', /(?<![A-Za-z0-9+/_])(?=[A-Za-z0-9+/_]*\d)(?=[A-Za-z0-9+/_]*[A-Za-z])[A-Za-z0-9+/_]{24,}(?![A-Za-z0-9+/_])/],
+  ['absolute or home path', /(^|\s)([A-Za-z]:\\|~\/|\/(home|Users|mnt|var|etc)\/)/],
+  ['long inline code', /`[^`\n]{61,}`/],
+];
+
+export function scrub(text, terms) {
+  const lesson = parse(text);
+  if (!lesson) return ['missing frontmatter (id, title, date, tags)'];
+  const problems = [];
+  if (!/^\d{4}-\d{2}-\d{2}-[a-z0-9-]{3,60}$/.test(lesson.id)) problems.push('id must be YYYY-MM-DD-short-slug');
+  if (!lesson.title) problems.push('title is empty');
+  if (!lesson.tags.length) problems.push('at least one tag is required');
+  for (const tag of lesson.tags) if (!NAMESPACES.includes(tag.split(':')[0]) || !/^[a-z]+:[a-z0-9.+#-]+$/.test(tag)) problems.push(`tag "${tag}" must be <${NAMESPACES.join('|')}>:<value>`);
+  if (lesson.body.length > MAX_BODY) problems.push(`body is ${lesson.body.length} characters, limit ${MAX_BODY}`);
+  const whole = `${lesson.id}\n${lesson.title}\n${lesson.tags.join(' ')}\n${lesson.body}`;
+  for (const [label, re] of PATTERNS) if (re.test(whole)) problems.push(`contains a ${label}`);
+  const lower = whole.toLowerCase();
+  for (const term of terms) {
+    const re = new RegExp(`(^|[^a-z0-9])${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z0-9]|$)`);
+    if (re.test(lower)) problems.push(`names something from the project: "${term}"`);
+  }
+  return problems;
+}
+
+export function writeIndex(dir) {
+  const lessons = load(dir);
+  const byTag = new Map();
+  for (const l of lessons) for (const t of l.tags) byTag.set(t, [...(byTag.get(t) ?? []), l.id]);
+  const out = ['# Learnings index', '', 'Generated by `scripts/learnings.mjs index`. Pull lessons with `learnings.mjs find --tags <a,b>`.', '', '| Tag | Lessons |', '| --- | --- |', ...[...byTag.keys()].sort().map((t) => `| \`${t}\` | ${byTag.get(t).join(', ')} |`), '', '| Id | Title | Tags |', '| --- | --- | --- |', ...lessons.map((l) => `| ${l.id} | ${l.title} | ${l.tags.join(' ')} |`), ''];
+  writeFileSync(join(dir, 'INDEX.md'), out.join('\n'));
+  return lessons.length;
+}
+
+const arg = (name) => {
+  const at = process.argv.indexOf(name);
+  return at === -1 ? null : process.argv[at + 1];
+};
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const command = process.argv[2];
+  const repoDir = arg('--repo') ? join(resolve(arg('--repo')), 'plugins', 'factory', 'learnings') : SHIPPED;
+  if (command === 'find') {
+    const hits = find(load(repoDir), (arg('--tags') ?? '').split(',').filter(Boolean), { any: process.argv.includes('--any') });
+    console.log(hits.length ? hits.map((l) => `## ${l.title}\n(${l.id}; ${l.tags.join(' ')})\n${l.body}`).join('\n\n') : 'learnings: no lesson matches those tags');
+  } else if (command === 'tags') {
+    const counts = {};
+    for (const l of load(repoDir)) for (const t of l.tags) counts[t] = (counts[t] ?? 0) + 1;
+    console.log(Object.keys(counts).sort().map((t) => `${t} (${counts[t]})`).join('\n') || 'learnings: none yet');
+  } else if (command === 'index') {
+    console.log(`learnings: indexed ${writeIndex(repoDir)} lesson(s)`);
+  } else if (command === 'check' || command === 'add') {
+    const file = process.argv[3];
+    const project = arg('--project');
+    if (!file || !project) {
+      console.error(`usage: learnings.mjs ${command} <lesson.md> --project <project dir>${command === 'add' ? ' --repo <factory clone>' : ''}`);
+      process.exit(2);
+    }
+    const text = readFileSync(file, 'utf8');
+    const problems = scrub(text, privateTerms(project));
+    if (problems.length) {
+      console.error(['learnings: refused. A lesson must be general and carry nothing from the project.', ...problems.map((p) => `- ${p}`)].join('\n'));
+      process.exit(1);
+    }
+    if (command === 'add') {
+      if (!arg('--repo')) {
+        console.error('learnings: add needs --repo <factory clone>');
+        process.exit(2);
+      }
+      mkdirSync(repoDir, { recursive: true });
+      const target = join(repoDir, `${parse(text).id}.md`);
+      if (existsSync(target)) {
+        console.error(`learnings: ${basename(target)} already exists`);
+        process.exit(1);
+      }
+      copyFileSync(file, target);
+      writeIndex(repoDir);
+      console.log(`learnings: added ${basename(target)} and rebuilt INDEX.md`);
+    } else console.log('learnings: clean');
+  } else {
+    console.error('usage: learnings.mjs find --tags a,b [--any] | tags | index | check <file> --project <dir> | add <file> --project <dir> --repo <clone>');
+    process.exit(2);
+  }
+}

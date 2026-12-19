@@ -1,0 +1,12 @@
+{
+  "name": "software-factory",
+  "description": "Take any project from a rough idea to locked, guarded, agent-built software",
+  "owner": { "name": "DuseTrive" },
+  "plugins": [
+    {
+      "name": "factory",
+      "source": "./plugins/factory",
+      "description": "Discover, decide the stack, flows and security, lock, build, wrap up, and learn. Works for any language."
+    }
+  ]
+}

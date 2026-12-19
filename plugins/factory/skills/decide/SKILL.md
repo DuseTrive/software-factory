@@ -1,0 +1,63 @@
+---
+name: decide
+description: Stage 2 of the software factory. From the approved brief, chooses the language and technologies, writes the flows and the security rules, and maps every rule to what will enforce it. Use after docs/factory/01-brief.md is approved and before /factory:lock.
+---
+
+# Stage 2: decide
+
+Needs `docs/factory/01-brief.md` with `Status: approved`. If it is missing or still a draft, go back to `/factory:discover`.
+
+Four documents come out of this stage, in this order. Each starts with `Status: draft` and is approved by the owner on its own before the next begins. Outside skills for each job are in `${CLAUDE_PLUGIN_ROOT}/references/skill-routing.md`, section "Decide".
+
+Before starting, pull matching lessons: `node "${CLAUDE_PLUGIN_ROOT}/scripts/learnings.mjs" find --any --tags phase:decide,<setup and os tags that fit the brief>`. After the stack is chosen, pull again with `stack:<name>`.
+
+## A. Stack → `docs/factory/02-stack.md`
+
+Follow `${CLAUDE_PLUGIN_ROOT}/references/decision-criteria.md` step by step. The points people skip:
+- At least three candidates that differ in kind. "No code" and "keep what is there" are candidates.
+- Look up versions, support dates, licences and known vulnerabilities today. Write the date. Never from memory.
+- Argue against your own recommendation before showing it.
+- Present to the owner as: the recommendation and why in five lines, the runner-up and what it does better, what would make the recommendation wrong. The owner picks.
+
+The document also fixes: exact versions, the commands (install, build, format, lint, check one file, test, flow tests, audit), the layers and which may call which, and how each outside system is faked in tests.
+
+## B. Flows → `docs/factory/03-flows.md`
+
+One section per flow in the brief's outcomes. For each:
+
+    ## <flow name>
+    Trigger:            who or what starts it
+    Steps:              numbered; one actor and one action per step
+    Branches:           the condition, and where each side goes
+    Writes:             per step, what is written to which outside system or store
+    Failures:           per outside call: timeout, auth failure, not found, server error → what the flow does
+    Never:              what this flow must never do
+    Done when:          the observable result
+
+- Steps are the contract. An agent may not reorder, add, drop or skip one after the lock.
+- If two flows share steps, say so by name; do not let them drift apart.
+- Use the state-machine skill for any flow with more than one branch or any retry.
+- List the flow tests that will exist: one per flow for the happy path, one per branch, one per failure. They run on fakes only.
+
+## C. Security → `docs/factory/04-security.md`
+
+Start with the threat model (Cloudflare `security-audit`: "write a threat model file for this repository"; fallback in the routing page). Then write:
+
+- Assets: what an attacker would want.
+- Trust boundaries: each place data or control crosses from lower trust to higher.
+- Threats: per boundary, the lower-trust actor, what they could do, the result. A missing best practice with no such path is a hardening note, not a threat.
+- Rules: numbered, testable. Cover at least: who may do what (authorisation on every entry point), secrets (where they live, who reads them, never in code or logs), input (validation at the boundary, no query or command built by joining strings), destructive actions (the one guarded path, the confirmation, fakes only from an agent session), personal data (what is logged, retention), dependencies (lock file, audit, scan before install).
+- Agent rules: what an AI agent working in this repo must never read, run or touch.
+- Release gate: which security checks must pass before a release (full audit, dependency audit, secret scan).
+
+## D. Guardrails → `docs/factory/05-guardrails.md` and `.factory/config.json`
+
+Follow `${CLAUDE_PLUGIN_ROOT}/references/stack-rules.md`.
+- Fill the rule table: every rule from the flows, the security rules and the code-shape limits gets an "Enforced by". Confirm each lint rule id in the tool's current documentation.
+- Ask the owner for the limits or accept the defaults: file 250 lines (aim 200), function 50, checkpoint every 100 tool calls, 4 parallel agents, comments `WHY:` only.
+- Write `.factory/config.json`. Start from `${CLAUDE_PLUGIN_ROOT}/templates/config.example.json`. Fill `owner`, `baseBranch`, `source`, `exclude`, `protected`, `commands`, `comments.allow` and `privateTerms`.
+- "Supply chain" section: every outside skill, plugin and MCP server this project will use, each scanned first (routing page, "Supply chain"), with source, version, scan date, scan mode and result.
+
+## Approval
+
+Each document: show it, get corrections, then set `Status: approved by <owner> on <YYYY-MM-DD>` and add a line to `.wrapup/DECISIONS.md`. When all four are approved, say the next step is for the owner to type `/factory:lock`, and that after the lock these documents change only through `/factory:change`.

@@ -1,0 +1,147 @@
+import { execFileSync } from 'node:child_process';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const TEMPLATES = join(HERE, '..', 'templates');
+const START = '<!-- factory:start -->';
+const END = '<!-- factory:end -->';
+const BUILTIN = ['CLAUDE.md', '.claude/settings.json', '.claude/hooks/**', '.claude/agents/**', '.factory/**', 'docs/factory/**', '.githooks/**', '.github/workflows/**'];
+const DENY_BASH = ['git push --force:*', 'git push -f:*', 'git push --force-with-lease:*', 'git branch -D:*', 'git commit --no-verify:*', 'gh pr merge:*', 'node .factory/guard/protected.mjs --relock:*', 'node .factory/guard/checks.mjs --baseline:*'];
+const NOTES = ['STATE.md', 'DECISIONS.md', 'ISSUES.md', 'LOG.md'];
+
+const hookCommand = (name) => `node "$CLAUDE_PROJECT_DIR/.claude/hooks/${name}.mjs"`;
+const entry = (name, extra = {}) => ({ hooks: [{ type: 'command', command: hookCommand(name), ...extra }] });
+const HOOKS = {
+  PreToolUse: [{ matcher: 'Edit|Write|MultiEdit|NotebookEdit', ...entry('guard-files') }, { matcher: 'Bash|PowerShell', ...entry('guard-bash') }],
+  PostToolUse: [{ matcher: 'Edit|Write|MultiEdit', ...entry('fast-check', { timeout: 150 }) }, { matcher: '*', ...entry('step-counter') }],
+  PreCompact: [entry('pre-compact')],
+  SessionStart: [{ matcher: 'startup|resume|compact', ...entry('session-start') }],
+  Stop: [entry('verify-gate', { timeout: 600 })],
+  SubagentStop: [entry('verify-gate', { timeout: 600 })],
+};
+
+const fail = (message) => {
+  throw new Error(`factory install: ${message}`);
+};
+const isObject = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
+
+export function render(text, config) {
+  const values = {
+    owner: config.owner,
+    baseBranch: config.baseBranch ?? 'main',
+    agentPrefix: config.agentBranchPrefix ?? 'agent/',
+    label: config.approvalLabel ?? 'factory-change-approved',
+    mainBranches: (config.mainBranches ?? ['main', 'master']).join(', '),
+    fileLines: config.limits?.fileLines ?? 250,
+    fileWarn: config.limits?.fileWarn ?? 200,
+    functionLines: config.limits?.functionLines ?? 50,
+    checkpointEvery: config.limits?.checkpointEvery ?? 100,
+    maxAgents: config.limits?.maxParallelAgents ?? 4,
+    maxWhy: config.comments?.maxWhyPerFile ?? 3,
+    denyRead: (config.secrets?.denyRead ?? ['**/.env*']).map((g) => `\`${g}\``).join(', '),
+  };
+  return text.replace(/\{\{(\w+)\}\}/g, (all, key) => (key in values ? String(values[key]) : all));
+}
+
+function copyDir(from, to, config, { renderMd = false, executable = false } = {}) {
+  mkdirSync(to, { recursive: true });
+  for (const name of readdirSync(from)) {
+    const text = readFileSync(join(from, name), 'utf8');
+    writeFileSync(join(to, name), renderMd && name.endsWith('.md') ? render(text, config) : text);
+    if (executable) chmodSync(join(to, name), 0o755);
+  }
+}
+
+export function mergeSettings(settings, config) {
+  if (!isObject(settings)) fail('.claude/settings.json is not a JSON object');
+  if (settings.permissions !== undefined && !isObject(settings.permissions)) fail('"permissions" is not an object');
+  if (settings.hooks !== undefined && !isObject(settings.hooks)) fail('"hooks" is not an object');
+  const locked = [...BUILTIN, ...(config.protected ?? [])];
+  const deny = [
+    ...locked.flatMap((g) => [`Edit(/${g})`, `Write(/${g})`]),
+    ...(config.secrets?.denyRead ?? ['**/.env*', '**/*.pem', '**/*.pfx', '**/*.key', '**/secrets/**']).map((g) => `Read(${g})`),
+    ...DENY_BASH.map((c) => `Bash(${c})`),
+  ];
+  const out = { ...settings, permissions: { ...(settings.permissions ?? {}) }, hooks: { ...(settings.hooks ?? {}) } };
+  out.permissions.deny = [...new Set([...(settings.permissions?.deny ?? []), ...deny])];
+  for (const [event, entries] of Object.entries(HOOKS)) {
+    const kept = (out.hooks[event] ?? []).filter((e) => !(e.hooks ?? []).some((h) => String(h.command).includes('/.claude/hooks/')));
+    out.hooks[event] = [...kept, ...entries];
+  }
+  return out;
+}
+
+export function mergeClaudeMd(existing, block) {
+  const count = (t) => existing.split(t).length - 1;
+  const a = existing.indexOf(START);
+  const b = existing.indexOf(END);
+  if (count(START) > 1 || count(END) > 1 || (a === -1) !== (b === -1) || (a !== -1 && b < a)) fail('CLAUDE.md has orphan, duplicate or misordered factory markers; fix by hand');
+  if (a !== -1) return existing.slice(0, a) + block + existing.slice(b + END.length);
+  const head = existing.trim() ? `${existing.replace(/\s*$/, '')}\n\n` : '# CLAUDE.md\n\nProject commands, architecture in brief and hard rules go above this line, written from `docs/factory/`.\n\n';
+  return `${head}${block}\n`;
+}
+
+export function install(project) {
+  const root = resolve(project);
+  const configPath = join(root, '.factory', 'config.json');
+  if (!existsSync(join(root, '.git'))) fail(`${root} is not a git repository (run git init first)`);
+  if (!existsSync(configPath)) {
+    mkdirSync(dirname(configPath), { recursive: true });
+    copyFileSync(join(TEMPLATES, 'config.example.json'), configPath);
+    return { status: 'config-created', configPath };
+  }
+  let config;
+  try {
+    config = JSON.parse(readFileSync(configPath, 'utf8'));
+  } catch (e) {
+    fail(`.factory/config.json is not valid JSON (${e.message})`);
+  }
+  if (!config.owner || config.owner === 'OWNER NAME') fail('.factory/config.json has no owner yet');
+  const settingsPath = join(root, '.claude', 'settings.json');
+  let settings = {};
+  if (existsSync(settingsPath)) {
+    try {
+      settings = JSON.parse(readFileSync(settingsPath, 'utf8'));
+    } catch (e) {
+      fail(`.claude/settings.json is not valid JSON (${e.message})`);
+    }
+  }
+  const merged = mergeSettings(settings, config);
+  const mdPath = join(root, 'CLAUDE.md');
+  const md = mergeClaudeMd(existsSync(mdPath) ? readFileSync(mdPath, 'utf8') : '', render(readFileSync(join(TEMPLATES, 'CLAUDE.factory.md'), 'utf8'), config).trim());
+
+  copyDir(join(TEMPLATES, 'guard'), join(root, '.factory', 'guard'), config);
+  copyDir(join(TEMPLATES, 'hooks'), join(root, '.claude', 'hooks'), config);
+  copyDir(join(TEMPLATES, 'agents'), join(root, '.claude', 'agents'), config, { renderMd: true });
+  copyDir(join(TEMPLATES, 'githooks'), join(root, '.githooks'), config, { executable: true });
+  writeFileSync(settingsPath, `${JSON.stringify(merged, null, 2)}\n`);
+  writeFileSync(mdPath, md);
+
+  const created = [];
+  const seed = (rel, content) => {
+    if (existsSync(join(root, rel))) return;
+    mkdirSync(dirname(join(root, rel)), { recursive: true });
+    writeFileSync(join(root, rel), content);
+    created.push(rel);
+  };
+  seed('.github/workflows/factory.yml', readFileSync(join(TEMPLATES, 'ci', 'factory.yml'), 'utf8'));
+  seed('CORRECTIONS.md', readFileSync(join(TEMPLATES, 'CORRECTIONS.md'), 'utf8'));
+  seed('docs/map/purposes.json', '{}\n');
+  for (const note of NOTES) seed(`.wrapup/${note}`, `# ${note.replace('.md', '')}\n`);
+  execFileSync('git', ['config', 'core.hooksPath', '.githooks'], { cwd: root });
+  return { status: 'installed', created };
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const at = process.argv.indexOf('--project');
+  try {
+    const result = install(at === -1 ? process.cwd() : process.argv[at + 1]);
+    if (result.status === 'config-created') console.log(`factory install: wrote ${result.configPath}. Fill it in from docs/factory/02-stack.md, then run this again.`);
+    else console.log(['factory install: guard, hooks, agents, git hooks, settings and CLAUDE.md written.', result.created.length ? `Created: ${result.created.join(', ')}` : '', 'Next: node .factory/guard/selftest.mjs --write, then the owner relocks.'].filter(Boolean).join('\n'));
+  } catch (e) {
+    console.error(e.message);
+    process.exit(1);
+  }
+}
