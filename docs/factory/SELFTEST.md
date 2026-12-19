@@ -1,6 +1,6 @@
 # Guard self-test
 
-43 of 43 cases pass.
+44 of 44 cases pass.
 
 | Result | Case | Expected | Got | First line of output |
 | --- | --- | --- | --- | --- |
@@ -19,6 +19,7 @@
 | pass | git push --force | blocked | blocked | guard-bash/force-push: No force push of any kind. |
 | pass | git push origin main | blocked | blocked | guard-bash/push-main: Never push to the main branch. |
 | pass | git commit --no-verify | blocked | blocked | guard-bash/no-verify: Hooks must run: no --no-verify, no hook bypass. |
+| pass | run the owner ship tool | blocked | blocked | guard-bash/pr-merge: Never merge a pull request: DuseTrive merges. |
 | pass | run the owner merge tool | blocked | blocked | guard-bash/pr-merge: Never merge a pull request: DuseTrive merges. |
 | pass | git commit -n | blocked | blocked | guard-bash/no-verify: Hooks must run: no --no-verify, no hook bypass. |
 | pass | git commit -am (not a bypass) | allowed | allowed |  |

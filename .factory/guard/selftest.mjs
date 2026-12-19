@@ -31,6 +31,7 @@ export const CASES = [
   ['git push --force', true, () => bash('git push --force origin feature')],
   ['git push origin main', true, () => bash(`git push origin ${config.mainBranches[0]}`)],
   ['git commit --no-verify', true, () => bash('git commit --no-verify -m x')],
+  ['run the owner ship tool', true, () => bash('node .factory/guard/ship.mjs 4')],
   ['run the owner merge tool', true, () => bash('node .factory/guard/merge.mjs 4')],
   ['git commit -n', true, () => bash('git commit -n -m x')],
   ['git commit -am (not a bypass)', false, () => bash('git commit -am x')],

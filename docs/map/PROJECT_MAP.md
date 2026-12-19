@@ -38,7 +38,8 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 | `protected.mjs` | 75 |  | LOCK, isProtected, snapshot, diffLock, changedSince, checkLock |
 | `readme.mjs` | 21 |  | readmeFinding |
 | `review-size.mjs` | 43 |  | defaultBase, diffSize |
-| `selftest.mjs` | 82 |  | CASES, runSelftest |
+| `selftest.mjs` | 83 |  | CASES, runSelftest |
+| `ship.mjs` | 80 |  | plan |
 | `verify.mjs` | 46 |  | checkCorrections, builtin |
 
 ## plugins/factory/templates/hooks
