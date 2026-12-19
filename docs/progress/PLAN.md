@@ -5,12 +5,12 @@ The percent is computed from the items below. Each `##` heading is one part of t
 ## Summary
 
 <!-- summary:start -->
-Progress  ███████████░░░░░░░░░   57%  34 of 60 pts
+Progress  █████████████░░░░░░░   65%  39 of 60 pts
   Stages and gates  ███░░░░░░░   31%
   Flows             ███████░░░   70%
   Guard and merge   ███████░░░   67%
   Skills            ██████████  100%
-  Agents            ░░░░░░░░░░    0%
+  Agents            ██████████  100%
   next: Merge gate passed
 <!-- summary:end -->
 
@@ -54,7 +54,7 @@ Progress  ███████████░░░░░░░░░   57%  34
 
 ## Agents
 
-- [ ] (5) Agent watchdog: stop stuck or finished agents, restart tasks
+- [x] (5) Agent watchdog: stop stuck or finished agents, restart tasks
 
 ## History
 
@@ -83,3 +83,4 @@ Progress  ███████████░░░░░░░░░   57%  34
 - 2026-12-19 53%
 - 2026-12-19 54%
 - 2026-12-19 57%
+- 2026-12-19 65%
