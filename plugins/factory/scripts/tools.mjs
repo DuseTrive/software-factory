@@ -157,10 +157,12 @@ export function installTool(name, { scope = 'user', project = process.cwd(), noS
     if (!known.clean && !acceptFindings) fail(`the scan of ${name} reported findings. Show them to the owner; install only with --accept-findings after their yes.`);
   }
   if (t.kind === 'plugin') {
+    if (!t.path) refuseLinks(dir);
     run('claude', ['plugin', 'marketplace', 'add', t.path ? narrowMarket(t, dir, tree) : dir, '--scope', scope], { cwd: project });
     return run('claude', ['plugin', 'install', `${t.plugin}@${t.marketplace}`, '--scope', scope], { cwd: project });
   }
   const dest = join(skillTarget(scope, project), t.name);
+  refuseLinks(join(dir, t.path));
   cpSync(join(dir, t.path), dest, { recursive: true });
   if (scope === 'local') {
     const common = resolve(project, sh('git', ['-C', project, 'rev-parse', '--git-common-dir']).out);

@@ -22,7 +22,7 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 | --- | --- | --- | --- |
 | `install.mjs` | 152 |  | render, mergeSettings, mergeClaudeMd, install |
 | `learnings.mjs` | 163 |  | parse, load, find, privateTerms, scrub, writeIndex |
-| `tools.mjs` | 200 |  | MANIFEST, SCOPES, which, sourceDir, scanRecord, skillTarget, check, fetchTool, treeOf, knownScan, scanTool, refuseLinks |
+| `tools.mjs` | 202 |  | MANIFEST, SCOPES, which, sourceDir, scanRecord, skillTarget, check, fetchTool, treeOf, knownScan, scanTool, refuseLinks |
 
 ## plugins/factory/templates/guard
 

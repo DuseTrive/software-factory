@@ -26,7 +26,7 @@ function fetched(name) {
   writeFileSync(join(dir, t.path, 'SKILL.md'), '---\nname: x\n---\n');
   git(dir, 'init', '-q');
   git(dir, 'add', '.');
-  git(dir, '-c', 'user.email=t@example.invalid', '-c', 'user.name=t', 'commit', '-q', '-m', 'pinned');
+  git(dir, '-c', 'user.email=t@example.invalid', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', 'pinned');
   t.commit = git(dir, 'rev-parse', 'HEAD');
   return t;
 }
@@ -104,6 +104,13 @@ test('a plugin scanned in part is installed from a marketplace of only the scann
   assert.equal(narrowMarket(t, dir, 'a'.repeat(40)), market);
   symlinkSync(dir, join(dir, t.path, 'skills', 'escape'), 'junction');
   assert.throws(() => narrowMarket(t, dir, 'b'.repeat(40)), /is a link/);
+});
+
+test('a skill folder containing a link is never installed', () => {
+  const t = fetched('security-audit');
+  scanned(t);
+  symlinkSync(sourceDir(t), join(sourceDir(t), t.path, 'escape'), 'junction');
+  assert.throws(() => installTool('security-audit', { scope: 'local', project: project() }), /is a link/);
 });
 
 test('programs are found on PATH, never in the current folder', () => {
