@@ -19,6 +19,7 @@ The factory takes a rough idea, or an existing repo, through five stages. Nothin
 
 ## What to do now
 
+0. If this machine or project has not been set up (`node "${CLAUDE_PLUGIN_ROOT}/scripts/tools.mjs" check` shows `NEEDED`, or the owner asks to install tools), run `/factory:init` first.
 1. Work out the stage from the files, not from memory:
    - no `docs/factory/01-brief.md`, or its `Status:` line is not `approved` → stage 1
    - any of `02-stack.md`, `03-flows.md`, `04-security.md`, `06-testing.md` missing or not `approved` → stage 2

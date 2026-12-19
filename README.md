@@ -6,6 +6,7 @@ No language or framework is assumed. The factory first gets the project explaine
 
 | Stage | Command | What happens |
 | --- | --- | --- |
+| 0. Init | `/factory:init` | For a new or existing project: checks every program, plugin and skill the factory uses, offers to install what is missing (each scanned first, at its pinned version) for this worktree, this project or this device, then starts stage 1 |
 | 1. Discover | `/factory:discover` | Your rough words become an approved brief. No technology is named |
 | 2. Decide | `/factory:decide` | Stack (at least three candidates, checked against today's facts), flows step by step, security rules, and a table mapping every rule to what enforces it |
 | 3. Lock | `/factory:lock` | Hooks, agents, guard and project rules are installed, each guard is proven to block, and you write the lock |
@@ -24,6 +25,8 @@ No language or framework is assumed. The factory first gets the project explaine
     /plugin marketplace add DuseTrive/software-factory
     /plugin install factory@software-factory
 
+Then run `/factory:init` in your project.
+
 Needs Node 26 or newer (the latest LTS) and git. The guard has no other dependencies. A weekly check opens an issue here when a newer LTS ships or a pinned outside skill releases, so this line stays current.
 
 ## What gets locked, and how
@@ -38,7 +41,7 @@ After stage 3 an agent cannot edit: `CLAUDE.md`, `.claude/settings.json`, hooks 
 
 ## Outside skills it works with
 
-The factory calls these when they are installed and uses its own fallback when they are not. It does not copy them.
+The factory calls these when they are installed and uses its own fallback when they are not. It does not copy them. `/factory:init` offers to install the missing ones: it clones each at the pin in `plugins/factory/references/tools.json`, scans it with SkillSpector, shows you the findings and installs it only when you say yes.
 
 | Tool | Used for |
 | --- | --- |

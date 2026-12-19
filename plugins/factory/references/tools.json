@@ -1,0 +1,104 @@
+{
+  "node": {
+    "floor": 26,
+    "install": {
+      "win32": ["winget", "install", "--id", "OpenJS.NodeJS.LTS", "--exact", "--source", "winget"],
+      "darwin": ["brew", "install", "node"],
+      "linux": null
+    }
+  },
+  "tools": [
+    {
+      "name": "git",
+      "kind": "cli",
+      "required": true,
+      "for": "everything",
+      "check": ["git", "--version"],
+      "install": { "win32": ["winget", "install", "--id", "Git.Git", "--exact", "--source", "winget"], "darwin": ["xcode-select", "--install"], "linux": null }
+    },
+    {
+      "name": "skillspector",
+      "kind": "cli",
+      "for": "scanning every outside skill before it is installed",
+      "check": ["skillspector", "--version"],
+      "pin": "v2.14.0",
+      "repo": "NVIDIA/SkillSpector",
+      "install": { "any": ["python", "-m", "pip", "install", "--upgrade", "skillspector==2.14.0"] }
+    },
+    {
+      "name": "gitleaks",
+      "kind": "cli",
+      "for": "the secret scan gate",
+      "check": ["gitleaks", "version"],
+      "install": { "win32": ["winget", "install", "--id", "Gitleaks.Gitleaks", "--exact", "--source", "winget"], "darwin": ["brew", "install", "gitleaks"], "linux": null }
+    },
+    {
+      "name": "bun",
+      "kind": "cli",
+      "for": "gstack's diagram and browser skills",
+      "check": ["bun", "--version"],
+      "install": { "win32": ["winget", "install", "--id", "Oven-sh.Bun", "--exact", "--source", "winget"], "darwin": ["brew", "install", "oven-sh/bun/bun"], "linux": null }
+    },
+    {
+      "name": "pstack",
+      "kind": "plugin",
+      "for": "reframe and sharpen in discover; architect, interrogate, tdd, blast-radius later",
+      "repo": "cursor/plugins",
+      "pin": "21fd23b",
+      "marketplace": "cursor-plugins",
+      "plugin": "pstack"
+    },
+    {
+      "name": "gstack",
+      "kind": "plugin",
+      "for": "office-hours, plan reviews, review, qa, cso, diagram, make-pdf",
+      "repo": "garrytan/gstack",
+      "pin": "v1.113.1.0",
+      "marketplace": "gstack",
+      "plugin": "gstack",
+      "needs": ["bun"]
+    },
+    {
+      "name": "tokeneconomizer",
+      "kind": "plugin",
+      "for": "keeping token use down over long builds",
+      "repo": "microsoft/TokenEconomizer",
+      "pin": "v0.1.0",
+      "marketplace": "tokeneconomizer",
+      "plugin": "tokeneconomizer"
+    },
+    {
+      "name": "document-skills",
+      "kind": "plugin",
+      "for": "Word, PDF, slides and spreadsheets in /factory:docs",
+      "repo": "anthropics/skills",
+      "pin": "c82f95b",
+      "marketplace": "anthropic-agent-skills",
+      "plugin": "document-skills"
+    },
+    {
+      "name": "doc-coauthoring",
+      "kind": "skill",
+      "for": "proposals and specs in /factory:docs",
+      "repo": "anthropics/skills",
+      "pin": "c82f95b",
+      "path": "skills/doc-coauthoring"
+    },
+    {
+      "name": "security-audit",
+      "kind": "skill",
+      "for": "threat model, branch security review, release audit",
+      "repo": "cloudflare/security-audit-skill",
+      "pin": "15939b9e",
+      "path": "skills/security-audit"
+    },
+    {
+      "name": "drawio-skill",
+      "kind": "skill",
+      "for": "editable architecture diagrams (needs the draw.io desktop app)",
+      "repo": "Agents365-ai/drawio-skill",
+      "pin": "v3.5.1",
+      "path": "skills/drawio-skill"
+    }
+  ]
+}

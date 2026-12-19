@@ -16,8 +16,8 @@ test('latest LTS is the newest line already in LTS and not past its end', () => 
   assert.equal(latestLts(schedule, '2026-10-01'), 24);
 });
 
-test('floors and pins are read from the docs', () => {
+test('floors are read from the docs and pins from the manifest', () => {
   assert.deepEqual(floorsIn('Needs Node 26 or newer and git. Node 24 or newer'), [26, 24]);
-  const text = 'Anthropic skills (`anthropics/skills`, no tagged releases: pin a commit; checked at `c82f95b` on 2026-12-19), draw.io skill (`Agents365-ai/drawio-skill`, tag `v3.5.1` on 2026-12-19), Mermaid CLI (`@mermaid-js/mermaid-cli`).';
-  assert.deepEqual(pinsIn(text), [{ repo: 'anthropics/skills', pinned: 'c82f95b' }, { repo: 'Agents365-ai/drawio-skill', pinned: 'v3.5.1' }]);
+  const manifest = { tools: [{ repo: 'anthropics/skills', pin: 'c82f95b' }, { repo: 'anthropics/skills', pin: 'c82f95b', path: 'x' }, { name: 'git' }, { repo: 'Agents365-ai/drawio-skill', pin: 'v3.5.1' }] };
+  assert.deepEqual(pinsIn(manifest), [{ repo: 'anthropics/skills', pinned: 'c82f95b' }, { repo: 'Agents365-ai/drawio-skill', pinned: 'v3.5.1' }]);
 });

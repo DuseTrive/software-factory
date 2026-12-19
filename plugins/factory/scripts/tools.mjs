@@ -1,0 +1,146 @@
+import { spawnSync } from 'node:child_process';
+import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+export const MANIFEST = JSON.parse(readFileSync(join(HERE, '..', 'references', 'tools.json'), 'utf8'));
+export const SCOPES = ['user', 'project', 'local'];
+const SCAN_FILE = '.factory-scan.txt';
+
+const claudeHome = () => process.env.FACTORY_CLAUDE_HOME || join(homedir(), '.claude');
+const sh = (program, args, opts = {}) => {
+  const r = spawnSync(program, args, { encoding: 'utf8', ...opts });
+  return { ok: r.status === 0, out: `${r.stdout ?? ''}${r.stderr ?? ''}`.trim(), missing: r.error?.code === 'ENOENT' };
+};
+const tool = (name) => MANIFEST.tools.find((t) => t.name === name) ?? fail(`unknown tool "${name}". Known: ${MANIFEST.tools.map((t) => t.name).join(', ')}`);
+const isCommit = (pin) => /^[0-9a-f]{7,40}$/.test(pin);
+const fail = (message) => {
+  throw new Error(`factory tools: ${message}`);
+};
+
+export const sourceDir = (t) => join(claudeHome(), 'plugin-sources', `${t.repo.split('/')[1]}-${t.pin}`);
+export const skillTarget = (scope, project) => join(scope === 'user' ? claudeHome() : join(project, '.claude'), 'skills');
+
+function pluginList(project) {
+  const r = sh('claude', ['plugin', 'list', '--json'], { cwd: project });
+  try {
+    return r.ok ? JSON.parse(r.out.slice(r.out.indexOf('['))) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function check(project = process.cwd()) {
+  const rows = [];
+  const major = Number(process.versions.node.split('.')[0]);
+  rows.push({ name: 'node', for: 'everything', ok: major >= MANIFEST.node.floor, status: `${process.versions.node} (need ${MANIFEST.node.floor} or newer)` });
+  const plugins = MANIFEST.tools.some((t) => t.kind === 'plugin') ? pluginList(project) : [];
+  for (const t of MANIFEST.tools) {
+    let status = 'missing';
+    if (t.kind === 'cli') {
+      const r = sh(t.check[0], t.check.slice(1));
+      if (r.ok) status = r.out.split('\n')[0];
+      if (r.ok && t.pin && !status.includes(t.pin.replace(/^v/, ''))) status += ` (pinned ${t.pin} is newer or differs)`;
+    } else if (t.kind === 'plugin') {
+      if (plugins === null) status = 'unknown (claude CLI not found)';
+      else {
+        const hits = [...new Set(plugins.filter((p) => p.id.startsWith(`${t.plugin}@`)).map((p) => `${p.version}, ${p.scope}${p.enabled ? '' : ', disabled'}`))];
+        if (hits.length) status = hits.join('; ');
+      }
+      if (status === 'missing' && existsSync(join(skillTarget('user', project), t.name, 'SKILL.md'))) status = 'installed as a skills folder, user';
+    } else {
+      const where = SCOPES.filter((s) => s !== 'local').filter((s) => existsSync(join(skillTarget(s, project), t.name, 'SKILL.md')));
+      if (where.length) status = `installed, ${where.join(' and ')}`;
+    }
+    rows.push({ name: t.name, for: t.for, required: Boolean(t.required), ok: !/^(missing|unknown)/.test(status) && !status.includes('disabled'), status, pin: t.pin ?? '' });
+  }
+  return rows;
+}
+
+export function fetchTool(name) {
+  const t = tool(name);
+  if (t.kind === 'cli') fail(`${name} is a program, not a skill: use "install"`);
+  const dir = sourceDir(t);
+  const url = `https://github.com/${t.repo}.git`;
+  if (!existsSync(dir)) {
+    mkdirSync(dirname(dir), { recursive: true });
+    const r = isCommit(t.pin) ? sh('git', ['clone', '--quiet', '--filter=blob:none', url, dir]) : sh('git', ['clone', '--quiet', '--depth', '1', '--branch', t.pin, url, dir]);
+    if (!r.ok) fail(`clone failed: ${r.out}`);
+    if (isCommit(t.pin) && !sh('git', ['-C', dir, 'checkout', '--quiet', '--detach', t.pin]).ok) fail(`commit ${t.pin} not found in ${t.repo}`);
+  }
+  const head = sh('git', ['-C', dir, 'rev-parse', 'HEAD']).out;
+  if (isCommit(t.pin) && !head.startsWith(t.pin)) fail(`${dir} is at ${head.slice(0, 8)}, not the pinned ${t.pin}. Move it aside and fetch again.`);
+  return dir;
+}
+
+export function scanTool(name) {
+  const t = tool(name);
+  const dir = fetchTool(name);
+  const target = t.path ? join(dir, t.path) : dir;
+  const r = sh('skillspector', ['scan', target, '--no-llm']);
+  if (r.missing) fail('skillspector is not installed. Install it first: tools.mjs install skillspector');
+  writeFileSync(join(dir, SCAN_FILE), `tool: ${name}\npin: ${t.pin}\nmode: static (--no-llm)\ndate: ${new Date().toISOString()}\nexit: ${r.ok ? 0 : 1}\n\n${r.out}\n`);
+  return { dir, report: r.out, clean: r.ok };
+}
+
+const run = (program, args, opts) => {
+  const r = sh(program, args, opts);
+  if (!r.ok) fail(`${[program, ...args].join(' ')} failed:\n${r.out}`);
+  return r.out;
+};
+
+export function installTool(name, { scope = 'user', project = process.cwd(), noScan = false } = {}) {
+  const t = tool(name);
+  if (!SCOPES.includes(scope)) fail(`scope must be one of ${SCOPES.join(', ')}`);
+  if (t.kind === 'cli') {
+    const cmd = t.install[process.platform] ?? t.install.any;
+    if (!cmd) fail(`no install command for ${process.platform}. Install ${name} by hand${t.repo ? ` from https://github.com/${t.repo}` : ''}.`);
+    return run(cmd[0], cmd.slice(1));
+  }
+  const dir = sourceDir(t);
+  if (!existsSync(dir)) fail(`not fetched. Run: tools.mjs scan ${name}`);
+  if (!noScan && !existsSync(join(dir, SCAN_FILE))) fail(`no scan on record for ${dir}. Run: tools.mjs scan ${name}, and show the owner the findings.`);
+  if (t.kind === 'plugin') {
+    run('claude', ['plugin', 'marketplace', 'add', dir, '--scope', scope], { cwd: project });
+    return run('claude', ['plugin', 'install', `${t.plugin}@${t.marketplace}`, '--scope', scope], { cwd: project });
+  }
+  const dest = join(skillTarget(scope, project), t.name);
+  cpSync(join(dir, t.path), dest, { recursive: true });
+  if (scope === 'local') {
+    const common = resolve(project, sh('git', ['rev-parse', '--git-common-dir'], { cwd: project }).out);
+    mkdirSync(join(common, 'info'), { recursive: true });
+    appendFileSync(join(common, 'info', 'exclude'), `\n.claude/skills/${t.name}/\n`);
+  }
+  return `copied ${t.path} to ${dest}`;
+}
+
+const arg = (flag) => {
+  const at = process.argv.indexOf(flag);
+  return at === -1 ? undefined : process.argv[at + 1];
+};
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const [command, name] = process.argv.slice(2);
+  const project = resolve(arg('--project') ?? process.cwd());
+  try {
+    if (command === 'check') {
+      const rows = check(project);
+      if (process.argv.includes('--json')) console.log(JSON.stringify(rows, null, 2));
+      else console.log(['| Tool | Used for | Status | Pin |', '| --- | --- | --- | --- |', ...rows.map((r) => `| ${r.ok ? 'ok' : r.required || r.name === 'node' ? 'NEEDED' : 'missing'} ${r.name} | ${r.for} | ${r.status} | ${r.pin ?? ''} |`)].join('\n'));
+      process.exitCode = rows.some((r) => !r.ok && (r.required || r.name === 'node')) ? 1 : 0;
+    } else if (command === 'fetch') console.log(fetchTool(name));
+    else if (command === 'scan') {
+      const { dir, report, clean } = scanTool(name);
+      console.log(`${report}\n\nscan ${clean ? 'passed' : 'reported findings'}; saved to ${join(dir, SCAN_FILE)}. Show the owner the findings before installing.`);
+    } else if (command === 'install') console.log(installTool(name, { scope: arg('--scope') ?? 'user', project, noScan: process.argv.includes('--no-scan') }));
+    else {
+      console.error('usage: tools.mjs check [--json] [--project dir] | fetch <tool> | scan <tool> | install <tool> --scope user|project|local [--project dir] [--no-scan]');
+      process.exitCode = 2;
+    }
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
+}
