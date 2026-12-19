@@ -31,7 +31,7 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 | File | Lines | Purpose | Symbols |
 | --- | --- | --- | --- |
 | `checks.mjs` | 117 |  | BASELINE, isTest, isChecked, countMarkers, sourceFiles, countComments, checkText, readBaseline, checkFiles, makeBaseline |
-| `config.mjs` | 106 |  | ROOT, MAX_OUTPUT, BUILTIN_PROTECTED, POLICY_ROOT, loadConfig, toRegex, matcher, canon, relative, run, tail, isEntry |
+| `config.mjs` | 108 |  | ROOT, MAX_OUTPUT, BUILTIN_PROTECTED, POLICY_ROOT, loadConfig, toRegex, matcher, canon, relative, run, tail, isEntry |
 | `gate.mjs` | 79 |  | GATES, REPORTS, stepsFor, runGate, report |
 | `map.mjs` | 82 |  | MAP, PURPOSES, symbolsOf, render, checkMap, writeMap |
 | `merge.mjs` | 56 |  | problems |
@@ -47,7 +47,7 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 | File | Lines | Purpose | Symbols |
 | --- | --- | --- | --- |
 | `fast-check.mjs` | 25 |  |  |
-| `guard-bash.mjs` | 54 |  |  |
+| `guard-bash.mjs` | 63 |  |  |
 | `guard-files.mjs` | 27 |  |  |
 | `lib.mjs` | 69 |  | config, readInput, block, git, nearestDir, branchOf, topOf, isMain, state, progressFile, readNote, CHECKPOINT |
 | `pre-compact.mjs` | 17 |  |  |

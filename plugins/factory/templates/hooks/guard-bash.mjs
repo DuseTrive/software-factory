@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { matcher } from '../../.factory/guard/config.mjs';
 import { isProtected } from '../../.factory/guard/protected.mjs';
@@ -17,11 +18,19 @@ const RULES = [
   ['branch-delete', /\bgit\b[^\n;|&]*\bbranch\b[^\n;|&]*(\s-D\b|--delete\s+--force|--force\s+--delete)/, 'No git branch -D. Use -d on a merged branch.'],
   ['worktree-force', /\bgit\b[^\n;|&]*\bworktree\s+remove\b[^\n;|&]*(--force|\s-f\b)/, 'No forced worktree removal.'],
   ['clean', /\bgit\b[^\n;|&]*\bclean\b[^\n;|&]*\s-[a-z]*[fx]/, 'No git clean -f or -x.'],
-  ['pr-merge', /\bgh\s+pr\s+merge\b|\baz\s+repos\s+pr\s+update\b[^\n]*auto-complete|\bgh\s+api\b[^\n]*\/merge\b|\bglab\s+mr\s+merge\b|guard[\\/](merge|ship)\.mjs/, `Never merge a pull request: ${config.owner} merges.`],
+  ['pr-merge', /\baz\s+repos\s+pr\s+update\b[^\n]*auto-complete|\bgh\s+api\b[^\n]*\/merge\b|\bglab\s+mr\s+merge\b|guard[\\/](merge|ship)\.mjs/, `Never merge a pull request: ${config.owner} merges.`],
   ['env-read', /(^|[\s/\\'"=:<(`])\.env([\w.-]*)(?![\w])/i, 'Never read .env files: local secrets stay out of the session.'],
   ['relock', /protected\.mjs[^\n]*--relock|checks\.mjs[^\n]*--baseline|factory[:-]relock/, `Only ${config.owner} relocks or rewrites the baseline, in their own terminal.`],
 ];
 for (const [id, re, why] of RULES) if (re.test(command)) block(`guard-bash/${id}: ${why}`);
+
+const ghMerge = command.match(/\bgh\s+pr\s+merge\b([^\n;|&]*)/);
+if (ghMerge) {
+  const target = ghMerge[1].trim().split(/\s+/).find((t) => t && !t.startsWith('-'));
+  const lookup = agent || !target ? null : spawnSync('gh', ['pr', 'view', target, '--json', 'baseRefName', '-q', '.baseRefName'], { cwd, encoding: 'utf8' });
+  const base = lookup?.status === 0 ? lookup.stdout.trim() : '';
+  if (!base || config.mainBranches.includes(base) || /--admin/.test(command)) block(`guard-bash/pr-merge: only the orchestrator merges, only a pull request whose base is not ${config.mainBranches.join(' or ')}, named by number. ${config.owner} merges into the main branch.`);
+}
 
 const ATTACK = /(^|[\s;|&(\/])(sqlmap|nuclei|nikto|ffuf|gobuster|feroxbuster|dirb|dirsearch|wfuzz|hydra|medusa|nmap|masscan|rustscan|zap-(baseline|full-scan|api-scan)(\.py)?|zap\.sh|zaproxy|wapiti|commix|dalfox|arjun|katana|ptai|msfconsole|msfvenom|metasploit|burpsuite|schemathesis|restler)\b/;
 if (ATTACK.test(command)) {
