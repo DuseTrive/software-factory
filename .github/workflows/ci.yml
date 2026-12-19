@@ -42,7 +42,11 @@ jobs:
         id: check
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: node scripts/freshness.mjs > report.md || echo "stale=1" >> "$GITHUB_OUTPUT"
+        run: |
+          set +e
+          node scripts/freshness.mjs > report.md
+          code=$?
+          if [ "$code" = 1 ]; then echo "stale=1" >> "$GITHUB_OUTPUT"; elif [ "$code" != 0 ]; then exit "$code"; fi
       - name: Open or update the freshness issue
         if: steps.check.outputs.stale == '1'
         env:

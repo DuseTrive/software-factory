@@ -27,7 +27,9 @@ async function github(path) {
 
 export async function stale(today = new Date().toISOString().slice(0, 10)) {
   const out = [];
-  const schedule = await (await fetch('https://raw.githubusercontent.com/nodejs/Release/main/schedule.json')).json();
+  const res = await fetch('https://raw.githubusercontent.com/nodejs/Release/main/schedule.json');
+  if (!res.ok) throw new Error(`Node schedule: HTTP ${res.status}`);
+  const schedule = await res.json();
   const lts = latestLts(schedule, today);
   for (const file of FLOOR_FILES) {
     const floors = floorsIn(readFileSync(join(REPO, file), 'utf8'));
@@ -43,7 +45,12 @@ export async function stale(today = new Date().toISOString().slice(0, 10)) {
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
-  const found = await stale();
-  console.log(found.length ? found.map((s) => `- ${s}`).join('\n') : 'freshness: everything is current');
-  process.exitCode = found.length ? 1 : 0;
+  try {
+    const found = await stale();
+    console.log(found.length ? found.map((s) => `- ${s}`).join('\n') : 'freshness: everything is current');
+    process.exitCode = found.length ? 1 : 0;
+  } catch (error) {
+    console.error(`freshness: could not check: ${error.message}`);
+    process.exitCode = 2;
+  }
 }
