@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+
+const script = join(import.meta.dirname, '..', 'plugins', 'factory', 'scripts', 'progress.mjs');
+const proj = () => {
+  const dir = mkdtempSync(join(tmpdir(), 'factory progress '));
+  mkdirSync(join(dir, 'docs', 'factory'), { recursive: true });
+  writeFileSync(join(dir, 'docs', 'factory', '03-flows.md'), '# Flows\n\n## Place an order\n\n## Cancel an order\n');
+  return dir;
+};
+const run = (dir, ...args) => spawnSync(process.execPath, [script, ...args, '--project', dir], { encoding: 'utf8', env: { ...process.env, FACTORY_TODAY: '2026-12-19' } });
+const plan = (dir) => readFileSync(join(dir, 'docs', 'progress', 'PLAN.md'), 'utf8');
+
+test('the plan is seeded from the flows and the percent follows the items', () => {
+  const dir = proj();
+  assert.match(run(dir, 'seed').stdout, /\*\*0% complete\*\* \(0 of 16 points/);
+  assert.match(plan(dir), /Build flow: Place an order/);
+  assert.match(run(dir, 'set', 'Brief approved', 'done').stdout, /6% complete/);
+  assert.match(run(dir, 'set', 'Build flow: Place an order', 'doing').stdout, /16% complete/);
+  assert.match(run(dir, 'set', 'Build flow: Place an order', 'done').stdout, /25% complete/);
+});
+
+test('adding scope lowers the percent and says so; dropping scope raises it and keeps the item', () => {
+  const dir = proj();
+  run(dir, 'seed');
+  run(dir, 'set', '1', 'done');
+  run(dir, 'set', '2', 'done');
+  const before = run(dir, 'show').stdout.match(/(\d+)% complete/)[1];
+  const added = run(dir, 'add', 'Daily report email', '--weight', '4', '--section', 'Reports').stdout.match(/(\d+)% complete/)[1];
+  assert.ok(Number(added) < Number(before));
+  assert.match(plan(dir), /scope: added "Daily report email"/);
+  assert.match(plan(dir), /## Reports\n\n- \[ \] \(4\) Daily report email/);
+  const dropped = run(dir, 'set', 'Daily report email', 'dropped').stdout.match(/(\d+)% complete/)[1];
+  assert.equal(dropped, before);
+  assert.match(plan(dir), /- \[-\] \(4\) Daily report email/);
+});
+
+test('a name that matches two items must be given by number; hostile text stays on one line', () => {
+  const dir = proj();
+  run(dir, 'seed');
+  assert.match(run(dir, 'set', 'Build flow', 'done').stderr, /matches 2 items/);
+  run(dir, 'add', 'x\n## History\n- [x] (9) fake', '--weight', '2');
+  assert.doesNotMatch(plan(dir), /\n- \[x\] \(9\) fake/);
+  assert.equal(run(dir, 'bogus').status, 1);
+});

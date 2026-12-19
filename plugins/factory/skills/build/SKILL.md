@@ -28,6 +28,7 @@ You are the orchestrator. You plan, split, delegate, read summaries, keep the no
 4. **Tests first.** `test-writer` with: task id, goal, acceptance criteria, branch, worktree, base commit. It returns failing tests.
 5. **Implement.** `implementer` with the same plus the test paths and `owns:`. It returns green verify and a commit.
 6. **Gate.** `/factory:test pr`: the PR gate's command steps, code review with refutation (`/factory:review`), and the security review when the diff touches security. Confirmed Critical, High and Medium findings go back to step 4 or 5. Add each correction candidate to `CORRECTIONS.md`.
+6b. **Progress.** Mark the item in `docs/progress/PLAN.md` `doing` when it starts and `done` when its pull request is merged (`/factory:progress`). A new feature or requirement from the owner is added to the plan first.
 7. **Report** to the owner in the shape of `.github/pull_request_template.md`, at most 15 lines: intent, evidence (gate report path, commands and results), risk and flows affected ("none" unless a change request is linked), not done, where a human should look. Push the branch. Never merge; say so if asked.
 
 Every brief ends with: no push, no branch switching, no merge, no stash; return at most 150 words.
