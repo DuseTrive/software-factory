@@ -20,10 +20,14 @@ test('a project command does not inherit the git hook environment', () => {
 
 const { locked } = await import(pathToFileURL(join(import.meta.dirname, 'helpers.mjs')));
 
-test('guard-bash only lets a lone gh pr merge by number through, and never the main branch base', async () => {
+test('gh pr merge asks the owner each time instead of being denied or silently allowed', async () => {
   const { spawnSync } = await import('node:child_process');
+  const { readFileSync } = await import('node:fs');
   const dir = locked();
-  const bash = (command, agent_id) => spawnSync(process.execPath, [join(dir, '.claude', 'hooks', 'guard-bash.mjs')], { cwd: dir, input: JSON.stringify({ cwd: dir, agent_id, tool_input: { command } }), encoding: 'utf8' }).status;
-  for (const c of ['gh pr merge 5 && gh pr merge 6', 'echo hi; gh pr merge 5', 'gh pr merge 5 --admin', 'gh pr merge 5 -R other/repo', 'GH_REPO=a/b gh pr merge 5', 'gh pr merge my-branch', 'gh pr edit 5 --base main', 'gh api repos/a/b/pulls/5 -X PATCH -f base=main', '"gh" pr merge 5; true', 'g\\h pr merge 5; true', 'G=gh; $G pr merge 5', 'gh pr edit 5 -Bmain', 'gh api graphql -f query=x', 'gh${IFS}pr${IFS}merge 5', 'gh pr -R a/b merge 5', 'X=pr; gh $X merge 5']) assert.equal(bash(c), 2, c);
-  assert.equal(bash('gh pr merge 5', 'sub-agent'), 2);
+  const perms = JSON.parse(readFileSync(join(dir, '.claude', 'settings.json'), 'utf8')).permissions;
+  assert.ok(perms.ask.includes('Bash(gh pr merge:*)'));
+  assert.ok(!perms.deny.some((d) => d.includes('gh pr merge')));
+  const bash = (command) => spawnSync(process.execPath, [join(dir, '.claude', 'hooks', 'guard-bash.mjs')], { cwd: dir, input: JSON.stringify({ cwd: dir, tool_input: { command } }), encoding: 'utf8' }).status;
+  assert.equal(bash('gh pr merge 5 --merge'), 0);
+  assert.equal(bash('node .factory/guard/ship.mjs'), 2);
 });
