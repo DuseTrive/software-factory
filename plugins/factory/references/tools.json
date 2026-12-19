@@ -151,7 +151,13 @@
       "pin": "v0.1.0",
       "marketplace": "tokeneconomizer",
       "plugin": "tokeneconomizer",
-      "commit": "ec8ff5ec7ed5924520ee71b705a920ee64fe2918"
+      "commit": "ec8ff5ec7ed5924520ee71b705a920ee64fe2918",
+      "scan": {
+        "tree": "11fb76cf151df1d240df9395cc071899161e655d",
+        "clean": false,
+        "scanner": "skillspector 2.14.0 --no-llm",
+        "date": "2026-12-19"
+      }
     },
     {
       "name": "document-skills",
@@ -170,7 +176,13 @@
       "repo": "anthropics/skills",
       "pin": "c82f95b",
       "path": "skills/doc-coauthoring",
-      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0"
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "scan": {
+        "tree": "d9df960e61fe2bafe9183e37de6f9f6b73b74087",
+        "clean": true,
+        "scanner": "skillspector 2.14.0 --no-llm",
+        "date": "2026-12-19"
+      }
     },
     {
       "name": "security-audit",
@@ -188,7 +200,13 @@
       "repo": "Agents365-ai/drawio-skill",
       "pin": "v3.5.1",
       "path": "skills/drawio-skill",
-      "commit": "bb6b351ea78e1ec8d97590050b3cd31cf2718df4"
+      "commit": "bb6b351ea78e1ec8d97590050b3cd31cf2718df4",
+      "scan": {
+        "tree": "2aa50433918f2201ea1ab204d363a5571b5cff8f",
+        "clean": false,
+        "scanner": "skillspector 2.14.0 --no-llm",
+        "date": "2026-12-19"
+      }
     }
   ]
 }
