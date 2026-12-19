@@ -57,6 +57,10 @@ Plugins and skills:
 
 Never pass `--no-scan` unless the owner says so in this conversation after being told SkillSpector cannot run here. Never install a different version than the pin; if the owner wants a newer one, update the pin in `tools.json` through a pull request to the factory, and scan again.
 
+## 5b. Dependabot (GitHub projects)
+
+`install.mjs` writes `.github/dependabot.yml` (daily, one block per package manager it finds, plus the workflow actions) when none exists. Turning the alerts on is a setting on the repository, so ask once: "Turn on Dependabot alerts and security updates for `<owner/repo>`?" On yes: `gh api -X PUT repos/<owner>/<repo>/vulnerability-alerts` then `gh api -X PUT repos/<owner>/<repo>/automated-security-fixes`, and report each status. If `gh` is missing, not signed in or lacks admin rights, say so and point the owner to Settings > Code security.
+
 ## 6. Finish
 
 - Plugins load when a session starts: tell the owner to restart Claude Code once installs are done.

@@ -140,6 +140,15 @@ test('a short-form Windows path to the project does not slip past the guards', {
   assert.equal(hook('guard-files', { file_path: join(alias, 'CLAUDE.md') }).status, 2);
 });
 
+test('install seeds a daily dependabot file with the package managers it finds', () => {
+  const dir = project();
+  writeFileSync(join(dir, 'package.json'), '{}');
+  install(dir);
+  const text = readFileSync(join(dir, '.github', 'dependabot.yml'), 'utf8');
+  assert.match(text, /github-actions[\s\S]*interval: daily/);
+  assert.match(text, /package-ecosystem: npm/);
+});
+
 test('a pull request cannot approve itself by renaming the approval label', () => {
   const dir = locked();
   git(dir, 'branch', 'base');

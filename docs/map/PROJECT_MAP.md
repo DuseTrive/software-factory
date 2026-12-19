@@ -20,7 +20,7 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 
 | File | Lines | Purpose | Symbols |
 | --- | --- | --- | --- |
-| `install.mjs` | 152 |  | render, mergeSettings, mergeClaudeMd, install |
+| `install.mjs` | 161 |  | render, mergeSettings, mergeClaudeMd, dependabotConfig, install |
 | `learnings.mjs` | 163 |  | parse, load, find, privateTerms, scrub, writeIndex |
 | `tools.mjs` | 209 |  | MANIFEST, SCOPES, which, sourceDir, scanRecord, skillTarget, check, fetchTool, treeOf, knownScan, scanTool, refuseLinks |
 

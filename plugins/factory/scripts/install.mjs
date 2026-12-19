@@ -86,6 +86,14 @@ export function mergeClaudeMd(existing, block) {
   return `${head}${block}\n`;
 }
 
+const ECOSYSTEMS = { 'package.json': 'npm', 'requirements.txt': 'pip', 'pyproject.toml': 'pip', 'go.mod': 'gomod', 'Cargo.toml': 'cargo', 'pom.xml': 'maven', Gemfile: 'bundler', 'composer.json': 'composer' };
+
+export function dependabotConfig(root) {
+  const found = [...new Set(['github-actions', ...Object.entries(ECOSYSTEMS).filter(([file]) => existsSync(join(root, file))).map(([, name]) => name)])];
+  const blocks = found.map((name) => `  - package-ecosystem: ${name}\n    directory: /\n    schedule:\n      interval: daily\n    open-pull-requests-limit: 5\n`);
+  return `version: 2\nupdates:\n${blocks.join('')}`;
+}
+
 export function install(project) {
   const root = resolve(project);
   const configPath = join(root, '.factory', 'config.json');
@@ -131,6 +139,7 @@ export function install(project) {
     created.push(rel);
   };
   seed('.github/workflows/factory.yml', readFileSync(join(TEMPLATES, 'ci', 'factory.yml'), 'utf8'));
+  seed('.github/dependabot.yml', dependabotConfig(root));
   seed('.github/pull_request_template.md', readFileSync(join(TEMPLATES, 'pull_request_template.md'), 'utf8'));
   seed('CORRECTIONS.md', readFileSync(join(TEMPLATES, 'CORRECTIONS.md'), 'utf8'));
   seed('docs/map/purposes.json', '{}\n');
