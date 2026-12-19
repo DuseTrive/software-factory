@@ -128,7 +128,7 @@
       "marketplace": "cursor-plugins",
       "plugin": "pstack",
       "commit": "21fd23b108e61ccfbc99f48a07a3168dbec8e052",
-      "path": "harness/pstack"
+      "path": "harness/pstack/claude-code"
     },
     {
       "name": "gstack",

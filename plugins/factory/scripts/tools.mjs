@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { delimiter, dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { delimiter, dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -35,7 +35,7 @@ const fail = (message) => {
 const headOf = (dir) => sh('git', ['-C', dir, 'rev-parse', 'HEAD']).out;
 
 export const sourceDir = (t) => join(claudeHome(), 'plugin-sources', `${t.repo.split('/')[1]}-${t.pin}`);
-export const scanRecord = (t) => join(claudeHome(), 'plugin-sources', '.scans', `${t.name}-${t.pin}.json`);
+export const scanRecord = (t, tree) => join(claudeHome(), 'plugin-sources', '.scans', `${t.name}-${tree}.json`);
 export const skillTarget = (scope, project) => join(scope === 'user' ? claudeHome() : join(project, '.claude'), 'skills');
 
 function pluginList(project) {
@@ -90,16 +90,46 @@ export function fetchTool(name) {
   return dir;
 }
 
-export function scanTool(name) {
+export const treeOf = (t, dir) => sh('git', ['-C', dir, 'rev-parse', t.path ? `HEAD:${t.path}` : 'HEAD^{tree}']).out;
+
+export function knownScan(t, tree) {
+  if (t.scan?.tree === tree) return { ...t.scan, from: 'tools.json' };
+  const file = scanRecord(t, tree);
+  return existsSync(file) ? { ...JSON.parse(readFileSync(file, 'utf8')), from: file } : null;
+}
+
+export function scanTool(name, { force = false } = {}) {
   const t = tool(name);
   const dir = fetchTool(name);
-  const target = t.path ? join(dir, t.path) : dir;
-  const r = sh('skillspector', ['scan', target, '--no-llm']);
+  const tree = treeOf(t, dir);
+  const known = force ? null : knownScan(t, tree);
+  if (known?.tree === tree) return { ...known, cached: true };
+  const r = sh('skillspector', ['scan', t.path ? join(dir, t.path) : dir, '--no-llm']);
   if (r.missing) fail('skillspector is not installed. Install it first: tools.mjs install skillspector');
-  const record = scanRecord(t);
-  mkdirSync(dirname(record), { recursive: true });
-  writeFileSync(record, `${JSON.stringify({ name, pin: t.pin, commit: headOf(dir), path: t.path ?? '', mode: 'static (--no-llm)', date: new Date().toISOString(), clean: r.ok, report: r.out }, null, 2)}\n`);
-  return { record, report: r.out, clean: r.ok };
+  const scanner = `skillspector ${sh('skillspector', ['--version']).out.replace(/^\D*/, '')} --no-llm`;
+  const record = { name, pin: t.pin, commit: headOf(dir), path: t.path ?? '', tree, scanner, date: new Date().toISOString().slice(0, 10), clean: r.ok };
+  const file = scanRecord(t, tree);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, `${JSON.stringify({ ...record, report: r.out }, null, 2)}\n`);
+  return { ...record, from: file, report: r.out, cached: false };
+}
+
+export function refuseLinks(folder) {
+  for (const entry of readdirSync(folder, { withFileTypes: true, recursive: true })) {
+    if (entry.isSymbolicLink()) fail(`${join(entry.parentPath, entry.name)} is a link. A scanned folder must not point outside itself; do not install.`);
+  }
+}
+
+export function narrowMarket(t, dir, tree) {
+  const market = `${dir}-market-${tree.slice(0, 12)}`;
+  const manifest = join(market, '.claude-plugin', 'marketplace.json');
+  if (existsSync(manifest)) return market;
+  if (existsSync(market)) fail(`${market} is incomplete. Ask the owner to delete it, then install again.`);
+  refuseLinks(join(dir, t.path));
+  cpSync(join(dir, t.path), join(market, t.plugin), { recursive: true });
+  mkdirSync(dirname(manifest), { recursive: true });
+  writeFileSync(manifest, `${JSON.stringify({ name: t.marketplace, owner: { name: 'factory init' }, plugins: [{ name: t.plugin, source: `./${t.plugin}` }] }, null, 2)}\n`);
+  return market;
 }
 
 const run = (program, args, opts) => {
@@ -120,19 +150,14 @@ export function installTool(name, { scope = 'user', project = process.cwd(), noS
   if (!existsSync(dir)) fail(`not fetched. Run: tools.mjs scan ${name}`);
   const head = headOf(dir);
   if (head !== t.commit) fail(`${dir} is at ${head.slice(0, 12)}, not the pinned commit ${t.commit.slice(0, 12)}. Do not install.`);
+  const tree = treeOf(t, dir);
   if (!noScan) {
-    const record = existsSync(scanRecord(t)) ? JSON.parse(readFileSync(scanRecord(t), 'utf8')) : null;
-    if (!record || record.name !== name || record.commit !== head || record.path !== (t.path ?? '')) fail(`no scan on record for ${name} at ${t.pin}. Run: tools.mjs scan ${name}, and show the owner the findings.`);
-    if (!record.clean && !acceptFindings) fail(`the scan of ${name} reported findings. Show them to the owner; install only with --accept-findings after their yes.`);
+    const known = knownScan(t, tree);
+    if (known?.tree !== tree) fail(`no scan on record for ${name} at ${t.pin}. Run: tools.mjs scan ${name}, and show the owner the findings.`);
+    if (!known.clean && !acceptFindings) fail(`the scan of ${name} reported findings. Show them to the owner; install only with --accept-findings after their yes.`);
   }
   if (t.kind === 'plugin') {
-    if (t.path) {
-      const market = JSON.parse(readFileSync(join(dir, '.claude-plugin', 'marketplace.json'), 'utf8'));
-      const source = market.plugins?.find((p) => p.name === t.plugin)?.source;
-      const inside = typeof source === 'string' && !relative(join(dir, t.path), resolve(dir, source)).startsWith('..') && !isAbsolute(relative(join(dir, t.path), resolve(dir, source)));
-      if (!inside) fail(`the marketplace entry for ${t.plugin} points outside the scanned folder ${t.path}. Do not install; scan the whole repository instead.`);
-    }
-    run('claude', ['plugin', 'marketplace', 'add', dir, '--scope', scope], { cwd: project });
+    run('claude', ['plugin', 'marketplace', 'add', t.path ? narrowMarket(t, dir, tree) : dir, '--scope', scope], { cwd: project });
     return run('claude', ['plugin', 'install', `${t.plugin}@${t.marketplace}`, '--scope', scope], { cwd: project });
   }
   const dest = join(skillTarget(scope, project), t.name);
@@ -161,8 +186,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       process.exitCode = rows.some((r) => !r.ok && (r.required || r.name === 'node')) ? 1 : 0;
     } else if (command === 'fetch') console.log(fetchTool(name));
     else if (command === 'scan') {
-      const { record, report, clean } = scanTool(name);
-      console.log(`${report}\n\nscan ${clean ? 'passed' : 'reported findings'}; recorded in ${record}. Show the owner the findings before installing.`);
+      const r = scanTool(name, { force: process.argv.includes('--force') });
+      console.log(r.cached ? `scan reused: ${name} folder ${r.tree.slice(0, 12)} was scanned on ${r.date} (${r.scanner}), ${r.clean ? 'clean' : 'with findings'}; from ${r.from}. Nothing changed, so it is not scanned again.` : `${r.report}\n\nscan ${r.clean ? 'passed' : 'reported findings'}; recorded in ${r.from}. Show the owner the findings before installing.`);
     } else if (command === 'install') console.log(installTool(name, { scope: arg('--scope') ?? 'user', project, noScan: process.argv.includes('--no-scan'), acceptFindings: process.argv.includes('--accept-findings') }));
     else {
       console.error('usage: tools.mjs check [--json] [--project dir] | fetch <tool> | scan <tool> | install <tool> --scope user|project|local [--project dir] [--no-scan] [--accept-findings]');

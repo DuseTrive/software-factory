@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const { MANIFEST, check, installTool, scanRecord, sourceDir, which } = await import(pathToFileURL(join(dirname(fileURLToPath(import.meta.url)), '..', 'plugins', 'factory', 'scripts', 'tools.mjs')));
+const { MANIFEST, check, installTool, knownScan, narrowMarket, scanRecord, scanTool, sourceDir, treeOf, which } = await import(pathToFileURL(join(dirname(fileURLToPath(import.meta.url)), '..', 'plugins', 'factory', 'scripts', 'tools.mjs')));
 
 const home = mkdtempSync(join(tmpdir(), 'factory home '));
 process.env.FACTORY_CLAUDE_HOME = home;
@@ -32,8 +32,9 @@ function fetched(name) {
 }
 
 function scanned(t, clean = true, extra = {}) {
-  mkdirSync(dirname(scanRecord(t)), { recursive: true });
-  writeFileSync(scanRecord(t), JSON.stringify({ name: t.name, pin: t.pin, commit: t.commit, path: t.path, clean, ...extra }));
+  const tree = treeOf(t, sourceDir(t));
+  mkdirSync(dirname(scanRecord(t, tree)), { recursive: true });
+  writeFileSync(scanRecord(t, tree), JSON.stringify({ name: t.name, tree, clean, ...extra }));
 }
 
 test('every tool in the manifest is well formed', () => {
@@ -59,7 +60,7 @@ test('install refuses an unfetched, unscanned, moved or unclean tool and a bad s
   const t = fetched('drawio-skill');
   writeFileSync(join(sourceDir(t), '.factory-scan.txt'), 'exit: 0\n');
   assert.throws(() => installTool('drawio-skill', { scope: 'local', project: dir }), /no scan on record/);
-  scanned(t, true, { name: 'other-skill' });
+  scanned(t, true, { tree: 'f'.repeat(40) });
   assert.throws(() => installTool('drawio-skill', { scope: 'local', project: dir }), /no scan on record/);
   scanned(t, false);
   assert.throws(() => installTool('drawio-skill', { scope: 'local', project: dir }), /reported findings/);
@@ -70,18 +71,39 @@ test('install refuses an unfetched, unscanned, moved or unclean tool and a bad s
   assert.throws(() => installTool('drawio-skill', { scope: 'device', project: dir }), /scope must be/);
 });
 
-test('a plugin scanned in part installs only if its marketplace entry is inside the scanned folder', () => {
-  const t = MANIFEST.tools.find((x) => x.name === 'pstack');
-  const dir = sourceDir(t);
-  mkdirSync(join(dir, '.claude-plugin'), { recursive: true });
-  mkdirSync(join(dir, t.path), { recursive: true });
-  writeFileSync(join(dir, '.claude-plugin', 'marketplace.json'), JSON.stringify({ plugins: [{ name: 'pstack', source: './elsewhere' }] }));
-  git(dir, 'init', '-q');
-  git(dir, 'add', '.');
-  git(dir, '-c', 'user.email=t@example.invalid', '-c', 'user.name=t', 'commit', '-q', '-m', 'pinned');
-  t.commit = git(dir, 'rev-parse', 'HEAD');
+test('a scan is keyed by the content hash: same content is not scanned again, changed content is', () => {
+  const t = fetched('doc-coauthoring');
+  const before = treeOf(t, sourceDir(t));
+  assert.match(before, /^[0-9a-f]{40}$/);
+  assert.equal(knownScan(t, before), null);
   scanned(t);
-  assert.throws(() => installTool('pstack', { scope: 'local', project: project() }), /outside the scanned folder/);
+  assert.equal(knownScan(t, before).clean, true);
+  writeFileSync(join(sourceDir(t), t.path, 'SKILL.md'), 'new words');
+  git(sourceDir(t), '-c', 'user.email=t@example.invalid', '-c', 'user.name=t', 'commit', '-q', '-am', 'update');
+  assert.notEqual(treeOf(t, sourceDir(t)), before);
+  assert.equal(knownScan(t, treeOf(t, sourceDir(t))), null);
+});
+
+test('a scan recorded in tools.json counts when the folder hash matches', () => {
+  const t = fetched('security-audit');
+  const tree = treeOf(t, sourceDir(t));
+  assert.equal(knownScan({ ...t, scan: { tree, clean: true } }, tree).from, 'tools.json');
+  assert.equal(knownScan({ ...t, scan: { tree: 'a'.repeat(40), clean: true } }, tree), null);
+});
+
+test('a plugin scanned in part is installed from a marketplace of only the scanned folder, with no links', () => {
+  const t = { name: 'p', plugin: 'p', marketplace: 'm', path: 'harness/p' };
+  const dir = mkdtempSync(join(tmpdir(), 'factory market '));
+  mkdirSync(join(dir, t.path, 'skills'), { recursive: true });
+  writeFileSync(join(dir, t.path, 'plugin.json'), '{}');
+  writeFileSync(join(dir, 'outside.txt'), 'not scanned');
+  const market = narrowMarket(t, dir, 'a'.repeat(40));
+  assert.deepEqual(JSON.parse(readFileSync(join(market, '.claude-plugin', 'marketplace.json'), 'utf8')).plugins, [{ name: 'p', source: './p' }]);
+  assert.ok(existsSync(join(market, 'p', 'plugin.json')));
+  assert.ok(!existsSync(join(market, 'outside.txt')));
+  assert.equal(narrowMarket(t, dir, 'a'.repeat(40)), market);
+  symlinkSync(dir, join(dir, t.path, 'skills', 'escape'), 'junction');
+  assert.throws(() => narrowMarket(t, dir, 'b'.repeat(40)), /is a link/);
 });
 
 test('programs are found on PATH, never in the current folder', () => {
