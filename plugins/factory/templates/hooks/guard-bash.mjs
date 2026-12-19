@@ -19,17 +19,18 @@ const RULES = [
   ['worktree-force', /\bgit\b[^\n;|&]*\bworktree\s+remove\b[^\n;|&]*(--force|\s-f\b)/, 'No forced worktree removal.'],
   ['clean', /\bgit\b[^\n;|&]*\bclean\b[^\n;|&]*\s-[a-z]*[fx]/, 'No git clean -f or -x.'],
   ['pr-merge', /\baz\s+repos\s+pr\s+update\b[^\n]*auto-complete|\bgh\s+api\b[^\n]*\/merge\b|\bglab\s+mr\s+merge\b|guard[\\/](merge|ship)\.mjs/, `Never merge a pull request: ${config.owner} merges.`],
+  ['pr-rebase', /\bgh\s+pr\s+edit\b[^\n;|&]*(--base|\s-B\b)|\bgh\s+api\b[^\n]*\/pulls\/\d+[^\n]*(-X|--method|\s-[fF]\b|--field|--raw-field|--input)/, 'Never change a pull request base or edit one through the API: the base decides who may merge it.'],
   ['env-read', /(^|[\s/\\'"=:<(`])\.env([\w.-]*)(?![\w])/i, 'Never read .env files: local secrets stay out of the session.'],
   ['relock', /protected\.mjs[^\n]*--relock|checks\.mjs[^\n]*--baseline|factory[:-]relock/, `Only ${config.owner} relocks or rewrites the baseline, in their own terminal.`],
 ];
 for (const [id, re, why] of RULES) if (re.test(command)) block(`guard-bash/${id}: ${why}`);
 
-const ghMerge = command.match(/\bgh\s+pr\s+merge\b([^\n;|&]*)/);
-if (ghMerge) {
-  const target = ghMerge[1].trim().split(/\s+/).find((t) => t && !t.startsWith('-'));
-  const lookup = agent || !target ? null : spawnSync('gh', ['pr', 'view', target, '--json', 'baseRefName', '-q', '.baseRefName'], { cwd, encoding: 'utf8' });
+const MERGE_ALONE = /^\s*gh\s+pr\s+merge\s+(\d+)(?:\s+--(?:merge|squash|rebase|delete-branch))*\s*$/;
+if (/\bgh\s+pr\s+merge\b/.test(command)) {
+  const number = command.match(MERGE_ALONE)?.[1];
+  const lookup = agent || !number ? null : spawnSync('gh', ['pr', 'view', number, '--json', 'baseRefName', '-q', '.baseRefName'], { cwd, encoding: 'utf8' });
   const base = lookup?.status === 0 ? lookup.stdout.trim() : '';
-  if (!base || config.mainBranches.includes(base) || /--admin/.test(command)) block(`guard-bash/pr-merge: only the orchestrator merges, only a pull request whose base is not ${config.mainBranches.join(' or ')}, named by number. ${config.owner} merges into the main branch.`);
+  if (!base || config.mainBranches.includes(base)) block(`guard-bash/pr-merge: only the orchestrator merges, with the command alone (gh pr merge <number> [--merge|--squash|--rebase|--delete-branch], no other command, no --repo), and only a pull request whose base is not ${config.mainBranches.join(' or ')}. ${config.owner} merges into the main branch.`);
 }
 
 const ATTACK = /(^|[\s;|&(\/])(sqlmap|nuclei|nikto|ffuf|gobuster|feroxbuster|dirb|dirsearch|wfuzz|hydra|medusa|nmap|masscan|rustscan|zap-(baseline|full-scan|api-scan)(\.py)?|zap\.sh|zaproxy|wapiti|commix|dalfox|arjun|katana|ptai|msfconsole|msfvenom|metasploit|burpsuite|schemathesis|restler)\b/;
