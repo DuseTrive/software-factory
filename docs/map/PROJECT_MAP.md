@@ -38,7 +38,7 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 | `readme.mjs` | 21 |  | readmeFinding |
 | `review-size.mjs` | 43 |  | defaultBase, diffSize |
 | `selftest.mjs` | 83 |  | CASES, runSelftest |
-| `ship.mjs` | 72 |  | plan |
+| `ship.mjs` | 80 |  | plan |
 | `verify.mjs` | 46 |  | checkCorrections, builtin |
 
 ## plugins/factory/templates/hooks

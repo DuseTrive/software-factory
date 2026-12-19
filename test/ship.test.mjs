@@ -11,7 +11,7 @@ const pr = (extra = {}) => ({ state: 'OPEN', isDraft: false, headRefName: 'work'
 const input = (extra = {}) => ({ pr: pr(), files: ['src/a.js'], findings: [], current: 'work', ...extra });
 
 test('ship plans a relock and the labels it needs, and stops on anything else', () => {
-  assert.deepEqual(plan(input(), cfg, locked), { problems: [], relock: false, stale: [], labels: [] });
+  assert.deepEqual(plan(input(), cfg, locked), { problems: [], lockedFiles: [], relock: false, stale: [], labels: [] });
   const stale = plan(input({ files: ['.factory/protected.lock'], findings: ['protected/lock CLAUDE.md: changed'] }), cfg, locked);
   assert.equal(stale.relock, true);
   assert.deepEqual(stale.stale, ['CLAUDE.md: changed']);
@@ -21,6 +21,16 @@ test('ship plans a relock and the labels it needs, and stops on anything else', 
   assert.match(plan(input({ findings: ['size/file src/x.js: 300 lines, limit 250.'] }), cfg, locked).problems[0], /not the lock/);
   assert.match(plan(input({ current: 'other' }), cfg, locked).problems[0], /you are on "other"/);
   assert.match(plan(input({ pr: pr({ state: 'MERGED' }) }), cfg, locked).problems[0], /MERGED/);
+});
+
+test('ship will not lock code that GitHub has not seen, and lists the locked files it approves', () => {
+  const sha = (c) => c.repeat(40);
+  const base = { pr: pr({ headRefOid: sha('a') }), files: ['.factory/x', 'src/a.js'], findings: [], current: 'work' };
+  assert.match(plan({ ...base, local: sha('b') }, cfg, locked).problems[0], /GitHub has aaaaaaa/);
+  assert.match(plan({ ...base, local: sha('a'), dirty: ['src/new.js'] }, cfg, locked).problems[0], /uncommitted changes/);
+  const ok = plan({ ...base, local: sha('a'), dirty: ['.factory/protected.lock'] }, cfg, locked);
+  assert.deepEqual(ok.problems, []);
+  assert.deepEqual(ok.lockedFiles, ['.factory/x']);
 });
 
 test('ship refuses to run without a person at a terminal, and the shell guard blocks agents naming it', () => {
