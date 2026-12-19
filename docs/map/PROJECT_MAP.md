@@ -33,10 +33,11 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 | `config.mjs` | 106 |  | ROOT, MAX_OUTPUT, BUILTIN_PROTECTED, POLICY_ROOT, loadConfig, toRegex, matcher, canon, relative, run, tail, isEntry |
 | `gate.mjs` | 79 |  | GATES, REPORTS, stepsFor, runGate, report |
 | `map.mjs` | 82 |  | MAP, PURPOSES, symbolsOf, render, checkMap, writeMap |
+| `merge.mjs` | 56 |  | problems |
 | `protected.mjs` | 75 |  | LOCK, isProtected, snapshot, diffLock, changedSince, checkLock |
 | `readme.mjs` | 21 |  | readmeFinding |
 | `review-size.mjs` | 43 |  | defaultBase, diffSize |
-| `selftest.mjs` | 81 |  | CASES, runSelftest |
+| `selftest.mjs` | 82 |  | CASES, runSelftest |
 | `verify.mjs` | 46 |  | checkCorrections, builtin |
 
 ## plugins/factory/templates/hooks
