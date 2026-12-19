@@ -8,6 +8,8 @@ const config = loadConfig();
 const isSource = matcher(config.source);
 export const isTest = matcher(config.tests);
 const isExcluded = matcher(config.exclude);
+const isStyled = matcher(config.designTokens.include);
+const COLOUR = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(/i;
 
 const MARKERS = [
   ['//', /\.(js|jsx|ts|tsx|mjs|cjs|mts|cts|go|rs|java|kt|kts|cs|c|cc|cpp|h|hpp|swift|php|dart|scala|groovy)$/i],
@@ -63,6 +65,11 @@ export function checkText(rel, text, baseline = {}) {
     const commentLimit = baseline.comments?.[rel] ?? 0;
     if (plain.length > commentLimit) findings.push(`comments/plain ${rel}:${plain.slice(0, 5).join(',')}: ${plain.length} comment line(s), limit ${commentLimit}. Delete them, or keep a WHY: line for what the code cannot say.`);
     if (why > config.comments.maxWhyPerFile) findings.push(`comments/why ${rel}: ${why} WHY: lines, limit ${config.comments.maxWhyPerFile}.`);
+  }
+  const tokens = config.designTokens.file;
+  if (tokens && rel !== tokens && isStyled(rel)) {
+    const raw = text.split(/\r?\n/).flatMap((l, i) => (COLOUR.test(l) ? [i + 1] : []));
+    if (raw.length) findings.push(`design/colour ${rel}:${raw.slice(0, 5).join(',')}: raw colour value. Use a token from ${tokens}.`);
   }
   const { skipped, focused } = countMarkers(rel, text);
   if (focused.length) findings.push(`tests/focused ${rel}:${focused.join(',')}: a focused test hides every other test. Remove the focus.`);

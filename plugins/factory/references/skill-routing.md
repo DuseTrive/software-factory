@@ -30,6 +30,19 @@ Names differ by install. pstack in Claude Code is `/pstack:<skill>`. gstack is `
 | Threat model | Cloudflare `security-audit` ("write a threat model file for this repository") | gstack `cso` | STRIDE per trust boundary: who is the lower-trust actor, what boundary, what result |
 | Developer experience | gstack `plan-devex-review` | | One-command setup, one-command verify, time to first green run |
 
+## UI (any screen, pop-up, card or layout)
+
+The owner approves a sample before any UI code (`CLAUDE.md` section 10). These help make and check the sample. None is installed unless the project has a UI; `/factory:init` scans a tool before installing it.
+
+| Job | First choice | Also useful | Fallback when missing |
+| --- | --- | --- | --- |
+| Visual direction, type, colour, no template look | Anthropic `frontend-design` (in `tools.json`, pinned, text only) | gstack `design-consultation`, `design-shotgun` | Write the sample with the project's tokens only; one page, plain HTML, no outside files |
+| Check a build against web guidelines | Vercel `web-design-guidelines` (Vercel, text only, tags are commit-style, licence not stated: read it before use) | gstack `design-review` | Walk the screen against a short list: contrast, focus order, empty and error states, 390px width |
+| Components on shadcn | shadcn official `skills/shadcn` (shadcn-ui, tagged, runs only the shadcn CLI) | | Only for shadcn projects |
+| Accessibility audit | Automated checker plus a keyboard-only walk (`testing-strategy.md`) | AccessLint skills (small, unverified) | The walk alone |
+
+Not pinned here, because each needs a look first: `ui-ux-pro-max` (large and popular, but its scripts call third-party image APIs and download stock photos), gstack design skills (one downloads an engine binary at run time, with a hash check), and the Playwright design-review skills by individuals. A star count is not trust: pin a tag or commit, scan, read what its scripts reach.
+
 ## Build and review
 
 | Job | First choice | Also useful | Fallback when missing |

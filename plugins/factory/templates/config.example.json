@@ -69,6 +69,10 @@
     ]
   },
   "largeChangeLabel": "large-change-approved",
+  "designTokens": {
+    "file": null
+  },
+  "readmeOnMerge": false,
   "gates": {
     "task": [],
     "pr": [

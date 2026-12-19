@@ -21,7 +21,8 @@ Work in this order and stop early when a step fails, because later steps are was
 6. **Flows.** No change to step order, branches, writes to outside systems or the locked flow tests, unless an approved change request is linked.
 7. **Security.** Every rule in `docs/factory/04-security.md` that the diff touches: authorisation on new entry points, input validated at the boundary, no query or command built by joining strings, no secrets, no tokens or personal data in logs, destructive actions only through their guarded path.
 8. **Shape and spreading workarounds.** Layers respected; split by responsibility. For any suppression, retry, timer, cast or catch added, count the same pattern on the base and on the branch. Any increase is a finding.
-9. **Evidence.** The gate report and any UI screenshots exist and match the claim.
+9. **UI sample.** A change to anything a person sees must link an approved sample in `docs/factory/ui-samples/` (an `Approved:` line) and match it. No approved sample, or the screen drifts from it: verdict CHANGES-REQUIRED.
+10. **Evidence.** The gate report and any UI screenshots exist and match the claim.
 
 Return:
 

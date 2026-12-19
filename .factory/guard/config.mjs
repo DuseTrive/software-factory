@@ -23,6 +23,8 @@ const DEFAULTS = {
   commands: { verify: null, verifyFast: null, fileCheck: null, serve: null },
   gates: { task: [], pr: [], merge: [], release: [] },
   pentest: { scopeHosts: ['localhost', '127.0.0.1', '::1', '*.localhost', '*.test'] },
+  designTokens: { file: null, include: ['**/*.css', '**/*.scss', '**/*.less', '**/*.tsx', '**/*.jsx', '**/*.vue', '**/*.svelte'] },
+  readmeOnMerge: false,
   secrets: { denyRead: ['**/.env*', '**/*.pem', '**/*.pfx', '**/*.key', '**/secrets/**'] },
 };
 
@@ -43,7 +45,7 @@ export function loadConfig(root = POLICY_ROOT) {
   const file = `${root}/.factory/config.json`;
   const given = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
   const merged = { ...DEFAULTS, ...given };
-  for (const key of ['limits', 'comments', 'commands', 'secrets', 'gates', 'pentest']) merged[key] = { ...DEFAULTS[key], ...(given[key] ?? {}) };
+  for (const key of ['limits', 'comments', 'commands', 'secrets', 'gates', 'pentest', 'designTokens']) merged[key] = { ...DEFAULTS[key], ...(given[key] ?? {}) };
   return merged;
 }
 

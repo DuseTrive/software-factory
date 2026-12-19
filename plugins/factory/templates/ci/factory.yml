@@ -41,3 +41,6 @@ jobs:
         env:
           PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
         run: node .factory/guard/review-size.mjs --base "origin/${{ github.base_ref }}"
+      - name: README rewritten on a merge into the main branch
+        if: github.event_name == 'pull_request'
+        run: node .factory/guard/readme.mjs --base "origin/${{ github.base_ref }}" --base-name "${{ github.base_ref }}"

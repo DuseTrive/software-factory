@@ -140,6 +140,8 @@ export function install(project) {
   };
   seed('.github/workflows/factory.yml', readFileSync(join(TEMPLATES, 'ci', 'factory.yml'), 'utf8'));
   seed('.github/dependabot.yml', dependabotConfig(root));
+  seed('.gitleaks.toml', readFileSync(join(TEMPLATES, 'gitleaks.toml'), 'utf8'));
+  seed('SECURITY.md', readFileSync(join(TEMPLATES, 'SECURITY.md'), 'utf8'));
   seed('.github/pull_request_template.md', readFileSync(join(TEMPLATES, 'pull_request_template.md'), 'utf8'));
   seed('CORRECTIONS.md', readFileSync(join(TEMPLATES, 'CORRECTIONS.md'), 'utf8'));
   seed('docs/map/purposes.json', '{}\n');

@@ -191,6 +191,15 @@
       }
     },
     {
+      "name": "frontend-design",
+      "kind": "skill",
+      "for": "visual direction when building or reshaping a UI",
+      "repo": "anthropics/skills",
+      "pin": "c82f95b",
+      "path": "skills/frontend-design",
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0"
+    },
+    {
       "name": "security-audit",
       "kind": "skill",
       "for": "threat model, branch security review, release audit",

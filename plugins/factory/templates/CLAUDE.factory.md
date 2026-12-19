@@ -101,7 +101,7 @@ The rules are in `docs/factory/04-security.md`; read it before touching access, 
 
 - A value an owner might want to change is a setting with a default, bounds, server-side validation and a logged change, never a buried constant.
 - Already built? Copy it and update it; do not write it from zero. Then run the sanity and security checks.
-- New UI: show a small sample of only the new piece and get the owner's yes first. Never redesign an existing screen.
+- Any UI (screen, pop-up, card, layout, a change to how something looks): first make a sample the owner can review without running anything, either a small HTML file in `docs/factory/ui-samples/<name>.html` (only the new piece, using the project's tokens) or a plain-language description with a sketch. Put `Approved: <owner>, <date>` in it only after the owner says yes. No UI code before that. Never redesign an existing screen.
 - Keep commit, pull request and review text short, never at the cost of a warning or a security reason.
 - Another session may be open in the same checkout: use a worktree.
 - More than {{maxAgents}} agents at once: one manager agent keeps the ledger and merges reviewed branches into the integration branch, one at a time, running `verify` after each. Every task is reviewed by someone other than its builder.

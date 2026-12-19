@@ -29,7 +29,7 @@ Append each result under "Agent-run checks" in the report, with what was run and
 
 **merge and above**
 - Start the local instance with `commands.serve` from `.factory/config.json`, on fakes. If it is not set and the project has a network entry point, that is a FAIL.
-- QA walk: walk each flow in `03-flows.md` end to end as a user would, including each branch and failure, and the empty, error and loading states. Save a screenshot or output per step under `evidence/<branch>/` (not committed). Use gstack `qa-only` when installed.
+- QA walk: report only, before the audits. Walk once as each role the project has (for example a user and an admin), and for a UI at a desktop and a 390px phone width. Walk each flow in `03-flows.md` end to end as a user would, including each branch and failure, and the empty, error and loading states. Save a screenshot or output per step under `evidence/<branch>/` (not committed). Use gstack `qa-only` when installed.
 - Monkey session, if there is a UI: use the monkey step's report if it ran; otherwise run a seeded monkey for at least 10 minutes with network faults on. Every console error, unhandled rejection, server error or broken invariant is a finding with its seed.
 - Pentest: spawn `pentester` against the local instance with the test accounts and the threat model's focus areas. Its findings go through `refuter`. Only CONFIRMED and DOWNGRADED findings are reported.
 - Mutation results: list surviving mutants in changed files. Each is a missing test or dead code; send them to test-writer.

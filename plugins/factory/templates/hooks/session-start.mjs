@@ -26,6 +26,7 @@ const out = [
   progress ? `## Progress file for ${branch}\n${progress}` : `No progress file yet for ${branch}.`,
   '(End of project notes.)',
   map ? 'Project map: docs/map/PROJECT_MAP.md. Read the page for your area before opening files.' : '',
+  'Skills as they fit (only if listed as installed): /factory:test at a gate, design review when there is a UI, /factory:wrap-up at the end; the table is plugins/factory/references/skill-routing.md.',
   'Locked decisions: docs/factory/ (brief, stack, flows, security). Changes go through /factory:change.',
 ];
 let body = out.filter(Boolean).join('\n');

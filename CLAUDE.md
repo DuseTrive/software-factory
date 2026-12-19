@@ -124,4 +124,15 @@ The rules are in `docs/factory/04-security.md`; read it before touching access, 
 - Destructive actions run only through their guarded path and only against fakes from an agent session.
 - A third-party skill, plugin or MCP server is scanned before it is installed (`05-guardrails.md`, "Supply chain").
 - Security tools run only against the hosts in `04-security.md` "Rules of engagement" → `guard-bash/pentest-scope`. Never production, never an outside system.
+
+## 10. Judgment rules (not checked by a tool)
+
+- A value an owner might want to change is a setting with a default, bounds, server-side validation and a logged change, never a buried constant.
+- Already built? Copy it and update it; do not write it from zero. Then run the sanity and security checks.
+- Any UI (screen, pop-up, card, layout, a change to how something looks): first make a sample the owner can review without running anything, either a small HTML file in `docs/factory/ui-samples/<name>.html` (only the new piece, using the project's tokens) or a plain-language description with a sketch. Put `Approved: <owner>, <date>` in it only after the owner says yes. No UI code before that. Never redesign an existing screen.
+- Keep commit, pull request and review text short, never at the cost of a warning or a security reason.
+- Another session may be open in the same checkout: use a worktree.
+- More than 4 agents at once: one manager agent keeps the ledger and merges reviewed branches into the integration branch, one at a time, running `verify` after each. Every task is reviewed by someone other than its builder.
+- A branch not merged, or a merge declined or blocked: say why and give the options with a recommended one.
+- Wrap-up: commit and push finished work and the `.wrapup/` notes. Pushing is not merging.
 <!-- factory:end -->

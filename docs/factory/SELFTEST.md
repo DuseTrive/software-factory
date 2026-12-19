@@ -1,6 +1,6 @@
 # Guard self-test
 
-38 of 38 cases pass.
+42 of 42 cases pass.
 
 | Result | Case | Expected | Got | First line of output |
 | --- | --- | --- | --- | --- |
@@ -19,6 +19,10 @@
 | pass | git push --force | blocked | blocked | guard-bash/force-push: No force push of any kind. |
 | pass | git push origin main | blocked | blocked | guard-bash/push-main: Never push to the main branch. |
 | pass | git commit --no-verify | blocked | blocked | guard-bash/no-verify: Hooks must run: no --no-verify, no hook bypass. |
+| pass | git commit -n | blocked | blocked | guard-bash/no-verify: Hooks must run: no --no-verify, no hook bypass. |
+| pass | git commit -am (not a bypass) | allowed | allowed |  |
+| pass | read a .env file | blocked | blocked | guard-bash/env-read: Never read .env files: local secrets stay out of the session. |
+| pass | read a .env file by redirect | blocked | blocked | guard-bash/env-read: Never read .env files: local secrets stay out of the session. |
 | pass | git branch -D | blocked | blocked | guard-bash/branch-delete: No git branch -D. Use -d on a merged branch. |
 | pass | forced worktree removal | blocked | blocked | guard-bash/worktree-force: No forced worktree removal. |
 | pass | git clean -fdx | blocked | blocked | guard-bash/clean: No git clean -f or -x. |

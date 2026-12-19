@@ -147,6 +147,8 @@ test('install seeds a daily dependabot file with the package managers it finds',
   const text = readFileSync(join(dir, '.github', 'dependabot.yml'), 'utf8');
   assert.match(text, /github-actions[\s\S]*interval: daily/);
   assert.match(text, /package-ecosystem: npm/);
+  assert.match(readFileSync(join(dir, '.gitleaks.toml'), 'utf8'), /useDefault = true/);
+  assert.match(readFileSync(join(dir, 'SECURITY.md'), 'utf8'), /Report a vulnerability/);
 });
 
 test('a pull request cannot approve itself by renaming the approval label', () => {
