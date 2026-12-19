@@ -17,6 +17,7 @@ One row per rule. "Enforced by" is one of: `guard` (the factory's check), `lint:
 | Config and secrets read in one place | No stray secrets | lint, or `review` | |
 | No swallowed errors | Failures stay visible | lint | |
 | Unsafe escape hatches counted | Casts, suppressions, unsafe blocks, dynamic eval | lint with a baseline that only goes down | |
+| Every suppression names its rule and a reason | A bare disable hides the next problem too | lint: the linter's "require description" and "no unused disable" rules; no file-level or blanket disables; the stack's strict "expect an error" form over plain "ignore" | |
 | Flow tests exist and pass | The flows are the contract | `test:` the locked flow test folder | |
 | Formatter is the only style | No style debate | The stack's formatter in check mode | |
 | Dependencies audited | Supply chain | The ecosystem's audit command in CI | |
@@ -40,6 +41,8 @@ Add the project's own hard rules from `03-flows.md` and `04-security.md` as rows
 ## Brownfield
 
 Run `node .factory/guard/checks.mjs --baseline` once at lock (the owner runs it). Existing oversized files and comments are frozen at today's count; counts may only go down. Do the same with the stack's linter if it supports a baseline. Never refactor the whole codebase on day one.
+
+If the owner wants the old comments gone, do it as its own change after the lock: a `chore/remove-comments` branch that removes every comment the rule does not allow, moves anything worth keeping into a `WHY:` line or `docs/map/purposes.json`, changes no code, and reports the counts before and after. Then the owner lowers the baseline.
 
 ## Mixed stacks
 

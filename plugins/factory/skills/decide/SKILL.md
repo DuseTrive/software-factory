@@ -66,6 +66,7 @@ Follow `${CLAUDE_PLUGIN_ROOT}/references/testing-strategy.md`. Read its principl
 
 Follow `${CLAUDE_PLUGIN_ROOT}/references/stack-rules.md`.
 - Fill the rule table: every rule from the flows, the security rules and the code-shape limits gets an "Enforced by". Confirm each lint rule id in the tool's current documentation.
+- Brownfield: add a "Rules already set" table for the rules quoted in stage 1: `| # | existing rule | source | becomes | rule id |`, where "becomes" is a lint rule, a dependency rule, a type setting, a test, a hook, or stays in CLAUDE.md. Turn everything that can be checked by a tool into a check; only judgment calls stay as prose. Where code and a written flow disagree, list the mismatch and fix neither side here.
 - Ask the owner for the limits or accept the defaults: file 250 lines (aim 200), function 50, a change at most 400 lines for review, checkpoint every 100 tool calls, 4 parallel agents, comments `WHY:` only.
 - `tests`: globs for the project's test files, so the guard can refuse focused tests and new skipped tests.
 - `gates`: the command steps from `06-testing.md`, as argument arrays. `pentest.scopeHosts` from the rules of engagement.

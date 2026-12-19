@@ -122,6 +122,18 @@ test('the map lists source files and goes stale when they change', () => {
   assert.equal(node(dir, '.factory/guard/map.mjs', '--check').status, 1);
 });
 
+test('the map lists each flow with the tests named after it', () => {
+  const dir = locked();
+  mkdirSync(join(dir, 'docs/factory'), { recursive: true });
+  writeFileSync(join(dir, 'docs/factory/03-flows.md'), '# Flows\n\n## Place an order\nSteps: 1\n\n## Cancel an order\nSteps: 1\n');
+  mkdirSync(join(dir, 'tests/flows'), { recursive: true });
+  writeFileSync(join(dir, 'tests/flows/test_place_an_order.py'), 'def test_order():\n    assert False\n');
+  assert.equal(node(dir, '.factory/guard/map.mjs').status, 0);
+  const map = readFileSync(join(dir, 'docs/map/PROJECT_MAP.md'), 'utf8');
+  assert.match(map, /\| Place an order \| `tests\/flows\/test_place_an_order\.py` \|/);
+  assert.match(map, /\| Cancel an order \| \*\*none\*\* \|/);
+});
+
 test('hooks block edits and commits on a main branch', () => {
   const dir = locked();
   git(dir, 'checkout', '-q', 'main');

@@ -28,7 +28,7 @@ Hooks are read when a session starts, so in this session you can still edit the 
 
 From `docs/factory/05-guardrails.md`, for every row not enforced by `guard`:
 - Add the formatter, linter, type or compile check, test runner and dependency-rule configs for the chosen stack. Look up each rule id in the tool's current documentation.
-- Create the locked flow test folder and one failing placeholder test per flow listed in `03-flows.md`, named after the flow. They are the first tasks of stage 4.
+- Create the locked flow test folder and one failing placeholder test per flow listed in `03-flows.md`, named after the flow (the project map pairs flows and tests by name). They are the first tasks of stage 4.
 - Make `commands.fileCheck`, `commands.verifyFast` and `commands.verify` in `.factory/config.json` real and run each once. `verifyFast` should finish in about a minute.
 - Install the test tools named in `06-testing.md` (property testing, mutation, fuzzing, monkey, dynamic scan) and fill every step in `gates` and `commands.serve`. Each random step reads `FACTORY_SEED` and prints it. Run `node .factory/guard/gate.mjs pr`, then `merge`, and fix the setup until both run end to end; the tests themselves may still fail on placeholders.
 - Add a job to `.github/workflows/factory.yml` that installs the stack and runs the full verify command. Keep the existing `guard` job as it is.

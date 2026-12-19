@@ -34,7 +34,7 @@ Each gate includes the ones before it. The command steps live in `.factory/confi
 | Unit | Wrong logic in one function | Always, for logic with branches | Test through the public entry point; assert outcomes, not calls |
 | Table-driven | Boundary cases | Any input with ranges or formats | Empty, one, many, maximum, invalid, duplicate |
 | Property-based | Whole classes of wrong answers | Parsers, serialisers, money, dates, sorting, state machines, anything with an invariant | Write the invariant ("encoding then decoding gives the input back", "the total never changes", "no step runs before the one it depends on") and let the tool generate inputs; it shrinks failures to the smallest case. The cheap, high-value test for agent-written code |
-| Flow (locked) | A flow's steps changing | One per flow, branch and failure in `03-flows.md` | Fakes only; checks exact step order and writes |
+| Flow (locked) | A flow's steps changing | One per flow, branch and failure in `03-flows.md` | Fakes only. Written from `03-flows.md`, not from the code. Records the steps and asserts the exact order: no step skipped, none run twice. Each outside failure stops at the right step with no partial writes. If the code fails one, report it and change neither |
 | Contract | A fake drifting away from the real system | Each outside system | The fake and the real client must agree on the same recorded requests and responses |
 | Coverage-guided fuzz | Crashes and hangs on hostile input | Code that parses untrusted bytes or text | Where the stack has a fuzzer; seed corpus from real-shaped input |
 | End-to-end | Pieces not fitting together | Each flow, on a local instance with fakes | Few and stable; they are the ground truth for "the flow works" |

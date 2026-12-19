@@ -13,6 +13,7 @@ Goal: one page, `docs/factory/01-brief.md`, that a fresh agent could read and th
 - What the owner typed, word for word. Keep it at the top of your notes; later steps must not drift from it.
 - Attached files and links the owner points to.
 - If the folder already has code (brownfield): the manifests, CI files, README, the folder layout and the last 30 commit subjects. Trace one real flow end to end. Record what exists; do not judge it yet.
+- Brownfield: every rule the owner has already written for people or agents (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/**`, `.claude/settings*.json`, `.cursor/rules/**`, `.github/copilot-instructions.md`, `CONTRIBUTING`, the README). Quote each with its source in your notes. Stage 2 decides what each becomes; none is dropped silently.
 - Ask the owner's name once if `git config user.name` is empty. It is used as "the owner" from here on.
 
 ## 2. Sharpen it with the outside skills
