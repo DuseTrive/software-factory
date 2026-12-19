@@ -44,6 +44,17 @@ Names differ by install. pstack in Claude Code is `/pstack:<skill>`. gstack is `
 | QA in a browser | gstack `qa`, `qa-only` | | Only when the project has a UI |
 | Root-cause a bug | gstack `investigate` | pstack `why` | Reproduce, bisect, fix the cause, add the failing test |
 
+## Test gates
+
+| Job | First choice | Also useful | Fallback when missing |
+| --- | --- | --- | --- |
+| QA walk of a running app | gstack `qa-only` (report only), then `qa` to fix | | Walk each flow by hand in a browser, one screenshot per step |
+| Monkey testing | The project's seeded monkey step | gremlins.js, a Playwright random-action script | Required for any UI at merge; there is no fallback that skips it |
+| Pentest of a local instance | `pentester` agent | Cloudflare `security-audit` with a sandbox, gstack `cso` | The agent's method is the fallback |
+| Disprove findings | `refuter` agent | Cloudflare `security-audit` verification phase | None: every finding is checked |
+
+The reasons and the gate table are in `testing-strategy.md`.
+
 ## Supply chain: scan before you install
 
 Every third-party skill, plugin or MCP server is scanned before it is installed, including the ones on this page and their updates.

@@ -185,3 +185,50 @@ test('lessons: add refuses a dirty lesson and files a clean one with an index', 
   assert.equal(node(dir, script, 'add', clean, '--project', dir, '--repo', repo).status, 0);
   assert.match(readFileSync(join(repo, 'plugins/factory/learnings/INDEX.md'), 'utf8'), /area:hooks/);
 });
+
+test('focused tests always fail and skipped tests are held to the baseline', () => {
+  const dir = locked();
+  mkdirSync(join(dir, 'tests'));
+  writeFileSync(join(dir, 'tests', 'a.test.js'), "it('a', () => {});\nit.skip('b', () => {});\n");
+  assert.match(node(dir, '.factory/guard/checks.mjs').stdout, /tests\/skipped tests\/a\.test\.js:2/);
+  assert.equal(node(dir, '.factory/guard/checks.mjs', '--baseline').status, 0);
+  assert.equal(node(dir, '.factory/guard/checks.mjs').status, 0);
+  appendFileSync(join(dir, 'tests', 'a.test.js'), "it.only('c', () => {});\n");
+  assert.match(node(dir, '.factory/guard/checks.mjs').stdout, /tests\/focused tests\/a\.test\.js:3/);
+});
+
+test('review size counts the branch change and ignores generated files', () => {
+  const dir = locked({ limits: { diffLines: 10 } });
+  git(dir, 'checkout', '-q', '-b', 'agent/t1-big');
+  writeFileSync(join(dir, 'src', 'more.py'), 'x = 1\n'.repeat(20));
+  git(dir, 'add', '.');
+  git(dir, 'commit', '-q', '--no-verify', '-m', 'big');
+  const out = node(dir, '.factory/guard/review-size.mjs', '--base', 'setup/factory');
+  assert.equal(out.status, 1);
+  assert.match(out.stdout, /20 changed lines/);
+  const labelled = spawnSync(process.execPath, ['.factory/guard/review-size.mjs', '--base', 'setup/factory'], { cwd: dir, encoding: 'utf8', env: { ...process.env, PR_LABELS: 'large-change-approved' } });
+  assert.equal(labelled.status, 0);
+});
+
+test('gate runs steps with a seed, fails on a missing command, and writes a report', () => {
+  const echo = [process.execPath, '-e', 'console.log("seed=" + process.env.FACTORY_SEED)'];
+  const dir = locked({ gates: { pr: [{ name: 'echo seed', run: echo }], merge: [{ name: 'fuzz long', run: null }] } });
+  const pr = node(dir, '.factory/guard/gate.mjs', 'pr', '--seed', '42', '--no-report');
+  assert.equal(pr.status, 0, pr.stdout);
+  assert.match(pr.stdout, /Seed: 42/);
+  const merge = node(dir, '.factory/guard/gate.mjs', 'merge');
+  assert.equal(merge.status, 1);
+  assert.match(merge.stdout, /\| fuzz long \| merge \| FAIL/);
+  assert.match(merge.stdout, /report written to docs\/reports\/gates\/.*-merge-setup-factory\.md/);
+});
+
+test('security tools only run against the agreed hosts', () => {
+  const dir = locked();
+  const bash = (command) => spawnSync(process.execPath, [join(dir, '.claude', 'hooks', 'guard-bash.mjs')], { cwd: dir, input: JSON.stringify({ cwd: dir, tool_input: { command } }), encoding: 'utf8' }).status;
+  assert.equal(bash('sqlmap -u "http://localhost:3000/a?id=1" --batch'), 0);
+  assert.equal(bash('zap-baseline.py -t http://app.test:8080'), 0);
+  assert.equal(bash('nmap -sV 10.0.0.5'), 2);
+  assert.equal(bash('nuclei -u https://shop.example.com'), 2);
+  assert.equal(bash('ffuf -w words.txt'), 2);
+  assert.equal(bash('curl https://example.com'), 0);
+});

@@ -7,7 +7,7 @@ description: Stage 2 of the software factory. From the approved brief, chooses t
 
 Needs `docs/factory/01-brief.md` with `Status: approved`. If it is missing or still a draft, go back to `/factory:discover`.
 
-Four documents come out of this stage, in this order. Each starts with `Status: draft` and is approved by the owner on its own before the next begins. Outside skills for each job are in `${CLAUDE_PLUGIN_ROOT}/references/skill-routing.md`, section "Decide".
+Five documents come out of this stage, in this order. Each starts with `Status: draft` and is approved by the owner on its own before the next begins. Outside skills for each job are in `${CLAUDE_PLUGIN_ROOT}/references/skill-routing.md`, section "Decide".
 
 Before starting, pull matching lessons: `node "${CLAUDE_PLUGIN_ROOT}/scripts/learnings.mjs" find --any --tags phase:decide,<setup and os tags that fit the brief>`. After the stack is chosen, pull again with `stack:<name>`.
 
@@ -48,16 +48,30 @@ Start with the threat model (Cloudflare `security-audit`: "write a threat model 
 - Threats: per boundary, the lower-trust actor, what they could do, the result. A missing best practice with no such path is a hardening note, not a threat.
 - Rules: numbered, testable. Cover at least: who may do what (authorisation on every entry point), secrets (where they live, who reads them, never in code or logs), input (validation at the boundary, no query or command built by joining strings), destructive actions (the one guarded path, the confirmation, fakes only from an agent session), personal data (what is logged, retention), dependencies (lock file, audit, scan before install).
 - Agent rules: what an AI agent working in this repo must never read, run or touch.
-- Release gate: which security checks must pass before a release (full audit, dependency audit, secret scan).
+- Rules of engagement for pentesting: the hosts that may be attacked (local instances and named test hosts only), test accounts, what is never touched (production, every outside system), no denial of service, stop conditions. These hosts go into `pentest.scopeHosts` in section D.
+- Release gate: which security checks must pass before a release (full audit, pentest, dependency audit, secret scan).
 
-## D. Guardrails → `docs/factory/05-guardrails.md` and `.factory/config.json`
+## D. Testing → `docs/factory/06-testing.md`
+
+Follow `${CLAUDE_PLUGIN_ROOT}/references/testing-strategy.md`. Read its principles first; they are the reasons, and the owner may drop a rule only by arguing against its reason.
+- Which kinds of test this project needs, from its shape: every project gets unit, table-driven, flow and contract tests; property tests for every invariant in the flows and data; coverage-guided fuzzing for code that parses untrusted input; end-to-end, monkey and accessibility only with a UI; performance only when the brief names a speed or load quality.
+- The tool for each kind in the chosen stack, looked up today.
+- For each gate (task, pr, merge, release): the steps, their command, a time budget, and which are optional. The task gate must stay near a minute.
+- Thresholds: mutation score for changed code at merge and for the whole codebase at release (start near 70 percent for existing code and raise it; 80 percent or more for new code is a common target), long-run property and fuzz iterations, monkey duration.
+- Severity definitions for Critical, High, Medium and Low in this project, with one example each. Merge and release exit when no Critical, High or Medium is open.
+- How the local instance starts on fakes for QA, monkey and pentest (`commands.serve`), and the test accounts.
+- Where the stack is weak on tooling, say what carries the weight instead.
+
+## E. Guardrails → `docs/factory/05-guardrails.md` and `.factory/config.json`
 
 Follow `${CLAUDE_PLUGIN_ROOT}/references/stack-rules.md`.
 - Fill the rule table: every rule from the flows, the security rules and the code-shape limits gets an "Enforced by". Confirm each lint rule id in the tool's current documentation.
-- Ask the owner for the limits or accept the defaults: file 250 lines (aim 200), function 50, checkpoint every 100 tool calls, 4 parallel agents, comments `WHY:` only.
+- Ask the owner for the limits or accept the defaults: file 250 lines (aim 200), function 50, a change at most 400 lines for review, checkpoint every 100 tool calls, 4 parallel agents, comments `WHY:` only.
+- `tests`: globs for the project's test files, so the guard can refuse focused tests and new skipped tests.
+- `gates`: the command steps from `06-testing.md`, as argument arrays. `pentest.scopeHosts` from the rules of engagement.
 - Write `.factory/config.json`. Start from `${CLAUDE_PLUGIN_ROOT}/templates/config.example.json`. Fill `owner`, `baseBranch`, `source`, `exclude`, `protected`, `commands`, `comments.allow` and `privateTerms`.
 - "Supply chain" section: every outside skill, plugin and MCP server this project will use, each scanned first (routing page, "Supply chain"), with source, version, scan date, scan mode and result.
 
 ## Approval
 
-Each document: show it, get corrections, then set `Status: approved by <owner> on <YYYY-MM-DD>` and add a line to `.wrapup/DECISIONS.md`. When all four are approved, say the next step is for the owner to type `/factory:lock`, and that after the lock these documents change only through `/factory:change`.
+Each document: show it, get corrections, then set `Status: approved by <owner> on <YYYY-MM-DD>` and add a line to `.wrapup/DECISIONS.md`. When all five are approved, say the next step is for the owner to type `/factory:lock`, and that after the lock these documents change only through `/factory:change`.

@@ -40,6 +40,7 @@ export function render(text, config) {
     checkpointEvery: config.limits?.checkpointEvery ?? 100,
     maxAgents: config.limits?.maxParallelAgents ?? 4,
     maxWhy: config.comments?.maxWhyPerFile ?? 3,
+    diffLines: config.limits?.diffLines ?? 400,
     denyRead: (config.secrets?.denyRead ?? ['**/.env*']).map((g) => `\`${g}\``).join(', '),
   };
   return text.replace(/\{\{(\w+)\}\}/g, (all, key) => (key in values ? String(values[key]) : all));
@@ -127,6 +128,7 @@ export function install(project) {
     created.push(rel);
   };
   seed('.github/workflows/factory.yml', readFileSync(join(TEMPLATES, 'ci', 'factory.yml'), 'utf8'));
+  seed('.github/pull_request_template.md', readFileSync(join(TEMPLATES, 'pull_request_template.md'), 'utf8'));
   seed('CORRECTIONS.md', readFileSync(join(TEMPLATES, 'CORRECTIONS.md'), 'utf8'));
   seed('docs/map/purposes.json', '{}\n');
   for (const note of NOTES) seed(`.wrapup/${note}`, `# ${note.replace('.md', '')}\n`);

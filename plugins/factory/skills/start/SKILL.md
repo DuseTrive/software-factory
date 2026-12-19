@@ -11,16 +11,17 @@ The factory takes a rough idea, or an existing repo, through five stages. Nothin
 | Stage | Command | Produces | Who starts it |
 | --- | --- | --- | --- |
 | 1. Discover | `/factory:discover` | `docs/factory/01-brief.md` | anyone |
-| 2. Decide | `/factory:decide` | `02-stack.md`, `03-flows.md`, `04-security.md`, `05-guardrails.md`, draft `.factory/config.json` | anyone |
+| 2. Decide | `/factory:decide` | `02-stack.md`, `03-flows.md`, `04-security.md`, `06-testing.md`, `05-guardrails.md`, draft `.factory/config.json` | anyone |
 | 3. Lock | `/factory:lock` | hooks, agents, guard, CLAUDE.md, `.factory/protected.lock` | the owner types it |
 | 4. Build | `/factory:build` | code, on agent branches, reviewed | anyone |
+| Gates | `/factory:test`, `/factory:review` | test gates (fuzz, mutation, monkey, QA, pentest) and code review with refutation | anyone |
 | 5. Keep going | `/factory:wrap-up`, `/factory:change`, `/factory:learn` | notes, change requests, lessons for the next project | anyone / owner |
 
 ## What to do now
 
 1. Work out the stage from the files, not from memory:
    - no `docs/factory/01-brief.md`, or its `Status:` line is not `approved` → stage 1
-   - any of `02-stack.md`, `03-flows.md`, `04-security.md` missing or not `approved` → stage 2
+   - any of `02-stack.md`, `03-flows.md`, `04-security.md`, `06-testing.md` missing or not `approved` → stage 2
    - no `.factory/protected.lock` → stage 3
    - otherwise → stage 4
 2. Say in two lines: the stage, and what the next command will ask of the owner.

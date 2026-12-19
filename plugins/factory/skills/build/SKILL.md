@@ -19,13 +19,12 @@ You are the orchestrator. You plan, split, delegate, read summaries, keep the no
 ## Per task
 
 1. **Frame.** Restate the task in three lines: goal, done check, what is out. If it would change the stack, a flow or a security rule, stop and use `/factory:change`. For a risky change, find what else it can break first (routing page: "blast radius").
-2. **Split.** Each piece fits in about one checkpoint's worth of tool calls and has an `owns:` list of paths. No two running pieces own the same path. Pieces that touch a flow run one at a time.
+2. **Split.** Each piece fits in about one checkpoint's worth of tool calls, stays under the review size limit (`limits.diffLines`), is split by behaviour rather than by file, and has an `owns:` list of paths. No two running pieces own the same path. Pieces that touch a flow run one at a time.
 3. **Branch.** For each piece: branch `<agent prefix><task-id>-<slug>` from the base branch, in its own worktree under `.claude/worktrees/`. Note the base commit.
 4. **Tests first.** `test-writer` with: task id, goal, acceptance criteria, branch, worktree, base commit. It returns failing tests.
 5. **Implement.** `implementer` with the same plus the test paths and `owns:`. It returns green verify and a commit.
-6. **Review.** `reviewer` with the branch, base and goal. Fresh context; it runs verify itself. `CHANGES-REQUIRED` goes back to `implementer` with the findings. Add each correction candidate to `CORRECTIONS.md`.
-7. **Security.** If the diff touches access, secrets, input handling, destructive actions or personal data, run the security review of the branch (routing page). Findings are fixed before the report.
-8. **Report** to the owner, at most 15 lines: what changed, flows affected ("none" unless a change request is linked), evidence (commands and results), risks, the branch to review. Push the branch. Never merge; say so if asked.
+6. **Gate.** `/factory:test pr`: the PR gate's command steps, code review with refutation (`/factory:review`), and the security review when the diff touches security. Confirmed Critical, High and Medium findings go back to step 4 or 5. Add each correction candidate to `CORRECTIONS.md`.
+7. **Report** to the owner in the shape of `.github/pull_request_template.md`, at most 15 lines: intent, evidence (gate report path, commands and results), risk and flows affected ("none" unless a change request is linked), not done, where a human should look. Push the branch. Never merge; say so if asked.
 
 Every brief ends with: no push, no branch switching, no merge, no stash; return at most 150 words.
 
@@ -37,9 +36,9 @@ Every brief ends with: no push, no branch switching, no merge, no stash; return 
 - The same mistake twice: `CORRECTIONS.md`, then a rule, test or structure change. If it would help other projects, `/factory:learn`.
 - More than the allowed number of agents needed: queue them.
 
-## Before a release or a merge to the main branch
+## Before a merge to the main branch, or a release
 
-The owner decides when. Offer this list: full verify, the full security audit and the dependency audit named in `04-security.md`, a QA pass if there is a UI, and the guard self-test (`node .factory/guard/selftest.mjs`, without `--write`: the written report is a locked file and only changes with a relock).
+The owner decides when. Run `/factory:test merge` (end-to-end, long property and fuzz runs, mutation on changed code, monkey, QA walk, dynamic scan and pentest of a local instance) or `/factory:test release`, and repeat until no Critical, High or Medium is open. Also run the guard self-test (`node .factory/guard/selftest.mjs`, without `--write`: the written report is a locked file and only changes with a relock).
 
 ## End of session
 

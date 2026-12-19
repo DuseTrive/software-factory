@@ -1,7 +1,7 @@
 <!-- factory:start -->
 ## 0. Locked decisions
 
-Four documents in `docs/factory/` are {{owner}}'s decisions and are locked: `01-brief.md` (what and why), `02-stack.md` (language, frameworks, tools, layers), `03-flows.md` (every flow, step by step), `04-security.md` (threats and rules). `05-guardrails.md` maps each rule to what enforces it. They are not copied here: read the page you need.
+The documents in `docs/factory/` are {{owner}}'s decisions and are locked: `01-brief.md` (what and why), `02-stack.md` (language, frameworks, tools, layers), `03-flows.md` (every flow, step by step), `04-security.md` (threats, rules, pentest rules of engagement), `06-testing.md` (test kinds, gates, thresholds, severities). `05-guardrails.md` maps each rule to what enforces it. They are not copied here: read the page you need.
 
 Changing any of them needs {{owner}}'s written approval first. That covers: a new language, framework, dependency, service or build tool; a flow's step order, an added, removed or skipped step, a branch condition, what a step writes to an outside system; a security rule; the flow tests; the guard itself. "Seems better", "tests were failing" and "small fix" are not approval.
 
@@ -13,7 +13,8 @@ Hooks block edits to locked files. If a hook blocks you, that is the answer. Do 
 ## 1. How work runs
 
 The main session is the orchestrator: it plans, splits, delegates, reads summaries, does housekeeping and reports. It does not edit code; a one-line fix still goes through `implementer`.
-- Per task: `test-writer` (acceptance tests first) → `implementer` (makes them pass) → `reviewer` (fresh context) → the orchestrator reports → {{owner}} approves and merges.
+- Per task: `test-writer` (acceptance tests first) → `implementer` (makes them pass) → `/factory:test pr` (gate steps, `reviewer`, then `refuter` on every finding) → the orchestrator reports → {{owner}} approves and merges.
+- A change stays under {{diffLines}} changed lines → `review-size` in CI. Split by behaviour, not by file.
 - Parallel: up to {{maxAgents}} subagents. Each gets its own branch `{{agentPrefix}}<task-id>-<slug>` and worktree in `.claude/worktrees/`, based on `{{baseBranch}}`, and is told the base commit.
 - Each subagent gets an `owns:` list of paths. No two running subagents own the same path. Tasks that touch a flow never run in parallel.
 - A subagent task fits in about {{checkpointEvery}} tool calls; split it otherwise. The step counter stops every {{checkpointEvery}} calls for a checkpoint.
@@ -57,8 +58,12 @@ The main session is the orchestrator: it plans, splits, delegates, reads summari
 | `node .factory/guard/checks.mjs --files <f…>` | Size and comment check on some files |
 | `node .factory/guard/map.mjs` | Regenerate the project map |
 | `node .factory/guard/selftest.mjs` | Prove each guard still blocks what it should |
+| `node .factory/guard/gate.mjs <task\|pr\|merge\|release>` | Run a gate's command steps with a seed; report in `docs/reports/gates/` |
+| `node .factory/guard/review-size.mjs` | Size of this branch's change against the base |
 
-- Never edit, skip, focus or weaken a test to make it pass. A failing or flaky test: find the root cause and fix the bug.
+- Never edit, skip, focus or weaken a test to make it pass → `tests/focused`, `tests/skipped` (baseline only goes down), locked flow tests, mutation testing at merge. A failing or flaky test: find the root cause and fix the bug.
+- Random tests (property, fuzz, monkey) read `FACTORY_SEED` and print it. A failing seed becomes a regression test before the fix.
+- Merge and release gates (`/factory:test`) repeat until no Critical, High or Medium finding is open.
 - New behaviour needs a test. A bug fix needs a test that failed before the fix.
 - Every task reports evidence: commands and results.
 
@@ -90,4 +95,5 @@ The rules are in `docs/factory/04-security.md`; read it before touching access, 
 - Never read secret files ({{denyRead}}) → settings deny list. Never log tokens, passwords or personal data.
 - Destructive actions run only through their guarded path and only against fakes from an agent session.
 - A third-party skill, plugin or MCP server is scanned before it is installed (`05-guardrails.md`, "Supply chain").
+- Security tools run only against the hosts in `04-security.md` "Rules of engagement" → `guard-bash/pentest-scope`. Never production, never an outside system.
 <!-- factory:end -->

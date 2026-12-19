@@ -9,7 +9,9 @@ No language or framework is assumed. The factory first gets the project explaine
 | 1. Discover | `/factory:discover` | Your rough words become an approved brief. No technology is named |
 | 2. Decide | `/factory:decide` | Stack (at least three candidates, checked against today's facts), flows step by step, security rules, and a table mapping every rule to what enforces it |
 | 3. Lock | `/factory:lock` | Hooks, agents, guard and project rules are installed, each guard is proven to block, and you write the lock |
-| 4. Build | `/factory:build` | Tests first → implement → independent review, in parallel on separate branches and worktrees. Nothing merges without you |
+| 4. Build | `/factory:build` | Tests first → implement → gate → independent review, in parallel on separate branches and worktrees. Nothing merges without you |
+| Gates | `/factory:test` | Task, PR, merge and release gates: property and fuzz tests, mutation testing, monkey testing, QA walk, dynamic scan and pentest. Repeats until no Critical, High or Medium finding is open |
+| Review | `/factory:review` | Size and scope first, then dependencies, tests, correctness, flows and security. A second agent tries to disprove every finding |
 | Any time | `/factory:wrap-up` | Save the handoff notes |
 | Any time | `/factory:change` | Ask to change something locked. Only you can approve and relock |
 | Any time | `/factory:learn` | Send a general lesson back to this repository, tagged, for future projects |

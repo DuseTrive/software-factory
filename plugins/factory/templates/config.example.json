@@ -2,15 +2,150 @@
   "version": 1,
   "owner": "OWNER NAME",
   "baseBranch": "main",
-  "mainBranches": ["main", "master"],
+  "mainBranches": [
+    "main",
+    "master"
+  ],
   "agentBranchPrefix": "agent/",
   "approvalLabel": "factory-change-approved",
-  "source": ["src/**"],
-  "exclude": ["**/node_modules/**", "**/dist/**", "**/build/**", "**/vendor/**", "**/*.min.*", "**/*.lock", "**/*-lock.json"],
-  "protected": ["tests/flows/**"],
+  "source": [
+    "src/**"
+  ],
+  "tests": [
+    "**/*.test.*",
+    "**/*.spec.*",
+    "**/test_*.py",
+    "**/*_test.py",
+    "**/*_test.go",
+    "**/*Test.java",
+    "**/*Tests.cs",
+    "**/*.Tests.ps1",
+    "**/tests/**",
+    "**/test/**",
+    "**/__tests__/**",
+    "**/spec/**"
+  ],
+  "exclude": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/build/**",
+    "**/vendor/**",
+    "**/*.min.*",
+    "**/*.lock",
+    "**/*-lock.json"
+  ],
+  "protected": [
+    "tests/flows/**"
+  ],
   "protectedJsonKeys": [],
-  "limits": { "fileLines": 250, "fileWarn": 200, "functionLines": 50, "checkpointEvery": 100, "maxParallelAgents": 4, "verifyBlocks": 3 },
-  "comments": { "mode": "why-only", "maxWhyPerFile": 3, "allow": [] },
-  "commands": { "verify": null, "verifyFast": null, "fileCheck": null },
-  "secrets": { "denyRead": ["**/.env*", "**/*.pem", "**/*.pfx", "**/*.key", "**/secrets/**"] }
+  "limits": {
+    "fileLines": 250,
+    "fileWarn": 200,
+    "functionLines": 50,
+    "checkpointEvery": 100,
+    "maxParallelAgents": 4,
+    "verifyBlocks": 3,
+    "diffLines": 400,
+    "gateStepMinutes": 30
+  },
+  "comments": {
+    "mode": "why-only",
+    "maxWhyPerFile": 3,
+    "allow": []
+  },
+  "commands": {
+    "verify": null,
+    "verifyFast": null,
+    "fileCheck": null,
+    "serve": null
+  },
+  "secrets": {
+    "denyRead": [
+      "**/.env*",
+      "**/*.pem",
+      "**/*.pfx",
+      "**/*.key",
+      "**/secrets/**"
+    ]
+  },
+  "largeChangeLabel": "large-change-approved",
+  "gates": {
+    "task": [],
+    "pr": [
+      {
+        "name": "dependency audit",
+        "run": null
+      },
+      {
+        "name": "secret scan",
+        "run": [
+          "gitleaks",
+          "dir",
+          ".",
+          "--redact",
+          "--no-banner"
+        ]
+      },
+      {
+        "name": "static security scan",
+        "run": null
+      }
+    ],
+    "merge": [
+      {
+        "name": "end-to-end flows",
+        "run": null
+      },
+      {
+        "name": "property and fuzz tests, long run",
+        "run": null,
+        "timeoutMinutes": 60
+      },
+      {
+        "name": "mutation tests on changed code",
+        "run": null,
+        "timeoutMinutes": 60
+      },
+      {
+        "name": "monkey test",
+        "run": null,
+        "optional": false
+      },
+      {
+        "name": "dynamic scan of local instance",
+        "run": null
+      }
+    ],
+    "release": [
+      {
+        "name": "full mutation run",
+        "run": null,
+        "timeoutMinutes": 120
+      },
+      {
+        "name": "performance and load",
+        "run": null,
+        "optional": true
+      },
+      {
+        "name": "accessibility",
+        "run": null,
+        "optional": true
+      },
+      {
+        "name": "restore and rollback",
+        "run": null,
+        "optional": true
+      }
+    ]
+  },
+  "pentest": {
+    "scopeHosts": [
+      "localhost",
+      "127.0.0.1",
+      "::1",
+      "*.localhost",
+      "*.test"
+    ]
+  }
 }

@@ -6,6 +6,7 @@ export const BASELINE = '.factory/baseline.json';
 
 const config = loadConfig();
 const isSource = matcher(config.source);
+export const isTest = matcher(config.tests);
 const isExcluded = matcher(config.exclude);
 
 const MARKERS = [
@@ -16,7 +17,21 @@ const MARKERS = [
 const DIRECTIVE = /^#!|eslint-|@ts-|ts-(expect-error|ignore)|noqa|type:\s*ignore|nolint|pylint:|pragma|gitleaks:allow|rubocop:|#region|#endregion|#requires|go:(build|generate|embed)|\+build|istanbul|c8 ignore|coverage:|SPDX-|Copyright|<reference|coding[:=]/i;
 const allowed = (config.comments.allow ?? []).map((p) => new RegExp(p, 'i'));
 
-export const isChecked = (rel) => isSource(rel) && !isExcluded(rel);
+export const isChecked = (rel) => (isSource(rel) || isTest(rel)) && !isExcluded(rel);
+
+const SKIP = [/\.(skip|todo)\s*\(/, /\b(xit|xdescribe|xtest|xcontext)\s*\(/, /@pytest\.mark\.(skip|skipif|xfail)\b/, /\bpytest\.skip\(/, /@unittest\.skip/, /\bt\.Skip(Now|f)?\(/, /#\[ignore\]/, /\[(Ignore|Fact\(Skip|Theory\(Skip)/, /@(Disabled|Ignore)\b/, /\s-Skip\b/, /\bskip:\s*true\b/];
+const FOCUS = [/\.only\s*\(/, /\b(fit|fdescribe|ftest|fcontext)\s*\(/, /@pytest\.mark\.only\b/];
+
+export function countMarkers(rel, text) {
+  if (!isTest(rel)) return { skipped: [], focused: [] };
+  const skipped = [];
+  const focused = [];
+  text.split(/\r?\n/).forEach((line, i) => {
+    if (FOCUS.some((re) => re.test(line))) focused.push(i + 1);
+    else if (SKIP.some((re) => re.test(line))) skipped.push(i + 1);
+  });
+  return { skipped, focused };
+}
 
 export function sourceFiles() {
   return execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' })
@@ -49,6 +64,10 @@ export function checkText(rel, text, baseline = {}) {
     if (plain.length > commentLimit) findings.push(`comments/plain ${rel}:${plain.slice(0, 5).join(',')}: ${plain.length} comment line(s), limit ${commentLimit}. Delete them, or keep a WHY: line for what the code cannot say.`);
     if (why > config.comments.maxWhyPerFile) findings.push(`comments/why ${rel}: ${why} WHY: lines, limit ${config.comments.maxWhyPerFile}.`);
   }
+  const { skipped, focused } = countMarkers(rel, text);
+  if (focused.length) findings.push(`tests/focused ${rel}:${focused.join(',')}: a focused test hides every other test. Remove the focus.`);
+  const skipLimit = baseline.skips?.[rel] ?? 0;
+  if (skipped.length > skipLimit) findings.push(`tests/skipped ${rel}:${skipped.slice(0, 5).join(',')}: ${skipped.length} skipped test(s), limit ${skipLimit}. Fix the cause; never skip a test to make a check pass.`);
   return findings;
 }
 
@@ -60,13 +79,15 @@ export function checkFiles(files) {
 }
 
 export function makeBaseline() {
-  const out = { size: {}, comments: {} };
+  const out = { size: {}, comments: {}, skips: {} };
   for (const f of sourceFiles()) {
     const text = readFileSync(`${ROOT}/${f}`, 'utf8');
     const lines = text.split(/\r?\n/).length - (text.endsWith('\n') ? 1 : 0);
     if (lines > config.limits.fileLines) out.size[f] = lines;
     const { plain } = countComments(f, text);
     if (config.comments.mode === 'why-only' && plain.length) out.comments[f] = plain.length;
+    const { skipped } = countMarkers(f, text);
+    if (skipped.length) out.skips[f] = skipped.length;
   }
   return out;
 }
@@ -76,7 +97,7 @@ if (isEntry(import.meta.url)) {
   if (args.includes('--baseline')) {
     const now = makeBaseline();
     writeFileSync(`${ROOT}/${BASELINE}`, `${JSON.stringify(now, null, 1)}\n`);
-    console.log(`checks: baseline written (${Object.keys(now.size).length} oversized, ${Object.keys(now.comments).length} commented files). Counts may only go down.`);
+    console.log(`checks: baseline written (${Object.keys(now.size).length} oversized, ${Object.keys(now.comments).length} commented, ${Object.keys(now.skips).length} with skipped tests). Counts may only go down.`);
   } else {
     const at = args.indexOf('--files');
     const files = at === -1 ? sourceFiles() : args.slice(at + 1).map((f) => f.replace(/\\/g, '/')).filter((f) => isChecked(f) && existsSync(`${ROOT}/${f}`));

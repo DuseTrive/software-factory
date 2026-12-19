@@ -10,7 +10,7 @@ After this stage the stack, the flows, the security rules and the guard itself c
 
 ## 0. Preconditions (stop if any fails)
 
-- `docs/factory/01-brief.md` to `04-security.md` each have `Status: approved`. `05-guardrails.md` and `.factory/config.json` exist and `owner` is filled in.
+- `docs/factory/01-brief.md` to `04-security.md` and `06-testing.md` each have `Status: approved`. `05-guardrails.md` and `.factory/config.json` exist and `owner` is filled in.
 - Node 20 or newer and git are on the PATH (the guard needs nothing else).
 - The folder is a git repository with at least one commit. If it has none, ask the owner to make the first commit; do not make it yourself on a main branch.
 - You are on a branch named `setup/factory`, not a main branch. Create it if needed.
@@ -30,6 +30,7 @@ From `docs/factory/05-guardrails.md`, for every row not enforced by `guard`:
 - Add the formatter, linter, type or compile check, test runner and dependency-rule configs for the chosen stack. Look up each rule id in the tool's current documentation.
 - Create the locked flow test folder and one failing placeholder test per flow listed in `03-flows.md`, named after the flow. They are the first tasks of stage 4.
 - Make `commands.fileCheck`, `commands.verifyFast` and `commands.verify` in `.factory/config.json` real and run each once. `verifyFast` should finish in about a minute.
+- Install the test tools named in `06-testing.md` (property testing, mutation, fuzzing, monkey, dynamic scan) and fill every step in `gates` and `commands.serve`. Each random step reads `FACTORY_SEED` and prints it. Run `node .factory/guard/gate.mjs pr`, then `merge`, and fix the setup until both run end to end; the tests themselves may still fail on placeholders.
 - Add a job to `.github/workflows/factory.yml` that installs the stack and runs the full verify command. Keep the existing `guard` job as it is.
 - Brownfield: do not fix old findings now. They are frozen in step 5.
 
@@ -42,7 +43,7 @@ Above the factory section, write at most 60 lines from `docs/factory/`: what the
     node .factory/guard/map.mjs
     node .factory/guard/selftest.mjs --write
 
-Every case must pass. Then add, by hand, one proof per stack rule from step 2: write the violation in a scratch file, run the check, record the command and the blocked output under "Stack rules" in `docs/factory/SELFTEST.md`, and delete the scratch file. A rule you cannot make fail is not enforced: fix it or mark it `review` in `05-guardrails.md`.
+Every case must pass; it includes focused and skipped tests and the pentest scope. Then add, by hand, one proof per stack rule from step 2, and one per gate step (a deliberately broken scratch change that the step catches, such as a mutant the tests miss or a seeded property failure): write the violation in a scratch file, run the check, record the command and the blocked output under "Stack rules" in `docs/factory/SELFTEST.md`, and delete the scratch file. A rule you cannot make fail is not enforced: fix it or mark it `review` in `05-guardrails.md`.
 
 ## 5. Hand over to the owner
 

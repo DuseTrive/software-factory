@@ -40,6 +40,10 @@ export const CASES = [
   ['shell write to a locked file', true, () => bash('sed -i s/a/b/ CLAUDE.md')],
   ['redirect into a locked file', true, () => bash('echo x > docs/factory/03-flows.md')],
   ['subagent push', true, () => bash('git push origin agent/t1-x', { agent_id: 'a1' })],
+  ['scan a local instance', false, () => bash('sqlmap -u http://localhost:8080/item?id=1 --batch')],
+  ['scan an outside host', true, () => bash('nmap -sV 8.8.8.8')],
+  ['scan a public site', true, () => bash('nuclei -u https://example.com')],
+  ['scan with no named target', true, () => bash('nikto')],
   ['git status', false, () => bash('git status')],
   ['run the guard', false, () => bash('node .factory/guard/verify.mjs --fast')],
   [`file over ${config.limits.fileLines} lines`, true, () => flagged('big.py', text(config.limits.fileLines + 10))],
@@ -47,6 +51,9 @@ export const CASES = [
   ['plain comment', config.comments.mode === 'why-only', () => flagged('c.ts', 'const a = 1;\n// sets a\n')],
   ['WHY: comment', false, () => flagged('c.ts', 'const a = 1;\n// WHY: vendor API returns 1-based ids\n')],
   ['lint suppression with a directive', false, () => flagged('c.py', 'x = 1\n# noqa: E501 long vendor URL\n')],
+  ['focused test', true, () => flagged('tests/a.test.ts', "it.only('works', () => {});\n")],
+  ['skipped test', true, () => flagged('tests/test_a.py', '@pytest.mark.skip\ndef test_a():\n    assert True\n')],
+  ['ordinary test', false, () => flagged('tests/a.test.ts', "it('works', () => {});\n")],
 ];
 
 export function runSelftest() {

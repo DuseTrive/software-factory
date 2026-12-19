@@ -1,4 +1,5 @@
 import { resolve } from 'node:path';
+import { matcher } from '../../.factory/guard/config.mjs';
 import { isProtected } from '../../.factory/guard/protected.mjs';
 import { CHANGE, block, branchOf, config, isMain, readInput, topOf } from './lib.mjs';
 
@@ -20,6 +21,18 @@ const RULES = [
   ['relock', /protected\.mjs[^\n]*--relock|checks\.mjs[^\n]*--baseline|factory[:-]relock/, `Only ${config.owner} relocks or rewrites the baseline, in their own terminal.`],
 ];
 for (const [id, re, why] of RULES) if (re.test(command)) block(`guard-bash/${id}: ${why}`);
+
+const ATTACK = /(^|[\s;|&(\/])(sqlmap|nuclei|nikto|ffuf|gobuster|feroxbuster|dirb|dirsearch|wfuzz|hydra|medusa|nmap|masscan|rustscan|zap-(baseline|full-scan|api-scan)(\.py)?|zap\.sh|zaproxy|wapiti|commix|dalfox|arjun|katana|ptai|msfconsole|msfvenom|metasploit|burpsuite|schemathesis|restler)\b/;
+if (ATTACK.test(command)) {
+  const inScope = matcher(config.pentest.scopeHosts);
+  const urls = [...command.matchAll(/\b[a-z][\w+.-]*:\/\/(\[[^\]]+\]|[^\s/:'"]+)/gi)].map((m) => m[1].replace(/^\[|\]$/g, ''));
+  const ips = [...command.matchAll(/(?<![\w.])(\d{1,3}(?:\.\d{1,3}){3})(?:\/\d+)?(?![\w.])/g)].map((m) => m[1]);
+  const flags = [...command.matchAll(/(?:^|\s)(?:-u|-t|-h|--url|--target|--host|-target|-host)[\s=]+["']?([^\s"']+)/g)].map((m) => m[1]).filter((v) => !v.includes('://')).map((v) => v.replace(/[:/].*$/, ''));
+  const hosts = [...new Set([...urls, ...ips, ...flags].map((h) => h.toLowerCase()))];
+  if (!hosts.length) block(`guard-bash/pentest-scope: name the target explicitly. Security tools may only run against ${config.pentest.scopeHosts.join(', ')}.`);
+  const out = hosts.filter((h) => !inScope(h));
+  if (out.length) block(`guard-bash/pentest-scope: ${out.join(', ')} is outside the agreed scope (${config.pentest.scopeHosts.join(', ')}). Never test production or another company's system. ${config.owner} changes the scope in docs/factory/04-security.md and .factory/config.json.`);
+}
 
 if (agent && /\bgit\b[^\n;|&]*\bpush\b|\b(gh\s+pr|glab\s+mr)\s+create\b/.test(command)) {
   block('guard-bash/agent-push: agents never push or open pull requests. Commit on your branch and report back.');

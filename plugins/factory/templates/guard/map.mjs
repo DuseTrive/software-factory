@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { ROOT, isEntry } from './config.mjs';
-import { sourceFiles } from './checks.mjs';
+import { isTest, sourceFiles } from './checks.mjs';
 
 export const MAP = 'docs/map/PROJECT_MAP.md';
 export const PURPOSES = 'docs/map/purposes.json';
@@ -32,7 +32,7 @@ export function symbolsOf(rel, text) {
 export function render() {
   const purposes = existsSync(`${ROOT}/${PURPOSES}`) ? JSON.parse(readFileSync(`${ROOT}/${PURPOSES}`, 'utf8')) : {};
   const groups = new Map();
-  for (const file of sourceFiles().sort()) {
+  for (const file of sourceFiles().filter((f) => !isTest(f)).sort()) {
     const text = readFileSync(`${ROOT}/${file}`, 'utf8');
     const lines = text.split(/\r?\n/).length - (text.endsWith('\n') ? 1 : 0);
     const dir = dirname(file);
