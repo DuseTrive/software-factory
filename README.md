@@ -18,6 +18,7 @@ No language or framework is assumed. The factory first gets the project explaine
 | Any time | `/factory:change` | Ask to change something locked. Only you can approve and relock |
 | Any time | `/factory:learn` | Send a general lesson back to this repository, tagged, for future projects |
 | Every message | `/factory:mean` | Reads what you meant despite spelling and grammar slips, shows "Read as: ..." when it matters, sharpens task requests, and keeps your patterns on this device only |
+| Owner, terminal | `node .factory/guard/merge.mjs <pr>` | Checks labels, waits for every check to pass, asks you to type the PR number, then merges that exact commit. Agents are blocked from running it |
 
 `/factory:start` tells you which stage a project is in and carries on from there.
 
