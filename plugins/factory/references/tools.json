@@ -128,7 +128,13 @@
       "marketplace": "cursor-plugins",
       "plugin": "pstack",
       "commit": "21fd23b108e61ccfbc99f48a07a3168dbec8e052",
-      "path": "harness/pstack/claude-code"
+      "path": "harness/pstack/claude-code",
+      "scan": {
+        "tree": "345e9e6a7408d5ef3c5467b141ca678be1854231",
+        "clean": false,
+        "scanner": "skillspector 2.14.0 --no-llm",
+        "date": "2026-12-19"
+      }
     },
     {
       "name": "gstack",
