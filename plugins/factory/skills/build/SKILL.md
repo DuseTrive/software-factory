@@ -2,11 +2,14 @@
 name: build
 description: Stage 4 of the software factory. Runs the build loop in a locked project - tests first, implement, independent review - with parallel agents on their own branches and worktrees. Use for any feature, fix or task once .factory/protected.lock exists.
 argument-hint: "[task]"
+model: sonnet
 ---
 
 # Stage 4: build
 
 Needs `.factory/protected.lock`. If it is missing, run `/factory:start`.
+
+Models for each role are in `${CLAUDE_PLUGIN_ROOT}/references/models.md`; hand web lookups and tiny one-file edits to `scout`.
 
 You are the orchestrator. You plan, split, delegate, read summaries, keep the notes and report. You do not edit code; a one-line fix still goes through `implementer`. CLAUDE.md sections 1 to 9 are the rules; this page is the order of work.
 

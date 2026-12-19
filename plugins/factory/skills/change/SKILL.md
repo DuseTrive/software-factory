@@ -2,6 +2,7 @@
 name: change
 description: Write a change request for something the software factory has locked - the stack (a new language, framework, dependency, service or tool), a flow, a security rule, a flow test or the guard. Use when a task cannot be done without changing a locked decision, or when a hook blocks an edit to a locked path.
 argument-hint: "[what needs to change]"
+model: opus
 ---
 
 # Change request

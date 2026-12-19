@@ -39,6 +39,10 @@ After stage 3 an agent cannot edit: `CLAUDE.md`, `.claude/settings.json`, hooks 
 - Size (250 lines a file by default), comment (`WHY:` only) and project-map checks run in any language. Function size, layering and the rest are enforced by the chosen stack's own linter, set up in stage 3.
 - For existing code, today's findings are frozen in a baseline that can only go down.
 
+## Which model does what
+
+Haiku for lookups and small edits, Sonnet for building, Opus for thinking and decisions, Fable for thorough work, advice and planning. The table, and where to change each, is `plugins/factory/references/models.md`.
+
 ## Outside skills it works with
 
 The factory calls these when they are installed and uses its own fallback when they are not. It does not copy them. `/factory:init` offers to install the missing ones: it clones each at the pin in `plugins/factory/references/tools.json`, scans it with SkillSpector, shows you the findings and installs it only when you say yes.

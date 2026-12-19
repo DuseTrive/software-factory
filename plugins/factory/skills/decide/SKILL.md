@@ -1,6 +1,7 @@
 ---
 name: decide
 description: Stage 2 of the software factory. From the approved brief, chooses the language and technologies, writes the flows and the security rules, and maps every rule to what will enforce it. Use after docs/factory/01-brief.md is approved and before /factory:lock.
+model: fable
 ---
 
 # Stage 2: decide
@@ -15,7 +16,7 @@ Before starting, pull matching lessons: `node "${CLAUDE_PLUGIN_ROOT}/scripts/lea
 
 Follow `${CLAUDE_PLUGIN_ROOT}/references/decision-criteria.md` step by step. The points people skip:
 - At least three candidates that differ in kind. "No code" and "keep what is there" are candidates.
-- Look up versions, support dates, licences and known vulnerabilities today. Write the date. Never from memory.
+- Look up versions, support dates, licences and known vulnerabilities today (hand each lookup to the `scout` agent, in parallel). Write the date. Never from memory.
 - Argue against your own recommendation before showing it.
 - Present to the owner as: the recommendation and why in five lines, the runner-up and what it does better, what would make the recommendation wrong. The owner picks.
 

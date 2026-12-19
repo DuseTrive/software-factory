@@ -2,6 +2,7 @@
 name: lock
 description: Stage 3 of the software factory. Installs the guard, hooks, agents and project rules from the approved decisions, proves each guard blocks what it should, and hands the lock to the owner. Only the owner starts this.
 disable-model-invocation: true
+model: sonnet
 ---
 
 # Stage 3: lock

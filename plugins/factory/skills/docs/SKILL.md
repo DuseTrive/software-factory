@@ -2,6 +2,7 @@
 name: docs
 description: Writes documents for people and draws diagrams on request - a solution proposal, design document, decision record, runbook or handover, and flowcharts, workflow charts, sequence, state and architecture diagrams. Use at any stage when the user asks for a document, a proposal, a write-up, a chart or a diagram for humans to read.
 argument-hint: "[what to write or draw, and who will read it]"
+model: sonnet
 ---
 
 # Documents and diagrams for people

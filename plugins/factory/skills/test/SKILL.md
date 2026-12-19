@@ -2,6 +2,7 @@
 name: test
 description: Run a test gate in a locked factory project - task, pr, merge or release - including fuzz, mutation, monkey, QA walk, security review and pentest, and repeat until no Critical, High or Medium finding is open. Use before asking the owner to merge or release, or when the user asks to test, fuzz, monkey test or pentest.
 argument-hint: "[task|pr|merge|release] [--only step]"
+model: sonnet
 ---
 
 # Test gate

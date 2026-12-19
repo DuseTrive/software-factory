@@ -147,5 +147,13 @@
       "*.localhost",
       "*.test"
     ]
+  },
+  "models": {
+    "implementer": "sonnet",
+    "test-writer": "sonnet",
+    "reviewer": "fable",
+    "refuter": "opus",
+    "pentester": "fable",
+    "scout": "haiku"
   }
 }

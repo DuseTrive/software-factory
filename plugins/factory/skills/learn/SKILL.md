@@ -2,6 +2,7 @@
 name: learn
 description: Send a general lesson from this project back to the software factory repository, tagged so future projects can pull it, with nothing from the project in it. Use when a correction, a guard gap or a setup problem would help other projects, or when the user says "save this for the factory" or "teach the factory".
 argument-hint: "[what was learned]"
+model: haiku
 ---
 
 # learn: the factory improves itself

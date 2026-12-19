@@ -2,6 +2,7 @@
 name: review
 description: Independent code review of a branch or pull request in a factory project - size and scope first, then dependencies, tests, correctness, flows and security - with every finding checked by a second agent that tries to disprove it. Use before asking the owner to approve a change, or when the user asks for a code review.
 argument-hint: "[branch] [base]"
+model: sonnet
 ---
 
 # Code review

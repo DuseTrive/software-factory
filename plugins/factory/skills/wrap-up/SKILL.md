@@ -2,6 +2,7 @@
 name: wrap-up
 description: End a work session in a factory project by saving notes for the next chat. Use when the user says "wrap up", "end of day", "close session" or "save handoff", and before the context is compacted. Use `/factory:wrap-up setup` to add the notes folder to a project that has none.
 argument-hint: "[setup]"
+model: haiku
 ---
 
 # wrap-up

@@ -22,12 +22,13 @@ const HOOKS = {
   SubagentStop: [entry('verify-gate', { timeout: 600 })],
 };
 
+const MODEL = /^(haiku|sonnet|opus|fable|inherit|claude-[\w.-]+)$/;
 const fail = (message) => {
   throw new Error(`factory install: ${message}`);
 };
 const isObject = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 
-export function render(text, config) {
+export function render(text, config, extra = {}) {
   const values = {
     owner: config.owner,
     baseBranch: config.baseBranch ?? 'main',
@@ -43,6 +44,7 @@ export function render(text, config) {
     diffLines: config.limits?.diffLines ?? 400,
     denyRead: (config.secrets?.denyRead ?? ['**/.env*']).map((g) => `\`${g}\``).join(', '),
   };
+  Object.assign(values, extra);
   return text.replace(/\{\{(\w+)\}\}/g, (all, key) => (key in values ? String(values[key]) : all));
 }
 
@@ -50,7 +52,7 @@ function copyDir(from, to, config, { renderMd = false, executable = false } = {}
   mkdirSync(to, { recursive: true });
   for (const name of readdirSync(from)) {
     const text = readFileSync(join(from, name), 'utf8');
-    writeFileSync(join(to, name), renderMd && name.endsWith('.md') ? render(text, config) : text);
+    writeFileSync(join(to, name), renderMd && name.endsWith('.md') ? render(text, config, { model: config.models?.[name.replace(/\.md$/, '')] ?? 'sonnet' }) : text);
     if (executable) chmodSync(join(to, name), 0o755);
   }
 }
@@ -100,6 +102,7 @@ export function install(project) {
     fail(`.factory/config.json is not valid JSON (${e.message})`);
   }
   if (!config.owner || config.owner === 'OWNER NAME') fail('.factory/config.json has no owner yet');
+  for (const [agent, model] of Object.entries(config.models ?? {})) if (!MODEL.test(model)) fail(`models.${agent} is "${model}", not haiku, sonnet, opus, fable, inherit or a claude-* id`);
   const settingsPath = join(root, '.claude', 'settings.json');
   let settings = {};
   if (existsSync(settingsPath)) {

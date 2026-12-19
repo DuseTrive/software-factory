@@ -2,6 +2,7 @@
 name: discover
 description: Stage 1 of the software factory. Turns a rough idea or an existing repo into an approved project brief that explains the project to an agent, without choosing any technology. Use when starting a project, or when docs/factory/01-brief.md is missing or not approved.
 argument-hint: "[the idea in your own words]"
+model: opus
 ---
 
 # Stage 1: discover
