@@ -49,7 +49,7 @@
     {
       "name": "skillspector",
       "kind": "cli",
-      "for": "scanning every outside skill before it is installed",
+      "for": "scanning every outside skill before it is installed (needs uv; Python 3.12 or 3.13)",
       "check": [
         "skillspector",
         "--version"
@@ -58,11 +58,11 @@
       "repo": "NVIDIA/SkillSpector",
       "install": {
         "any": [
-          "python",
-          "-m",
-          "pip",
+          "uv",
+          "tool",
           "install",
-          "--upgrade",
+          "--python",
+          "3.12",
           "skillspector==2.14.0"
         ]
       }
@@ -127,7 +127,8 @@
       "pin": "21fd23b",
       "marketplace": "cursor-plugins",
       "plugin": "pstack",
-      "commit": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
+      "commit": "21fd23b108e61ccfbc99f48a07a3168dbec8e052",
+      "path": "harness/pstack"
     },
     {
       "name": "gstack",
