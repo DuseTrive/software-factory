@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "owner": "DuseTrive",
+  "baseBranch": "main",
+  "mainBranches": [
+    "main",
+    "master"
+  ],
+  "agentBranchPrefix": "agent/",
+  "approvalLabel": "factory-change-approved",
+  "source": [
+    "plugins/factory/**/*.mjs",
+    "scripts/**/*.mjs"
+  ],
+  "tests": [
+    "**/*.test.*",
+    "**/*.spec.*",
+    "**/test_*.py",
+    "**/*_test.py",
+    "**/*_test.go",
+    "**/*Test.java",
+    "**/*Tests.cs",
+    "**/*.Tests.ps1",
+    "**/tests/**",
+    "**/test/**",
+    "**/__tests__/**",
+    "**/spec/**"
+  ],
+  "exclude": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/build/**",
+    "**/vendor/**",
+    "**/*.min.*",
+    "**/*.lock",
+    "**/*-lock.json"
+  ],
+  "protected": [
+    "test/flows/**",
+    "scripts/freshness.mjs"
+  ],
+  "protectedJsonKeys": [],
+  "limits": {
+    "fileLines": 250,
+    "fileWarn": 200,
+    "functionLines": 50,
+    "checkpointEvery": 100,
+    "maxParallelAgents": 4,
+    "verifyBlocks": 3,
+    "diffLines": 400,
+    "gateStepMinutes": 30
+  },
+  "comments": {
+    "mode": "why-only",
+    "maxWhyPerFile": 3,
+    "allow": []
+  },
+  "commands": {
+    "verify": [
+      "node",
+      "--test",
+      "test/*.test.mjs"
+    ],
+    "verifyFast": [
+      "node",
+      "--test",
+      "test/*.test.mjs"
+    ],
+    "fileCheck": [
+      "node",
+      "--check",
+      "{file}"
+    ],
+    "serve": null
+  },
+  "secrets": {
+    "denyRead": [
+      "**/.env*",
+      "**/*.pem",
+      "**/*.pfx",
+      "**/*.key",
+      "**/secrets/**"
+    ]
+  },
+  "largeChangeLabel": "large-change-approved",
+  "gates": {
+    "task": [],
+    "pr": [
+      {
+        "name": "secret scan",
+        "run": [
+          "gitleaks",
+          "dir",
+          ".",
+          "--redact",
+          "--no-banner"
+        ]
+      }
+    ],
+    "merge": [
+      {
+        "name": "end-to-end flows",
+        "run": [
+          "node",
+          "--test",
+          "test/flows/*.test.mjs"
+        ]
+      }
+    ],
+    "release": []
+  },
+  "pentest": {
+    "scopeHosts": [
+      "localhost",
+      "127.0.0.1",
+      "::1",
+      "*.localhost",
+      "*.test"
+    ]
+  },
+  "privateTerms": []
+}

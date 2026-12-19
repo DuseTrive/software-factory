@@ -26,7 +26,7 @@ This repository is the fix, shipped as a Claude Code plugin: it gets a project e
 
 ## Constraints
 - It is a Claude Code plugin installed from this repo's marketplace. Fixed by owner.
-- Runs on Node 20 or newer and git, with no other dependencies. Fixed by owner (README promise).
+- Runs on the latest Node LTS (26 today) and git, with no other dependencies, and follows each new LTS. Fixed by owner on 2026-12-19.
 - Must work on Windows with spaces in paths. Fixed by owner.
 - Outside skills are called when installed and never copied in. Fixed by owner.
 - Public repository: nothing from a user's project may ever land here. Fixed by owner.

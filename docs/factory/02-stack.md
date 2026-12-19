@@ -1,5 +1,5 @@
 # Stack
-Status: draft
+Status: approved by DuseTrive on 2026-12-19
 Facts checked: 2026-12-19 (Node schedule from `nodejs/Release` `schedule.json`).
 
 ## Needs (from the brief)
@@ -34,17 +34,17 @@ A: keep plain JavaScript ES modules on Node, with no dependencies.
 - Against A: no type check. A wrong property name is caught only by a test. The 19-case suite runs every script end to end, which is what carries that weight.
 - What would make A wrong: the guard growing past about 2,000 lines, or a bug a type check would have caught reaching a project. Then move to B.
 
-## Decision for the owner: the Node floor
-Node 20 reached end of life on 2026-04-30. The README and the lock skill still say "Node 20 or newer".
+## The Node floor (owner's decision, 2026-12-19: always the latest LTS)
+Node 20 reached end of life on 2026-04-30; the docs said "Node 20 or newer". The owner chose the latest LTS and to keep following it.
 | Line | Status today | End of life |
 | --- | --- | --- |
 | 22 | maintenance | 2027-04-30 |
 | 24 | maintenance | 2028-04-30 |
 | 26 | active LTS | 2029-04-30 |
-Recommendation: require Node 22 or newer, and test on 22 and 24 in CI. Raise the floor to 24 before 2027-04-30.
+Required: Node 26 or newer. CI tests `lts/*` and `current` on Windows and Ubuntu, so each new release is tested without a change here. `scripts/freshness.mjs` runs weekly and opens an issue when a newer LTS ships; raising the floor is then a one-line pull request.
 
 ## Versions
-- Runtime: Node 22 or newer (tested on 22 and 24; developed on 24.19.0).
+- Runtime: Node 26 or newer, the latest LTS (tested on `lts/*` and `current`). The owner's machine has 24.19.0 and needs upgrading.
 - git: any version with `worktree` (2.5 or newer).
 - No packages.
 
@@ -53,11 +53,12 @@ Recommendation: require Node 22 or newer, and test on 22 and 24 in CI. Raise the
 | --- | --- |
 | Install | none |
 | Check one file | `node --check <file>` (`.mjs` only) |
-| Test (all, about a minute) | `node --test test/factory.test.mjs` |
+| Test (all, about a minute) | `node --test "test/*.test.mjs"` |
 | Flow tests | the same suite: each outcome in the brief has its tests there |
 | Format, lint | none built in; style is held by review and the guard's size and comment checks |
 | Dependency audit | none needed: no dependencies (adding one is a change request after the lock) |
 | Secret scan | `gitleaks dir . --redact --no-banner` |
+| Freshness | `node scripts/freshness.mjs` (network; weekly in CI) |
 
 ## Layers
 | Layer | Folder | May use |
