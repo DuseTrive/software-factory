@@ -43,6 +43,7 @@ Hooks block edits to locked files. If a hook blocks you, that is the answer. Do 
 The main session is the orchestrator: it plans, splits, delegates, reads summaries, does housekeeping and reports. It does not edit code; a one-line fix still goes through `implementer`.
 - Per task: `test-writer` (acceptance tests first) → `implementer` (makes them pass) → `/factory:test pr` (gate steps, `reviewer`, then `refuter` on every finding) → the orchestrator reports → DuseTrive approves and merges.
 - A change stays under 400 changed lines → `review-size` in CI. Split by behaviour, not by file.
+- Splitting is mandatory. Cut every task into the smallest independent pieces and run the pieces that do not depend on each other in parallel. Not splitting needs a one-line reason in the progress file and the report: it touches a flow, the pieces share a path, or it is already one piece (one behaviour, under about 100 tool calls).
 - Parallel: up to 4 subagents. Each gets its own branch `agent/<task-id>-<slug>` and worktree in `.claude/worktrees/`, based on `main`, and is told the base commit.
 - Each subagent gets an `owns:` list of paths. No two running subagents own the same path. Tasks that touch a flow never run in parallel.
 - A subagent task fits in about 100 tool calls; split it otherwise. The step counter stops every 100 calls for a checkpoint.
