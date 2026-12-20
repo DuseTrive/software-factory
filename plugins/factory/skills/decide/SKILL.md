@@ -35,6 +35,7 @@ One section per flow in the brief's outcomes. For each:
     Never:              what this flow must never do
     Done when:          the observable result
 
+- A `##` heading is a flow only if its section has a `Trigger:` line; the map and the plan ignore every other `##` section. Put notes that are not flows (shared steps, flow tests) under `###` inside a flow, or under a different top heading.
 - Steps are the contract. An agent may not reorder, add, drop or skip one after the lock.
 - If two flows share steps, say so by name; do not let them drift apart.
 - Use the state-machine skill for any flow with more than one branch or any retry.

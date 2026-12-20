@@ -102,7 +102,8 @@ export function seed(flowsText) {
   for (const [name, w] of [['Brief approved', 1], ['Stack, flows and security approved', 2], ['Locked and guard installed', 1], ['Merge gate passed', 2], ['Release gate passed', 2]]) {
     text = addItem(text, name, w, 'Stages and gates');
   }
-  for (const m of flowsText.matchAll(/^## (.+)$/gm)) {
+  for (const sec of flowsText.split(/^(?=## )/m).filter((x) => /^Trigger:/m.test(x))) {
+    const m = sec.match(/^## (.+)/);
     text = addItem(text, `Build flow: ${m[1].trim()}`, 3, 'Flows');
     text = addItem(text, `Flow test: ${m[1].trim()}`, 1, 'Flows');
   }
