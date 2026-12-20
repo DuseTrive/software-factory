@@ -146,7 +146,7 @@ export function install(project) {
   seed('.gitleaks.toml', readFileSync(join(TEMPLATES, 'gitleaks.toml'), 'utf8'));
   seed('SECURITY.md', readFileSync(join(TEMPLATES, 'SECURITY.md'), 'utf8'));
   seed('.github/pull_request_template.md', readFileSync(join(TEMPLATES, 'pull_request_template.md'), 'utf8'));
-  seed('.gitattributes', readFileSync(join(TEMPLATES, 'gitattributes'), 'utf8'));
+  seed('.gitattributes', readFileSync(join(TEMPLATES, 'gitattributes'), 'utf8').replace(/\r\n/g, '\n'));
   seed('CORRECTIONS.md', readFileSync(join(TEMPLATES, 'CORRECTIONS.md'), 'utf8'));
   seed('docs/map/purposes.json', '{}\n');
   for (const note of NOTES) seed(`.wrapup/${note}`, `# ${note.replace('.md', '')}\n`);
