@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
-import { matcher, relative } from '../../.factory/guard/config.mjs';
+import { canon, matcher, relative } from '../../.factory/guard/config.mjs';
 import { isProtected } from '../../.factory/guard/protected.mjs';
 import { windowAllows } from '../../.factory/guard/window.mjs';
 import { CHANGE, block, branchOf, config, isMain, nearestDir, readInput, topOf } from './lib.mjs';
@@ -56,7 +56,8 @@ if (WRITERS.test(command)) {
   const locked = (p) => {
     const r = topOf(nearestDir(p)) || root;
     if (!isProtected(p, r)) return false;
-    const inside = p.replace(/\\/g, '/').toLowerCase().startsWith(`${r.replace(/\\/g, '/').toLowerCase()}/`);
+    const norm = (x) => canon(x).replace(/\\/g, '/').toLowerCase();
+    const inside = norm(p).startsWith(`${norm(r)}/`);
     return !(inside && windowAllows(r, relative(p, r)));
   };
   const hit = tokens.find((t) => locked(resolve(cwd, t)));
