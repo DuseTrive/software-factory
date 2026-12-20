@@ -20,6 +20,7 @@ test('patterns are saved on the device, replaced by typed word, and fed to every
   assert.equal(out.hookSpecificOutput.hookEventName, 'UserPromptSubmit');
   assert.match(out.hookSpecificOutput.additionalContext, /udpate => update/);
   assert.match(out.hookSpecificOutput.additionalContext, /Read as:/);
+  assert.match(out.hookSpecificOutput.additionalContext, /result first/);
   assert.equal(run(dir, JSON.stringify({ prompt: '  ' }), 'hook').stdout, '');
 });
 
