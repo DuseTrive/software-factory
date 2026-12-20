@@ -10,6 +10,7 @@ const END = '<!-- factory:end -->';
 const BUILTIN = ['CLAUDE.md', '.claude/settings.json', '.claude/hooks/**', '.claude/agents/**', '.factory/**', 'docs/factory/**', '.githooks/**', '.github/workflows/**'];
 const ASK_BASH = ['gh pr merge:*'];
 const DENY_BASH = ['git push --force:*', 'git push -f:*', 'git push --force-with-lease:*', 'git branch -D:*', 'git commit --no-verify:*', 'node .factory/guard/protected.mjs --relock:*', 'node .factory/guard/checks.mjs --baseline:*'];
+const RETIRED_DENY = ['Bash(gh pr merge:*)'];
 const NOTES = ['STATE.md', 'DECISIONS.md', 'ISSUES.md', 'LOG.md'];
 
 const hookCommand = (name) => `node "$CLAUDE_PROJECT_DIR/.claude/hooks/${name}.mjs"`;
@@ -69,7 +70,7 @@ export function mergeSettings(settings, config) {
     ...DENY_BASH.map((c) => `Bash(${c})`),
   ];
   const out = { ...settings, permissions: { ...(settings.permissions ?? {}) }, hooks: { ...(settings.hooks ?? {}) } };
-  out.permissions.deny = [...new Set([...(settings.permissions?.deny ?? []), ...deny])];
+  out.permissions.deny = [...new Set([...(settings.permissions?.deny ?? []).filter((r) => !RETIRED_DENY.includes(r)), ...deny])];
   out.permissions.ask = [...new Set([...(settings.permissions?.ask ?? []), ...ASK_BASH.map((c) => `Bash(${c})`)])];
   for (const [event, entries] of Object.entries(HOOKS)) {
     const kept = (out.hooks[event] ?? []).filter((e) => !(e.hooks ?? []).some((h) => String(h.command).includes('/.claude/hooks/')));
@@ -145,6 +146,7 @@ export function install(project) {
   seed('.gitleaks.toml', readFileSync(join(TEMPLATES, 'gitleaks.toml'), 'utf8'));
   seed('SECURITY.md', readFileSync(join(TEMPLATES, 'SECURITY.md'), 'utf8'));
   seed('.github/pull_request_template.md', readFileSync(join(TEMPLATES, 'pull_request_template.md'), 'utf8'));
+  seed('.gitattributes', readFileSync(join(TEMPLATES, 'gitattributes'), 'utf8').replace(/\r\n/g, '\n'));
   seed('CORRECTIONS.md', readFileSync(join(TEMPLATES, 'CORRECTIONS.md'), 'utf8'));
   seed('docs/map/purposes.json', '{}\n');
   for (const note of NOTES) seed(`.wrapup/${note}`, `# ${note.replace('.md', '')}\n`);
