@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 
 export const WINDOW = '.factory/unlock.json';
-const NEVER = [WINDOW, '.factory/protected.lock'];
+const NEVER = [WINDOW, '.factory/protected.lock', '.factory/config.json'];
 const MACHINERY = ['.factory/guard/', '.claude/hooks/', '.claude/settings.json', '.githooks/'];
 
 const json = (file) => {

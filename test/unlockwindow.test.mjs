@@ -81,6 +81,15 @@ test('the window file is never staged, and a tracked one is never open', () => {
   assert.equal(write(dir, FLOWS), 2);
 });
 
+test('a window never frees the policy file, nor another repo\'s locked path', () => {
+  const a = locked();
+  const b = locked();
+  assert.equal(node(a, '.factory/guard/unlock.mjs', '--all').status, 0);
+  assert.equal(write(a, '.factory/config.json'), 2);
+  assert.equal(hook(a, 'guard-bash', { command: `echo x > ${join(b, FLOWS)}` }), 2);
+  assert.equal(hook(a, 'guard-bash', { command: `echo x > ${join(a, FLOWS)}` }), 0);
+});
+
 test('ship relocks for a forgotten window and ignores the window file as stray', async () => {
   const { plan } = await import(pathToFileURL(join(PLUGIN, 'templates', 'guard', 'ship.mjs')));
   const cfg = { approvalLabel: 'ok', largeChangeLabel: 'big', diffLines: 400 };
