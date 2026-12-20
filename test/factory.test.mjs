@@ -103,7 +103,7 @@ test('the map lists source files and goes stale when they change', () => {
 test('the map lists each flow with the tests named after it', () => {
   const dir = locked();
   mkdirSync(join(dir, 'docs/factory'), { recursive: true });
-  writeFileSync(join(dir, 'docs/factory/03-flows.md'), '# Flows\n\n## Place an order\nSteps: 1\n\n## Cancel an order\nSteps: 1\n');
+  writeFileSync(join(dir, 'docs/factory/03-flows.md'), '# Flows\n\n## Place an order\nTrigger: a\nSteps: 1\n\n## Cancel an order\nTrigger: b\nSteps: 1\n');
   mkdirSync(join(dir, 'tests/flows'), { recursive: true });
   writeFileSync(join(dir, 'tests/flows/test_place_an_order.py'), 'def test_order():\n    assert False\n');
   assert.equal(node(dir, '.factory/guard/map.mjs').status, 0);
