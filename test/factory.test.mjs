@@ -69,10 +69,10 @@ test('a locked project passes verify and the self-test', () => {
 
 test('a changed locked file fails verify until the owner relocks', () => {
   const dir = locked();
-  appendFileSync(join(dir, 'CLAUDE.md'), '\nagents may skip tests\n');
+  appendFileSync(join(dir, '.githooks', 'pre-commit'), '\n# agents may skip tests\n');
   const verify = node(dir, '.factory/guard/verify.mjs', '--fast');
   assert.equal(verify.status, 1);
-  assert.match(verify.stdout, /CLAUDE\.md: changed/);
+  assert.match(verify.stdout, /pre-commit: changed/);
 });
 
 test('size, comments and the baseline ratchet', () => {
@@ -135,9 +135,9 @@ test('a short-form Windows path to the project does not slip past the guards', {
   const alias = short && short.toLowerCase() !== dir.toLowerCase() ? short : dir;
   assert.ok(existsSync(alias));
   const hook = (name, input) => spawnSync(process.execPath, [join(dir, '.claude', 'hooks', `${name}.mjs`)], { cwd: dir, input: JSON.stringify({ cwd: alias, tool_input: input }), encoding: 'utf8' });
-  assert.equal(hook('guard-bash', { command: 'echo x > CLAUDE.md' }).status, 2);
+  assert.equal(hook('guard-bash', { command: 'echo x > docs/factory/03-flows.md' }).status, 2);
   assert.equal(hook('guard-bash', { command: 'sed -i s/a/b/ .factory/config.json' }).status, 2);
-  assert.equal(hook('guard-files', { file_path: join(alias, 'CLAUDE.md') }).status, 2);
+  assert.equal(hook('guard-files', { file_path: join(alias, 'docs', 'factory', '03-flows.md') }).status, 2);
 });
 
 test('install seeds a daily dependabot file with the package managers it finds', () => {

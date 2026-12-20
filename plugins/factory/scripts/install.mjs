@@ -7,10 +7,11 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const TEMPLATES = join(HERE, '..', 'templates');
 const START = '<!-- factory:start -->';
 const END = '<!-- factory:end -->';
-const BUILTIN = ['CLAUDE.md', '.claude/settings.json', '.claude/hooks/**', '.claude/agents/**', '.factory/**', 'docs/factory/**', '.githooks/**', '.github/workflows/**'];
+const BUILTIN = ['.claude/settings.json', '.claude/hooks/**', '.factory/**', 'docs/factory/03-flows.md', 'docs/factory/04-security.md', 'docs/factory/05-guardrails.md', '.githooks/**', '.github/workflows/**'];
+const FREED = ['CLAUDE.md', '.claude/agents/**', 'docs/factory/**', 'docs/factory/01-brief.md', 'docs/factory/02-stack.md', 'docs/factory/06-testing.md', 'docs/factory/SELFTEST.md'];
 const ASK_BASH = ['gh pr merge:*'];
 const DENY_BASH = ['git push --force:*', 'git push -f:*', 'git push --force-with-lease:*', 'git branch -D:*', 'git commit --no-verify:*', 'node .factory/guard/protected.mjs --relock:*', 'node .factory/guard/checks.mjs --baseline:*'];
-const RETIRED_DENY = ['Bash(gh pr merge:*)'];
+const RETIRED_DENY = ['Bash(gh pr merge:*)', ...FREED.flatMap((g) => [`Edit(/${g})`, `Write(/${g})`])];
 const NOTES = ['STATE.md', 'DECISIONS.md', 'ISSUES.md', 'LOG.md'];
 
 const hookCommand = (name) => `node "$CLAUDE_PROJECT_DIR/.claude/hooks/${name}.mjs"`;
