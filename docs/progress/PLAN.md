@@ -5,10 +5,10 @@ The percent is computed from the items below. Each `##` heading is one part of t
 ## Summary
 
 <!-- summary:start -->
-Progress  █████████████░░░░░░░   65%  39 of 60 pts
+Progress  █████████████░░░░░░░   67%  40 of 60 pts
   Stages and gates  ███░░░░░░░   31%
   Flows             ███████░░░   70%
-  Guard and merge   ███████░░░   67%
+  Guard and merge   ████████░░   78%
   Skills            ██████████  100%
   Agents            ██████████  100%
   next: Merge gate passed
@@ -46,7 +46,7 @@ Progress  █████████████░░░░░░░   65%  39
 - [x] (4) Owner merge and ship tools (PR 7)
 - [x] (2) Mandatory splitting and CI label fix (PR 6)
 - [ ] (2) Daily code-review bot (which one?)
-- [ ] (1) Protect main: require a pull request and the guard check
+- [x] (1) Protect main: require a pull request and the guard check
 
 ## Skills
 
@@ -84,3 +84,4 @@ Progress  █████████████░░░░░░░   65%  39
 - 2026-12-19 54%
 - 2026-12-19 57%
 - 2026-12-19 65%
+- 2026-12-20 67%
