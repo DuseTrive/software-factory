@@ -1,10 +1,12 @@
-import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { delimiter, dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { delimiter, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runPrereqs } from './prereq.mjs';
+import { scanTargets, treeOf } from './scantree.mjs';
+
+export { scanTargets, treeOf };
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const MANIFEST = JSON.parse(readFileSync(join(HERE, '..', 'references', 'tools.json'), 'utf8'));
@@ -27,7 +29,7 @@ const sh = (program, args, opts = {}) => {
   const path = which(program);
   if (!path) return { ok: false, out: `${program} not found on PATH`, missing: true };
   const r = spawnSync(path, args, { encoding: 'utf8', ...opts });
-  return { ok: r.status === 0, out: `${r.stdout ?? ''}${r.stderr ?? ''}`.trim(), missing: false };
+  return { ok: r.status === 0, out: `${r.stdout ?? ''}${r.stderr ?? ''}`.trim(), missing: false, timedOut: r.error?.code === 'ETIMEDOUT' };
 };
 const tool = (name) => MANIFEST.tools.find((t) => t.name === name) ?? fail(`unknown tool "${name}". Known: ${MANIFEST.tools.map((t) => t.name).join(', ')}`);
 const isCommit = (pin) => /^[0-9a-f]{7,40}$/.test(pin);
@@ -108,18 +110,11 @@ export function fetchTool(name) {
   return dir;
 }
 
-export const treeOf = (t, dir) => {
-  const tree = sh('git', ['-C', dir, 'rev-parse', t.path ? `HEAD:${t.path}` : 'HEAD^{tree}']).out;
-  return t.scanPaths?.length ? `${tree}-${createHash('sha1').update(JSON.stringify(t.scanPaths)).digest('hex').slice(0, 8)}` : tree;
-};
-
 export function knownScan(t, tree) {
   if (t.scan?.tree === tree) return { ...t.scan, from: 'tools.json' };
   const file = scanRecord(t, tree);
   return existsSync(file) ? { ...JSON.parse(readFileSync(file, 'utf8')), from: file } : null;
 }
-
-export const scanTargets = (t, dir) => (t.scanPaths?.length ? t.scanPaths.map((p) => join(dir, p)) : [t.path ? join(dir, t.path) : dir]);
 
 export function scanTool(name, { force = false } = {}) {
   const t = tool(name);

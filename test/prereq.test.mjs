@@ -54,14 +54,17 @@ test('no prerequisites means nothing to do', () => {
   assert.equal(prereq([]).code, 0);
 });
 
-test('the scan key changes when scanPaths changes', () => {
+test('the scan key follows the scanned payload, not the way scanPaths is written', () => {
   const dir = mkdtempSync(join(tmpdir(), 'factory key '));
-  for (const a of [['init', '-q'], ['-c', 'user.email=t@example.invalid', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', 'x']]) execFileSync('git', a, { cwd: dir });
+  for (const f of ['a', 'b']) {
+    mkdirSync(join(dir, f));
+    writeFileSync(join(dir, f, 'x.txt'), f);
+  }
   const whole = treeOf({}, dir);
-  const some = treeOf({ scanPaths: ['a'] }, dir);
-  assert.notEqual(whole, some);
-  assert.notEqual(some, treeOf({ scanPaths: ['b'] }, dir));
-  assert.equal(some, treeOf({ scanPaths: ['a'] }, dir));
+  assert.equal(treeOf({ scanPaths: ['a'] }, dir), whole);
+  assert.equal(treeOf({ scanPaths: ['a', 'b'] }, dir), whole);
+  writeFileSync(join(dir, 'b', 'x.txt'), 'changed');
+  assert.notEqual(treeOf({ scanPaths: ['a'] }, dir), whole);
 });
 
 test('by default nothing is run, and --run runs the checks', () => {

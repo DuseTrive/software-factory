@@ -11,12 +11,16 @@ const MAX_RESTARTS = 2;
 const now = () => Date.parse(process.env.FACTORY_NOW ?? new Date().toISOString());
 
 // WHY: a worktree that is gone must read as no signal, so the idle clock falls back to the last beat.
-function worktreeSignal(dir) {
+export function worktreeSignal(dir) {
   if (!dir || !existsSync(dir)) return 0;
   const git = (...a) => { try { return execFileSync('git', ['-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=', ...a], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return ''; } };
   const times = [Number(git('log', '-1', '--format=%ct').trim()) * 1000];
-  for (const line of git('status', '--porcelain').split('\n').filter(Boolean)) {
-    try { times.push(statSync(join(dir, line.slice(3).replace(/"/g, ''))).mtimeMs); } catch { /* WHY: a deleted file has no mtime */ }
+  const records = git('status', '--porcelain=v1', '-z', '--untracked-files=all').split('\0').filter(Boolean);
+  for (let i = 0; i < records.length; i++) {
+    const rec = records[i];
+    // WHY: a rename or copy is followed by a record holding its source path, which is not an edit.
+    if (/[RC]/.test(rec.slice(0, 2))) i++;
+    try { times.push(statSync(join(dir, rec.slice(3))).mtimeMs); } catch { /* WHY: a deleted file has no mtime */ }
   }
   return Math.max(0, ...times.filter(Number.isFinite));
 }
@@ -34,7 +38,7 @@ export function apply(ledger, command, name, extra, t) {
   const agents = ledger.agents;
   if (command === 'register') {
     if (!name || !extra.task) throw new Error('register needs a name and a task');
-    agents[name] = { task: extra.task, worktree: extra.worktree ?? '', started: t, beat: t, restarts: 0, state: 'running' };
+    agents[name] = { task: extra.task, worktree: extra.worktree ? resolve(extra.worktree) : '', started: t, beat: t, restarts: 0, state: 'running' };
     return;
   }
   const a = agents[name];
@@ -60,7 +64,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       const rows = Object.entries(ledger.agents).map(([n, a]) => `${n.padEnd(14)}${verdict(a, t).padEnd(10)}${a.restarts} restarts  ${a.task}`);
       console.log(rows.join('\n') || 'no agents registered');
     } else if (['register', 'beat', 'done', 'killed', 'restarted'].includes(command)) {
-      apply(ledger, command, name, { task, worktree: flag('--worktree') }, t);
+      apply(ledger, command, name, { task, worktree: flag('--worktree') && resolve(root, flag('--worktree')) }, t);
       mkdirSync(dirname(file), { recursive: true });
       writeFileSync(file, JSON.stringify(ledger, null, 2) + '\n');
       console.log(`${name}: ${command}`);

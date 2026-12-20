@@ -23,10 +23,11 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 | `install.mjs` | 171 |  | render, mergeSettings, mergeClaudeMd, dependabotConfig, install |
 | `learnings.mjs` | 163 |  | parse, load, find, privateTerms, scrub, writeIndex |
 | `mean.mjs` | 64 |  | patternsFile, load, add, isTask, guide |
-| `prereq.mjs` | 34 |  | prerequisites, prereqHash, runPrereqs |
-| `progress.mjs` | 135 |  | PLAN, parse, score, summary, refresh, addItem, setState, moveItem, seed |
-| `tools.mjs` | 244 |  | MANIFEST, SCOPES, which, sourceDir, scanRecord, skillTarget, detect, check, fetchTool, treeOf, knownScan, scanTargets |
-| `watch.mjs` | 72 |  | verdict, apply |
+| `prereq.mjs` | 37 |  | TIMEOUT_MS, prerequisites, prereqHash, runPrereqs |
+| `progress.mjs` | 136 |  | PLAN, parse, score, summary, refresh, addItem, setState, moveItem, seed |
+| `scantree.mjs` | 26 |  | scanTargets, treeOf |
+| `tools.mjs` | 239 |  | MANIFEST, SCOPES, which, sourceDir, scanRecord, skillTarget, detect, check, fetchTool, knownScan, scanTool, refuseLinks |
+| `watch.mjs` | 76 |  | worktreeSignal, verdict, apply |
 
 ## plugins/factory/templates/guard
 

@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+export const TIMEOUT_MS = 15000;
+
 export function prerequisites(project) {
   const file = join(project, '.factory', 'config.json');
   if (!existsSync(file)) return [];
@@ -14,7 +16,7 @@ const text = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f-\u0
 const BAD = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
 export const prereqHash = (list) => createHash('sha256').update(JSON.stringify(list.map((p) => p?.check))).digest('hex').slice(0, 8);
 
-export function runPrereqs(project, sh, { run } = {}) {
+export function runPrereqs(project, sh, { run, timeout = Number(process.env.FACTORY_PREREQ_TIMEOUT_MS) || TIMEOUT_MS } = {}) {
   const list = prerequisites(project);
   const hash = prereqHash(list);
   const approved = run !== undefined && run === hash;
@@ -27,8 +29,9 @@ export function runPrereqs(project, sh, { run } = {}) {
     if (/[\\/]|\.\./.test(argv[0])) return { name, ok: false, line: `NEEDED ${name}: check rejected (program must be a bare name)` };
     if (run === undefined) return { name, ok: true, line: `${name}: would run ${JSON.stringify(argv)}; ${install}` };
     if (!approved) return { name, ok: false, line: `${name}: not run (the hash given is not the hash of this list)` };
-    const ok = sh(argv[0], argv.slice(1), { cwd: project }).ok;
-    return { name, ok, line: ok ? `OK ${name}` : `NEEDED ${name}: ${install}` };
+    const r = sh(argv[0], argv.slice(1), { cwd: project, timeout });
+    if (r.timedOut) return { name, ok: false, line: `TIMED OUT ${name}: no answer in ${timeout} ms (the program may be installed but hung); ${install}` };
+    return { name, ok: r.ok, line: r.ok ? `OK ${name}` : `NEEDED ${name}: ${install}` };
   });
   return { rows, hash };
 }
