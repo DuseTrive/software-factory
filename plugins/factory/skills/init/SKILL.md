@@ -61,6 +61,10 @@ Plugins and skills:
 
 Never pass `--no-scan` unless the owner says so in this conversation after being told SkillSpector cannot run here. Never install a different version than the pin; if the owner wants a newer one, update the pin in `tools.json` through a pull request to the factory, and scan again.
 
+## 5a. Stack prerequisites
+
+Run `tools.mjs prereq --project .` (it runs each `prerequisites` check from `.factory/config.json` as an argument list). For each NEEDED line, ask the same scope question as step 3 where it applies, then offer the install text and run it only on a yes; run it again until it exits 0.
+
 ## 5b. Dependabot (GitHub projects)
 
 `install.mjs` writes `.github/dependabot.yml` (daily, one block per package manager it finds, plus the workflow actions) when none exists. Turning the alerts on is a setting on the repository, so ask once: "Turn on Dependabot alerts and security updates for `<owner/repo>`?" On yes: `gh api -X PUT repos/<owner>/<repo>/vulnerability-alerts` then `gh api -X PUT repos/<owner>/<repo>/automated-security-fixes`, and report each status. If `gh` is missing, not signed in or lacks admin rights, say so and point the owner to Settings > Code security.
