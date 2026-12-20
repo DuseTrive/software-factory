@@ -20,7 +20,7 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 
 | File | Lines | Purpose | Symbols |
 | --- | --- | --- | --- |
-| `install.mjs` | 168 |  | render, mergeSettings, mergeClaudeMd, dependabotConfig, install |
+| `install.mjs` | 171 |  | render, mergeSettings, mergeClaudeMd, dependabotConfig, install |
 | `learnings.mjs` | 163 |  | parse, load, find, privateTerms, scrub, writeIndex |
 | `mean.mjs` | 64 |  | patternsFile, load, add, isTask, guide |
 | `prereq.mjs` | 34 |  | prerequisites, prereqHash, runPrereqs |
@@ -33,14 +33,14 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 | File | Lines | Purpose | Symbols |
 | --- | --- | --- | --- |
 | `checks.mjs` | 117 |  | BASELINE, isTest, isChecked, countMarkers, sourceFiles, countComments, checkText, readBaseline, checkFiles, makeBaseline |
-| `config.mjs` | 108 |  | ROOT, MAX_OUTPUT, BUILTIN_PROTECTED, POLICY_ROOT, loadConfig, toRegex, matcher, canon, relative, run, tail, isEntry |
+| `config.mjs` | 110 |  | ROOT, MAX_OUTPUT, BUILTIN_PROTECTED, POLICY_ROOT, loadConfig, toRegex, matcher, canon, relative, run, tail, isEntry |
 | `gate.mjs` | 79 |  | GATES, REPORTS, stepsFor, runGate, report |
 | `map.mjs` | 82 |  | MAP, PURPOSES, symbolsOf, render, checkMap, writeMap |
 | `merge.mjs` | 56 |  | problems |
 | `protected.mjs` | 75 |  | LOCK, isProtected, snapshot, diffLock, changedSince, checkLock |
 | `readme.mjs` | 21 |  | readmeFinding |
 | `review-size.mjs` | 43 |  | defaultBase, diffSize |
-| `selftest.mjs` | 87 |  | CASES, runSelftest |
+| `selftest.mjs` | 88 |  | CASES, runSelftest |
 | `ship.mjs` | 80 |  | plan |
 | `verify.mjs` | 46 |  | checkCorrections, builtin |
 

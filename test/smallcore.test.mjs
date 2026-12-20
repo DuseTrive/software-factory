@@ -10,8 +10,8 @@ const denyOf = (dir) => JSON.parse(readFileSync(join(dir, '.claude', 'settings.j
 
 test('the small core is blocked and the freed paths are writable', () => {
   const dir = locked();
-  for (const f of ['docs/factory/03-flows.md', 'docs/factory/04-security.md', 'docs/factory/05-guardrails.md', '.githooks/pre-commit', '.claude/settings.json']) assert.equal(guard(dir, join(dir, f)), 2, f);
-  for (const f of ['docs/factory/02-stack.md', 'docs/factory/01-brief.md', 'docs/factory/06-testing.md', 'CLAUDE.md', '.claude/agents/reviewer.md']) assert.equal(guard(dir, join(dir, f)), 0, f);
+  for (const f of ['docs/factory/03-flows.md', 'docs/factory/04-security.md', 'docs/factory/05-guardrails.md', '.githooks/pre-commit', '.claude/settings.json', '.claude/agents/reviewer.md', 'docs/factory/SELFTEST.md']) assert.equal(guard(dir, join(dir, f)), 2, f);
+  for (const f of ['docs/factory/02-stack.md', 'docs/factory/01-brief.md', 'docs/factory/06-testing.md', 'CLAUDE.md']) assert.equal(guard(dir, join(dir, f)), 0, f);
 });
 
 test('install denies the core and no freed path', () => {
@@ -19,13 +19,14 @@ test('install denies the core and no freed path', () => {
   install(dir);
   const deny = denyOf(dir);
   assert.ok(deny.includes('Write(/docs/factory/04-security.md)'));
-  assert.ok(!deny.some((r) => /CLAUDE\.md|agents|02-stack|01-brief|06-testing|SELFTEST|docs\/factory\/\*\*/.test(r)));
+  assert.ok(deny.includes('Edit(/.claude/agents/**)') && deny.includes('Write(/docs/factory/SELFTEST.md)'));
+  assert.ok(!deny.some((r) => /CLAUDE\.md|02-stack|01-brief|06-testing|docs\/factory\/\*\*/.test(r)));
 });
 
 test('install removes the old deny rules for freed paths and a second install changes nothing', () => {
   const dir = project();
   mkdirSync(join(dir, '.claude'));
-  const old = ['CLAUDE.md', '.claude/agents/**', 'docs/factory/**'].flatMap((g) => [`Edit(/${g})`, `Write(/${g})`]);
+  const old = ['CLAUDE.md', 'docs/factory/01-brief.md', 'docs/factory/02-stack.md', 'docs/factory/06-testing.md'].flatMap((g) => [`Edit(/${g})`, `Write(/${g})`]);
   writeFileSync(join(dir, '.claude', 'settings.json'), JSON.stringify({ permissions: { deny: [...old, 'Bash(curl:*)'] } }));
   install(dir);
   const first = readFileSync(join(dir, '.claude', 'settings.json'), 'utf8');

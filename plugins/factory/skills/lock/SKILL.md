@@ -21,9 +21,9 @@ After this stage the stack, the flows, the security rules and the guard itself c
 
     node "${CLAUDE_PLUGIN_ROOT}/scripts/install.mjs" --project .
 
-It writes `.factory/guard/`, `.claude/hooks/`, `.claude/agents/` (not locked), `.githooks/`, merges `.claude/settings.json`, and adds the factory section to `CLAUDE.md` between its markers. It creates the CI workflow, `CORRECTIONS.md`, `docs/map/purposes.json` and the `.wrapup/` notes only if they are missing. It is safe to run again.
+It writes `.factory/guard/`, `.claude/hooks/`, `.claude/agents/`, `.githooks/`, merges `.claude/settings.json`, and adds the factory section to `CLAUDE.md` between its markers. It creates the CI workflow, `CORRECTIONS.md`, `docs/map/purposes.json` and the `.wrapup/` notes only if they are missing. It is safe to run again.
 
-The lock covers only the core: `.claude/settings.json`, `.claude/hooks/`, `.factory/`, `03-flows.md`, `04-security.md`, `05-guardrails.md`, `.githooks/`, CI workflows and the project's `protected` list. `CLAUDE.md`, the agents, the brief, `02-stack.md` and `06-testing.md` stay editable.
+The lock covers only the core: `.claude/settings.json`, `.claude/hooks/`, `.claude/agents/`, `.factory/`, `03-flows.md`, `04-security.md`, `05-guardrails.md`, `SELFTEST.md`, `.githooks/`, CI workflows and the project's `protected` list. `CLAUDE.md`, the brief, `02-stack.md` and `06-testing.md` stay editable. To change a locked file, tell the agent to unlock: it runs `node .factory/guard/unlock.mjs`, you approve the prompt, the window stays open 30 minutes on your branch (never on main), and `ship.mjs` relocks when you merge.
 
 Hooks are read when a session starts, so in this session you can still edit the files that will be locked. Use that for steps 2 to 4 only.
 
