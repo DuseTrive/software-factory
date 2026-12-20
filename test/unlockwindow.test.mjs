@@ -90,11 +90,12 @@ test('a window never frees the policy file, nor another repo\'s locked path', ()
   assert.equal(hook(a, 'guard-bash', { command: `echo x > ${join(a, FLOWS)}` }), 0);
 });
 
-test('ship relocks for a forgotten window and ignores the window file as stray', async () => {
+test('ship closes a forgotten window and ignores the window file as stray', async () => {
   const { plan } = await import(pathToFileURL(join(PLUGIN, 'templates', 'guard', 'ship.mjs')));
   const cfg = { approvalLabel: 'ok', largeChangeLabel: 'big', diffLines: 400 };
   const pr = { state: 'OPEN', isDraft: false, headRefName: 'w', labels: [], headRefOid: 'a'.repeat(40) };
   const p = plan({ pr, files: [], findings: ['protected/window expired: run ship.mjs to relock'], current: 'w', local: 'a'.repeat(40), dirty: ['.factory/unlock.json'] }, cfg, () => false);
   assert.deepEqual(p.problems, []);
-  assert.equal(p.relock, true);
+  assert.equal(p.relock, false);
+  assert.equal(p.close, true);
 });

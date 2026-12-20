@@ -18,6 +18,7 @@ if (isEntry(import.meta.url)) {
   else if (!branch) fail('no branch is checked out. Switch to a feature branch.');
   else if (loadConfig(ROOT).mainBranches.includes(branch)) fail(`${branch} is a main branch. Switch to a feature branch in a worktree.`);
   else if (minutes < 1 || minutes > 120) fail('--minutes must be a whole number from 1 to 120.');
+  else if (spawnSync('git', ['ls-files', '--', WINDOW], { cwd: ROOT, encoding: 'utf8' }).stdout?.trim() !== '') fail(`${WINDOW} is tracked or staged in git. Remove it from version control first: git rm --cached ${WINDOW}`);
   else {
     const ex = spawnSync('git', ['rev-parse', '--path-format=absolute', '--git-path', 'info/exclude'], { cwd: ROOT, encoding: 'utf8' }).stdout.trim();
     if (ex && !(existsSync(ex) && readFileSync(ex, 'utf8').split(/\r?\n/).includes(WINDOW))) appendFileSync(ex, `\n${WINDOW}\n`);

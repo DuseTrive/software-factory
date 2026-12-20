@@ -11,7 +11,7 @@ const pr = (extra = {}) => ({ state: 'OPEN', isDraft: false, headRefName: 'work'
 const input = (extra = {}) => ({ pr: pr(), files: ['src/a.js'], findings: [], current: 'work', ...extra });
 
 test('ship plans a relock and the labels it needs, and stops on anything else', () => {
-  assert.deepEqual(plan(input(), cfg, locked), { problems: [], lockedFiles: [], relock: false, stale: [], labels: [] });
+  assert.deepEqual(plan(input(), cfg, locked), { problems: [], lockedFiles: [], relock: false, close: false, stale: [], labels: [] });
   const stale = plan(input({ files: ['.factory/protected.lock'], findings: ['protected/lock CLAUDE.md: changed'] }), cfg, locked);
   assert.equal(stale.relock, true);
   assert.deepEqual(stale.stale, ['CLAUDE.md: changed']);
