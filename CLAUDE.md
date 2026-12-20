@@ -49,6 +49,7 @@ The main session is the orchestrator: it plans, splits, delegates, reads summari
 - A subagent task fits in about 100 tool calls; split it otherwise. The step counter stops every 100 calls for a checkpoint.
 - Subagents return at most 150 words: status, branch, files changed, evidence (commands and results), risks, open questions. No code or diffs.
 - Every brief is bounded: no push, no branch switching, no merge, no stash.
+- Review comments: at session start, after every push and before asking to merge, read the Copilot review comments on open and recently merged PRs (`gh api repos/<owner>/<repo>/pulls/<n>/comments`, author login contains `copilot`). Fix each one on that PR's branch through the normal task flow, or log it in `.wrapup/ISSUES.md` as `## [open] copilot: <file>:<line>` with a one-line reason when you decline it or it needs a locked change (then `/factory:change`). Say how many are open before asking DuseTrive to merge.
 
 ## 2. Git
 
