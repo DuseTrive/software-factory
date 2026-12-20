@@ -5,11 +5,11 @@ The percent is computed from the items below. Each `##` heading is one part of t
 ## Summary
 
 <!-- summary:start -->
-Progress  █████████░░░░░░░░░░░   45%  40 of 89 pts
+Progress  █████████░░░░░░░░░░░   43%  40 of 94 pts
   Stages and gates  ███░░░░░░░   31%
   Flows             ███████░░░   70%
   Guard and merge   ██░░░░░░░░   21%
-  Skills            ████░░░░░░   38%
+  Skills            ██░░░░░░░░   23%
   Agents            ██████████  100%
   next: Merge gate passed
 <!-- summary:end -->
@@ -63,6 +63,7 @@ Progress  █████████░░░░░░░░░░░   45%  40
 - [x] (3) Progress tracker
 - [ ] (2) A flow is a ## section with a Trigger line, in map, progress seed and decide skill (SlowScope 5)
 - [ ] (3) Stack prerequisites list per chosen stack, checked by init and lock (SlowScope 8)
+- [ ] (5) Update a project already set up by the factory: /factory:update shows a diff, applies, relocks in one terminal
 
 ## Agents
 
@@ -109,3 +110,4 @@ Progress  █████████░░░░░░░░░░░   45%  40
 - 2026-12-20 46%: scope: added "Vendored skills under .claude/skills treated as third-party by review hook (SlowScope 10)"
 - 2026-12-20 45%: scope: added "Formatter step in apply for generated locked files (SlowScope 11)"
 - 2026-12-20 45%: scope: added "Line endings: .gitattributes eol=lf from install, edit by parsing (SlowScope 12)"
+- 2026-12-20 43%: scope: added "Update a project already set up by the factory: /factory:update shows a diff, applies, relocks in one terminal"
