@@ -31,7 +31,6 @@
       "Bash(git push --force-with-lease:*)",
       "Bash(git branch -D:*)",
       "Bash(git commit --no-verify:*)",
-      "Bash(gh pr merge:*)",
       "Bash(node .factory/guard/protected.mjs --relock:*)",
       "Bash(node .factory/guard/checks.mjs --baseline:*)"
     ],
