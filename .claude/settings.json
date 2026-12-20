@@ -34,6 +34,9 @@
       "Bash(gh pr merge:*)",
       "Bash(node .factory/guard/protected.mjs --relock:*)",
       "Bash(node .factory/guard/checks.mjs --baseline:*)"
+    ],
+    "ask": [
+      "Bash(gh pr merge:*)"
     ]
   },
   "hooks": {
