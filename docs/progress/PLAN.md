@@ -5,12 +5,13 @@ The percent is computed from the items below. Each `##` heading is one part of t
 ## Summary
 
 <!-- summary:start -->
-Progress  █████████░░░░░░░░░░░   43%  40 of 94 pts
-  Stages and gates  ███░░░░░░░   31%
-  Flows             ███████░░░   70%
-  Guard and merge   ██░░░░░░░░   21%
-  Skills            ██░░░░░░░░   23%
-  Agents            ██████████  100%
+Progress  ████████░░░░░░░░░░░░   38%  40 of 105 pts
+  Stages and gates       ███░░░░░░░   31%
+  Flows                  ███████░░░   70%
+  Guard and merge        ██░░░░░░░░   21%
+  Skills                 ██░░░░░░░░   23%
+  Agents                 ██████████  100%
+  Ideas from ECC review  ░░░░░░░░░░    0%
   next: Merge gate passed
 <!-- summary:end -->
 
@@ -69,6 +70,13 @@ Progress  █████████░░░░░░░░░░░   43%  40
 
 - [x] (5) Agent watchdog: stop stuck or finished agents, restart tasks
 
+## Ideas from ECC review
+
+- [ ] (3) Instincts: per-project learned habits with confidence, promoted when seen in 2+ projects
+- [ ] (5) GateGuard-style reviewer check: prove what an edit touches was searched first
+- [ ] (1) Self-rating (5 axes, with evidence) line in every task report
+- [ ] (2) Domain glossary CONTEXT.md template, kept apart from decisions and status
+
 ## History
 
 - 2026-12-19 0%: plan seeded
@@ -111,3 +119,7 @@ Progress  █████████░░░░░░░░░░░   43%  40
 - 2026-12-20 45%: scope: added "Formatter step in apply for generated locked files (SlowScope 11)"
 - 2026-12-20 45%: scope: added "Line endings: .gitattributes eol=lf from install, edit by parsing (SlowScope 12)"
 - 2026-12-20 43%: scope: added "Update a project already set up by the factory: /factory:update shows a diff, applies, relocks in one terminal"
+- 2026-12-20 41%: scope: added "Instincts: per-project learned habits with confidence, promoted when seen in 2+ projects"
+- 2026-12-20 39%: scope: added "GateGuard-style reviewer check: prove what an edit touches was searched first"
+- 2026-12-20 39%: scope: added "Self-rating (5 axes, with evidence) line in every task report"
+- 2026-12-20 38%: scope: added "Domain glossary CONTEXT.md template, kept apart from decisions and status"
