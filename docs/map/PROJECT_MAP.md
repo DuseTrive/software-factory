@@ -37,20 +37,22 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 | `gate.mjs` | 79 |  | GATES, REPORTS, stepsFor, runGate, report |
 | `map.mjs` | 82 |  | MAP, PURPOSES, symbolsOf, render, checkMap, writeMap |
 | `merge.mjs` | 56 |  | problems |
-| `protected.mjs` | 75 |  | LOCK, isProtected, snapshot, diffLock, changedSince, checkLock |
+| `protected.mjs` | 86 |  | LOCK, isProtected, snapshot, diffLock, changedSince, checkLock, lockReport |
 | `readme.mjs` | 21 |  | readmeFinding |
 | `review-size.mjs` | 43 |  | defaultBase, diffSize |
 | `selftest.mjs` | 88 |  | CASES, runSelftest |
-| `ship.mjs` | 80 |  | plan |
-| `verify.mjs` | 46 |  | checkCorrections, builtin |
+| `ship.mjs` | 86 |  | plan |
+| `unlock.mjs` | 28 |  |  |
+| `verify.mjs` | 50 |  | checkCorrections, builtin |
+| `window.mjs` | 43 |  | WINDOW, readWindow, windowAllows |
 
 ## plugins/factory/templates/hooks
 
 | File | Lines | Purpose | Symbols |
 | --- | --- | --- | --- |
 | `fast-check.mjs` | 25 |  |  |
-| `guard-bash.mjs` | 57 |  |  |
-| `guard-files.mjs` | 27 |  |  |
+| `guard-bash.mjs` | 65 |  |  |
+| `guard-files.mjs` | 33 |  |  |
 | `lib.mjs` | 69 |  | config, readInput, block, git, nearestDir, branchOf, topOf, isMain, state, progressFile, readNote, CHECKPOINT |
 | `pre-compact.mjs` | 17 |  |  |
 | `session-start.mjs` | 34 |  |  |
