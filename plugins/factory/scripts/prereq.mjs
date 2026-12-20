@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -10,16 +11,24 @@ export function prerequisites(project) {
 
 const text = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, ' ').slice(0, 200) : '');
 
-export function runPrereqs(project, sh, { run = false } = {}) {
-  return prerequisites(project).map((p) => {
+const BAD = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
+export const prereqHash = (list) => createHash('sha256').update(JSON.stringify(list.map((p) => p?.check))).digest('hex').slice(0, 8);
+
+export function runPrereqs(project, sh, { run } = {}) {
+  const list = prerequisites(project);
+  const hash = prereqHash(list);
+  const approved = run !== undefined && run === hash;
+  const rows = list.map((p) => {
     const name = text(p?.name) || '(unnamed)';
     const install = `install (from project config, untrusted): ${text(p?.install)}`;
     const argv = p?.check;
     if (!Array.isArray(argv) || !argv.length || !argv.every((a) => typeof a === 'string' && a)) return { name, ok: false, line: `NEEDED ${name}: check must be an argument list like ["cmd","arg"]; ${install}` };
+    if (argv.some((a) => BAD.test(a) || a.length > 200)) return { name, ok: false, line: `NEEDED ${name}: check rejected (argument not displayable in full)` };
     if (/[\\/]|\.\./.test(argv[0])) return { name, ok: false, line: `NEEDED ${name}: check rejected (program must be a bare name)` };
-    const shown = JSON.stringify(argv.map(text));
-    if (!run) return { name, ok: true, line: `${name}: would run ${shown}; ${install}` };
+    if (run === undefined) return { name, ok: true, line: `${name}: would run ${JSON.stringify(argv)}; ${install}` };
+    if (!approved) return { name, ok: false, line: `${name}: not run (the hash given is not the hash of this list)` };
     const ok = sh(argv[0], argv.slice(1), { cwd: project }).ok;
     return { name, ok, line: ok ? `OK ${name}` : `NEEDED ${name}: ${install}` };
   });
+  return { rows, hash };
 }
