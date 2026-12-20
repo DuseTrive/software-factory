@@ -25,7 +25,7 @@ Limits: the defaults (file 250 lines, aim 200; function 50; a change at most 400
 | # | Existing rule | Source | Becomes | Rule id |
 | --- | --- | --- | --- | --- |
 | 1 | Scan each outside skill before you install it | README | review + ci `freshness` | — |
-| 2 | Nothing merges without the owner | README | hook `guard-bash`, settings deny | pr-merge |
+| 2 | Nothing merges without the owner approving that merge | README | settings ask | pr-merge |
 | 3 | Notes in `.wrapup/` | README | stays in CLAUDE.md | — |
 
 ## Supply chain
