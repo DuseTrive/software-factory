@@ -5,12 +5,13 @@ The percent is computed from the items below. Each `##` heading is one part of t
 ## Summary
 
 <!-- summary:start -->
-Progress  █████████████░░░░░░░   65%  39 of 60 pts
-  Stages and gates  ███░░░░░░░   31%
-  Flows             ███████░░░   70%
-  Guard and merge   ███████░░░   67%
-  Skills            ██████████  100%
-  Agents            ██████████  100%
+Progress  ████████░░░░░░░░░░░░   38%  40 of 105 pts
+  Stages and gates       ███░░░░░░░   31%
+  Flows                  ███████░░░   70%
+  Guard and merge        ██░░░░░░░░   21%
+  Skills                 ██░░░░░░░░   23%
+  Agents                 ██████████  100%
+  Ideas from ECC review  ░░░░░░░░░░    0%
   next: Merge gate passed
 <!-- summary:end -->
 
@@ -46,15 +47,35 @@ Progress  █████████████░░░░░░░   65%  39
 - [x] (4) Owner merge and ship tools (PR 7)
 - [x] (2) Mandatory splitting and CI label fix (PR 6)
 - [ ] (2) Daily code-review bot (which one?)
-- [ ] (1) Protect main: require a pull request and the guard check
+- [x] (1) Protect main: require a pull request and the guard check
+- [ ] (5) Setup window: protected writes allowed on setup/factory until relock (SlowScope 1)
+- [ ] (5) Propose and apply: agents write .factory/proposed, owner apply.mjs shows diff, copies, relocks (SlowScope 2)
+- [ ] (2) Guard refusal lists every locked path and what is allowed (SlowScope 3)
+- [ ] (2) Stop check reports owner-only missing items once, then allows stop (SlowScope 4)
+- [ ] (3) integrationBranches p*: base derived from the branch, no change request per phase (SlowScope 6)
+- [ ] (2) fileCheck placeholders for Rust: dir and crate, best-effort edit check (SlowScope 7)
+- [ ] (2) tools.json scanPaths: scan only what the install copies (SlowScope 9)
+- [ ] (1) Vendored skills under .claude/skills treated as third-party by review hook (SlowScope 10)
+- [ ] (1) Formatter step in apply for generated locked files (SlowScope 11)
+- [ ] (1) Line endings: .gitattributes eol=lf from install, edit by parsing (SlowScope 12)
 
 ## Skills
 
 - [x] (3) Progress tracker
+- [ ] (2) A flow is a ## section with a Trigger line, in map, progress seed and decide skill (SlowScope 5)
+- [ ] (3) Stack prerequisites list per chosen stack, checked by init and lock (SlowScope 8)
+- [ ] (5) Update a project already set up by the factory: /factory:update shows a diff, applies, relocks in one terminal
 
 ## Agents
 
 - [x] (5) Agent watchdog: stop stuck or finished agents, restart tasks
+
+## Ideas from ECC review
+
+- [ ] (3) Instincts: per-project learned habits with confidence, promoted when seen in 2+ projects
+- [ ] (5) GateGuard-style reviewer check: prove what an edit touches was searched first
+- [ ] (1) Self-rating (5 axes, with evidence) line in every task report
+- [ ] (2) Domain glossary CONTEXT.md template, kept apart from decisions and status
 
 ## History
 
@@ -84,3 +105,21 @@ Progress  █████████████░░░░░░░   65%  39
 - 2026-12-19 54%
 - 2026-12-19 57%
 - 2026-12-19 65%
+- 2026-12-20 67%
+- 2026-12-20 62%: scope: added "Setup window: protected writes allowed on setup/factory until relock (SlowScope 1)"
+- 2026-12-20 57%: scope: added "Propose and apply: agents write .factory/proposed, owner apply.mjs shows diff, copies, relocks (SlowScope 2)"
+- 2026-12-20 56%: scope: added "Guard refusal lists every locked path and what is allowed (SlowScope 3)"
+- 2026-12-20 54%: scope: added "Stop check reports owner-only missing items once, then allows stop (SlowScope 4)"
+- 2026-12-20 53%: scope: added "A flow is a ## section with a Trigger line, in map, progress seed and decide skill (SlowScope 5)"
+- 2026-12-20 51%: scope: added "integrationBranches p*: base derived from the branch, no change request per phase (SlowScope 6)"
+- 2026-12-20 49%: scope: added "fileCheck placeholders for Rust: dir and crate, best-effort edit check (SlowScope 7)"
+- 2026-12-20 48%: scope: added "Stack prerequisites list per chosen stack, checked by init and lock (SlowScope 8)"
+- 2026-12-20 47%: scope: added "tools.json scanPaths: scan only what the install copies (SlowScope 9)"
+- 2026-12-20 46%: scope: added "Vendored skills under .claude/skills treated as third-party by review hook (SlowScope 10)"
+- 2026-12-20 45%: scope: added "Formatter step in apply for generated locked files (SlowScope 11)"
+- 2026-12-20 45%: scope: added "Line endings: .gitattributes eol=lf from install, edit by parsing (SlowScope 12)"
+- 2026-12-20 43%: scope: added "Update a project already set up by the factory: /factory:update shows a diff, applies, relocks in one terminal"
+- 2026-12-20 41%: scope: added "Instincts: per-project learned habits with confidence, promoted when seen in 2+ projects"
+- 2026-12-20 39%: scope: added "GateGuard-style reviewer check: prove what an edit touches was searched first"
+- 2026-12-20 39%: scope: added "Self-rating (5 axes, with evidence) line in every task report"
+- 2026-12-20 38%: scope: added "Domain glossary CONTEXT.md template, kept apart from decisions and status"

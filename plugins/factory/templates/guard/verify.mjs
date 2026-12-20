@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { ROOT, isEntry, loadConfig, run, tail } from './config.mjs';
 import { checkFiles, sourceFiles } from './checks.mjs';
 import { checkMap, writeMap } from './map.mjs';
-import { checkLock } from './protected.mjs';
+import { lockReport } from './protected.mjs';
 
 const CORRECTIONS = 'CORRECTIONS.md';
 const MAX_OPEN_DAYS = 7;
@@ -16,10 +16,12 @@ export function checkCorrections(now = Date.now()) {
     .map((c) => `corrections/open ${c[1]} "${c[2]}" has been open more than ${MAX_OPEN_DAYS} days. Turn it into a rule, test or structure change.`);
 }
 
-export function builtin({ ci = false } = {}) {
+export function builtin({ ci = false, notes = [] } = {}) {
   if (!ci) writeMap();
+  const lock = lockReport({ ci });
+  notes.push(...lock.notes);
   return [
-    ...checkLock().map((l) => `protected/lock ${l}`),
+    ...lock.findings,
     ...checkFiles(sourceFiles()),
     ...(ci ? checkMap() : []),
     ...checkCorrections(),
@@ -29,11 +31,13 @@ export function builtin({ ci = false } = {}) {
 if (isEntry(import.meta.url)) {
   const args = process.argv.slice(2);
   const config = loadConfig();
-  const findings = builtin({ ci: args.includes('--ci') });
+  const notes = [];
+  const findings = builtin({ ci: args.includes('--ci'), notes });
   if (findings.length) {
     console.log([`verify: ${findings.length} guard finding(s)`, ...findings.slice(0, 55)].join('\n'));
     process.exit(1);
   }
+  for (const n of notes) console.log(`verify: ${n}`);
   const command = args.includes('--full') ? config.commands.verify : args.includes('--fast') ? (config.commands.verifyFast ?? config.commands.verify) : null;
   if (command) {
     const result = run(command);

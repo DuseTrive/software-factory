@@ -29,13 +29,13 @@ Skills (prose) call scripts; scripts copy templates (guard, hooks, agents) into 
 <!-- factory:start -->
 ## 0. Locked decisions
 
-The documents in `docs/factory/` are DuseTrive's decisions and are locked: `01-brief.md` (what and why), `02-stack.md` (language, frameworks, tools, layers), `03-flows.md` (every flow, step by step), `04-security.md` (threats, rules, pentest rules of engagement), `06-testing.md` (test kinds, gates, thresholds, severities). `05-guardrails.md` maps each rule to what enforces it. They are not copied here: read the page you need.
+The documents in `docs/factory/` are DuseTrive's decisions. Three are locked: `03-flows.md` (every flow, step by step), `04-security.md` (threats, rules, pentest rules of engagement), `05-guardrails.md` (maps each rule to what enforces it). `01-brief.md` (what and why), `02-stack.md` (language, frameworks, tools, layers) and `06-testing.md` (test kinds, gates, thresholds) are not locked: change them in a normal pull request, and a new language, framework or service still needs DuseTrive's approval. They are not copied here: read the page you need.
 
-Changing any of them needs DuseTrive's written approval first. That covers: a new language, framework, dependency, service or build tool; a flow's step order, an added, removed or skipped step, a branch condition, what a step writes to an outside system; a security rule; the flow tests; the guard itself. "Seems better", "tests were failing" and "small fix" are not approval.
+Changing a locked one needs DuseTrive's written approval first. That covers: a new language, framework, dependency, service or build tool; a flow's step order, an added, removed or skipped step, a branch condition, what a step writes to an outside system; a security rule; the flow tests; the guard itself. "Seems better", "tests were failing" and "small fix" are not approval.
 
 If one must change: stop, run `/factory:change` to write a change request in `.wrapup/requests/`, tell DuseTrive, and wait. A pull request that changes a locked path needs the `factory-change-approved` label, which only DuseTrive sets.
 
-Hooks block edits to locked files. If a hook blocks you, that is the answer. Do not route around it with shell commands, scripts, renames or new files that shadow the old ones.
+Hooks block edits to locked files (`.claude/settings.json`, `.claude/hooks/`, `.claude/agents/`, `.factory/`, `docs/factory/SELFTEST.md`, `.githooks/`, CI workflows, the three locked documents, the flow tests). If a hook blocks you, that is the answer. To change a locked file, tell the agent to unlock: it runs `node .factory/guard/unlock.mjs`, you approve the prompt, the window stays open 30 minutes on your branch (never on main), and `ship.mjs` relocks when you merge. Do not route around it with shell commands, scripts, renames or new files that shadow the old ones.
 - Locked files → enforced by `guard-files`, `guard-bash`, `.factory/protected.lock` and the CI `guard` job.
 
 ## 1. How work runs
@@ -54,7 +54,7 @@ The main session is the orchestrator: it plans, splits, delegates, reads summari
 
 - Never work on a main branch (main, master): no edits or commits there → `guard-files`, `guard-bash`, pre-commit and pre-push hooks.
 - No force push, no `--no-verify`, no `git branch -D`, no forced worktree removal → `guard-bash` and the settings deny list.
-- Subagents never push, open PRs or merge → guard-bash/agent-push. The orchestrator pushes at wrap-up. A merge (gh pr merge, any branch, main and master included) is never silent: the settings ask rule makes DuseTrive approve each one → settings ask. Revert a bad merge with git revert -m 1.
+- Subagents never push, open PRs or merge → `guard-bash/agent-push`. The orchestrator pushes at wrap-up and may merge a pull request into any branch except main, master (an integration branch such as `p1`), by number → `guard-bash/pr-merge`. Only DuseTrive merges into main, master, from one pull request at the end.
 - PR body: task, flows affected ("none" unless an approved change request is linked), evidence, verify result. PRs target `main`.
 
 ## 3. Housekeeping (orchestrator, at session start and after a merge)

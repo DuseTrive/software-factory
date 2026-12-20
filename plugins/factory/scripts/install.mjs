@@ -7,9 +7,10 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const TEMPLATES = join(HERE, '..', 'templates');
 const START = '<!-- factory:start -->';
 const END = '<!-- factory:end -->';
-const BUILTIN = ['CLAUDE.md', '.claude/settings.json', '.claude/hooks/**', '.claude/agents/**', '.factory/**', 'docs/factory/**', '.githooks/**', '.github/workflows/**'];
-const ASK_BASH = ['gh pr merge:*'];
+const BUILTIN = ['.claude/settings.json', '.claude/hooks/**', '.claude/agents/**', '.factory/**', 'docs/factory/03-flows.md', 'docs/factory/04-security.md', 'docs/factory/05-guardrails.md', 'docs/factory/SELFTEST.md', '.githooks/**', '.github/workflows/**'];
+const ASK_BASH = ['gh pr merge:*', 'node .factory/guard/unlock.mjs:*'];
 const DENY_BASH = ['git push --force:*', 'git push -f:*', 'git push --force-with-lease:*', 'git branch -D:*', 'git commit --no-verify:*', 'node .factory/guard/protected.mjs --relock:*', 'node .factory/guard/checks.mjs --baseline:*'];
+const HISTORICAL = ['Bash(gh pr merge:*)', ...['CLAUDE.md', 'docs/factory/**', 'docs/factory/01-brief.md', 'docs/factory/02-stack.md', 'docs/factory/06-testing.md'].flatMap((g) => [`Edit(/${g})`, `Write(/${g})`])];
 const NOTES = ['STATE.md', 'DECISIONS.md', 'ISSUES.md', 'LOG.md'];
 
 const hookCommand = (name) => `node "$CLAUDE_PROJECT_DIR/.claude/hooks/${name}.mjs"`;
@@ -69,7 +70,11 @@ export function mergeSettings(settings, config) {
     ...DENY_BASH.map((c) => `Bash(${c})`),
   ];
   const out = { ...settings, permissions: { ...(settings.permissions ?? {}) }, hooks: { ...(settings.hooks ?? {}) } };
-  out.permissions.deny = [...new Set([...(settings.permissions?.deny ?? []), ...deny])];
+  if (settings.factoryManaged !== undefined && (!isObject(settings.factoryManaged) || (settings.factoryManaged.deny !== undefined && !Array.isArray(settings.factoryManaged.deny)))) fail('"factoryManaged" is not an object with a deny list');
+  const managed = settings.factoryManaged?.deny ?? [];
+  const retired = new Set([...managed.filter((r) => !deny.includes(r)), ...(settings.factoryManaged === undefined ? HISTORICAL : [])]);
+  out.permissions.deny = [...new Set([...(settings.permissions?.deny ?? []).filter((r) => !retired.has(r)), ...deny])];
+  out.factoryManaged = { ...(settings.factoryManaged ?? {}), deny };
   out.permissions.ask = [...new Set([...(settings.permissions?.ask ?? []), ...ASK_BASH.map((c) => `Bash(${c})`)])];
   for (const [event, entries] of Object.entries(HOOKS)) {
     const kept = (out.hooks[event] ?? []).filter((e) => !(e.hooks ?? []).some((h) => String(h.command).includes('/.claude/hooks/')));
@@ -145,6 +150,7 @@ export function install(project) {
   seed('.gitleaks.toml', readFileSync(join(TEMPLATES, 'gitleaks.toml'), 'utf8'));
   seed('SECURITY.md', readFileSync(join(TEMPLATES, 'SECURITY.md'), 'utf8'));
   seed('.github/pull_request_template.md', readFileSync(join(TEMPLATES, 'pull_request_template.md'), 'utf8'));
+  seed('.gitattributes', readFileSync(join(TEMPLATES, 'gitattributes'), 'utf8').replace(/\r\n/g, '\n'));
   seed('CORRECTIONS.md', readFileSync(join(TEMPLATES, 'CORRECTIONS.md'), 'utf8'));
   seed('docs/map/purposes.json', '{}\n');
   for (const note of NOTES) seed(`.wrapup/${note}`, `# ${note.replace('.md', '')}\n`);

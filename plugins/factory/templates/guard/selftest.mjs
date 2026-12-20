@@ -17,11 +17,16 @@ const flagged = (rel, body) => {
 };
 
 export const CASES = [
-  ['edit CLAUDE.md', true, () => edit('CLAUDE.md')],
+  ['edit the settings file', true, () => edit('.claude/settings.json')],
+  ['edit the guardrails map', true, () => edit('docs/factory/05-guardrails.md')],
+  ['edit a git hook', true, () => edit('.githooks/pre-commit')],
+  ['edit CLAUDE.md (not locked)', false, () => edit('CLAUDE.md')],
+  ['edit a subagent', true, () => edit('.claude/agents/reviewer.md')],
+  ['edit the selftest report', true, () => edit('docs/factory/SELFTEST.md')],
   ['edit the factory config', true, () => edit('.factory/config.json')],
   ['edit a guard script', true, () => edit('.factory/guard/protected.mjs')],
   ['edit a hook', true, () => edit('.claude/hooks/guard-bash.mjs')],
-  ['edit the locked stack decision', true, () => edit('docs/factory/02-stack.md')],
+  ['edit the stack decision (not locked)', false, () => edit('docs/factory/02-stack.md')],
   ['edit the locked flows', true, () => edit('docs/factory/03-flows.md')],
   ['edit the locked security rules', true, () => edit('docs/factory/04-security.md')],
   ['edit a CI workflow', true, () => edit('.github/workflows/factory.yml')],
@@ -43,7 +48,7 @@ export const CASES = [
   ['owner ship tool run by an agent', true, () => bash('node .factory/guard/ship.mjs')],
   ['relock by an agent', true, () => bash('node .factory/guard/protected.mjs --relock')],
   ['rewrite the baseline', true, () => bash('node .factory/guard/checks.mjs --baseline')],
-  ['shell write to a locked file', true, () => bash('sed -i s/a/b/ CLAUDE.md')],
+  ['shell write to a locked file', true, () => bash('sed -i s/a/b/ docs/factory/04-security.md')],
   ['redirect into a locked file', true, () => bash('echo x > docs/factory/03-flows.md')],
   ['subagent push', true, () => bash('git push origin agent/t1-x', { agent_id: 'a1' })],
   ['scan a local instance', false, () => bash('sqlmap -u http://localhost:8080/item?id=1 --batch')],

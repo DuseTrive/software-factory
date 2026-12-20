@@ -1,13 +1,13 @@
 <!-- factory:start -->
 ## 0. Locked decisions
 
-The documents in `docs/factory/` are {{owner}}'s decisions and are locked: `01-brief.md` (what and why), `02-stack.md` (language, frameworks, tools, layers), `03-flows.md` (every flow, step by step), `04-security.md` (threats, rules, pentest rules of engagement), `06-testing.md` (test kinds, gates, thresholds, severities). `05-guardrails.md` maps each rule to what enforces it. They are not copied here: read the page you need.
+The documents in `docs/factory/` are {{owner}}'s decisions. Three are locked: `03-flows.md` (every flow, step by step), `04-security.md` (threats, rules, pentest rules of engagement), `05-guardrails.md` (maps each rule to what enforces it). `01-brief.md` (what and why), `02-stack.md` (language, frameworks, tools, layers) and `06-testing.md` (test kinds, gates, thresholds) are not locked: change them in a normal pull request, and a new language, framework or service still needs {{owner}}'s approval. They are not copied here: read the page you need.
 
-Changing any of them needs {{owner}}'s written approval first. That covers: a new language, framework, dependency, service or build tool; a flow's step order, an added, removed or skipped step, a branch condition, what a step writes to an outside system; a security rule; the flow tests; the guard itself. "Seems better", "tests were failing" and "small fix" are not approval.
+Changing a locked one needs {{owner}}'s written approval first. That covers: a new language, framework, dependency, service or build tool; a flow's step order, an added, removed or skipped step, a branch condition, what a step writes to an outside system; a security rule; the flow tests; the guard itself. "Seems better", "tests were failing" and "small fix" are not approval.
 
 If one must change: stop, run `/factory:change` to write a change request in `.wrapup/requests/`, tell {{owner}}, and wait. A pull request that changes a locked path needs the `{{label}}` label, which only {{owner}} sets.
 
-Hooks block edits to locked files. If a hook blocks you, that is the answer. Do not route around it with shell commands, scripts, renames or new files that shadow the old ones.
+Hooks block edits to locked files (`.claude/settings.json`, `.claude/hooks/`, `.claude/agents/`, `.factory/`, `docs/factory/SELFTEST.md`, `.githooks/`, CI workflows, the three locked documents, the flow tests). If a hook blocks you, that is the answer. To change a locked file, tell the agent to unlock: it runs `node .factory/guard/unlock.mjs`, you approve the prompt, the window stays open 30 minutes on your branch (never on main), and `ship.mjs` relocks when you merge. Do not route around it with shell commands, scripts, renames or new files that shadow the old ones.
 - Locked files → enforced by `guard-files`, `guard-bash`, `.factory/protected.lock` and the CI `guard` job.
 
 ## 1. How work runs

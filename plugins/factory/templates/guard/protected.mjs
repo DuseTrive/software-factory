@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { readWindow } from './window.mjs';
 import { BUILTIN_PROTECTED, ROOT, isEntry, loadConfig, matcher, relative } from './config.mjs';
 
 export const LOCK = '.factory/protected.lock';
@@ -51,6 +52,16 @@ export function checkLock() {
   return diffLock(JSON.parse(readFileSync(`${ROOT}/${LOCK}`, 'utf8')), snapshot());
 }
 
+export function lockReport({ ci = false } = {}) {
+  const bad = checkLock();
+  const w = readWindow(ROOT);
+  const out = { findings: [], notes: [] };
+  if (w.expired) out.findings.push('protected/window expired: run ship.mjs to relock');
+  if (w.open && !ci) out.notes.push(`unlocked until ${new Date(w.until).toLocaleTimeString()}; ship.mjs will relock`);
+  else out.findings.push(...bad.map((l) => `protected/lock ${l}`));
+  return out;
+}
+
 if (isEntry(import.meta.url)) {
   const args = process.argv.slice(2);
   if (args.includes('--relock')) {
@@ -66,10 +77,10 @@ if (isEntry(import.meta.url)) {
       process.exitCode = 1;
     } else console.log(hits.length ? `protected: ${hits.length} change(s), approved by label` : 'protected: no protected path changed');
   } else {
-    const bad = checkLock();
-    if (bad.length) {
-      console.log([`protected: ${bad.length} protected file(s) differ from ${LOCK}. Raise a change request (/factory:change); only ${config.owner} relocks.`, ...bad.slice(0, 50)].join('\n'));
+    const { findings, notes } = lockReport({ ci: args.includes('--ci') });
+    if (findings.length) {
+      console.log([`protected: ${findings.length} problem(s) with ${LOCK}. Raise a change request (/factory:change); only ${config.owner} relocks.`, ...findings.slice(0, 50)].join('\n'));
       process.exitCode = 1;
-    } else console.log('protected: ok');
+    } else console.log(notes.length ? `protected: ${notes[0]}` : 'protected: ok');
   }
 }

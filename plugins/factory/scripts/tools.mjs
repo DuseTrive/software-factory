@@ -1,8 +1,10 @@
+import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { delimiter, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runPrereqs } from './prereq.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const MANIFEST = JSON.parse(readFileSync(join(HERE, '..', 'references', 'tools.json'), 'utf8'));
@@ -106,7 +108,10 @@ export function fetchTool(name) {
   return dir;
 }
 
-export const treeOf = (t, dir) => sh('git', ['-C', dir, 'rev-parse', t.path ? `HEAD:${t.path}` : 'HEAD^{tree}']).out;
+export const treeOf = (t, dir) => {
+  const tree = sh('git', ['-C', dir, 'rev-parse', t.path ? `HEAD:${t.path}` : 'HEAD^{tree}']).out;
+  return t.scanPaths?.length ? `${tree}-${createHash('sha1').update(JSON.stringify(t.scanPaths)).digest('hex').slice(0, 8)}` : tree;
+};
 
 export function knownScan(t, tree) {
   if (t.scan?.tree === tree) return { ...t.scan, from: 'tools.json' };
@@ -114,13 +119,16 @@ export function knownScan(t, tree) {
   return existsSync(file) ? { ...JSON.parse(readFileSync(file, 'utf8')), from: file } : null;
 }
 
+export const scanTargets = (t, dir) => (t.scanPaths?.length ? t.scanPaths.map((p) => join(dir, p)) : [t.path ? join(dir, t.path) : dir]);
+
 export function scanTool(name, { force = false } = {}) {
   const t = tool(name);
   const dir = fetchTool(name);
   const tree = treeOf(t, dir);
   const known = force ? null : knownScan(t, tree);
   if (known?.tree === tree) return { ...known, cached: true };
-  const r = sh('skillspector', ['scan', t.path ? join(dir, t.path) : dir, '--no-llm']);
+  const runs = scanTargets(t, dir).map((target) => sh('skillspector', ['scan', target, '--no-llm']));
+  const r = { ok: runs.every((x) => x.ok), missing: runs.some((x) => x.missing), out: runs.map((x) => x.out).join('\n\n') };
   if (r.missing) fail('skillspector is not installed. Install it first: tools.mjs install skillspector');
   const scanner = `skillspector ${sh('skillspector', ['--version']).out.replace(/^\D*/, '')} --no-llm`;
   const record = { name, pin: t.pin, commit: headOf(dir), path: t.path ?? '', tree, scanner, date: new Date().toISOString().slice(0, 10), clean: r.ok };
@@ -213,13 +221,20 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
         console.log([...part('Required', rows.filter((r) => r.required || r.name === 'node')), ...part('Optional', rows.filter((r) => !r.required && r.name !== 'node'))].join('\n').trim());
       }
       process.exitCode = rows.some((r) => !r.ok && (r.required || r.name === 'node')) ? 1 : 0;
+    } else if (command === 'prereq') {
+      const at = process.argv.indexOf('--run');
+      const given = at === -1 ? undefined : (process.argv[at + 1] ?? '');
+      const { rows, hash } = runPrereqs(project, sh, { run: given });
+      console.log(rows.length ? rows.map((r) => r.line).join('\n') : 'no prerequisites in .factory/config.json');
+      if (rows.length && given === undefined) console.log(`list hash: ${hash}\nnothing was run. Show the owner this list and its hash; after their yes, run again with --run ${hash}.`);
+      process.exitCode = rows.some((r) => !r.ok) ? 1 : 0;
     } else if (command === 'fetch') console.log(fetchTool(name));
     else if (command === 'scan') {
       const r = scanTool(name, { force: process.argv.includes('--force') });
       console.log(r.cached ? `scan reused: ${name} folder ${r.tree.slice(0, 12)} was scanned on ${r.date} (${r.scanner}), ${r.clean ? 'clean' : 'with findings'}; from ${r.from}. Nothing changed, so it is not scanned again.` : `${r.report}\n\nscan ${r.clean ? 'passed' : 'reported findings'}; recorded in ${r.from}. Show the owner the findings before installing.`);
     } else if (command === 'install') console.log(installTool(name, { scope: arg('--scope') ?? 'user', project, noScan: process.argv.includes('--no-scan'), acceptFindings: process.argv.includes('--accept-findings') }));
     else {
-      console.error('usage: tools.mjs check [--json] [--project dir] | fetch <tool> | scan <tool> | install <tool> --scope user|project|local [--project dir] [--no-scan] [--accept-findings]');
+      console.error('usage: tools.mjs check [--json] [--project dir] | fetch <tool> | scan <tool> | prereq [--run <hash>] [--project dir] | install <tool> --scope user|project|local [--project dir] [--no-scan] [--accept-findings]');
       process.exitCode = 2;
     }
   } catch (error) {
