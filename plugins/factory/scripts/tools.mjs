@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -107,7 +108,10 @@ export function fetchTool(name) {
   return dir;
 }
 
-export const treeOf = (t, dir) => sh('git', ['-C', dir, 'rev-parse', t.path ? `HEAD:${t.path}` : 'HEAD^{tree}']).out;
+export const treeOf = (t, dir) => {
+  const tree = sh('git', ['-C', dir, 'rev-parse', t.path ? `HEAD:${t.path}` : 'HEAD^{tree}']).out;
+  return t.scanPaths?.length ? `${tree}-${createHash('sha1').update(JSON.stringify(t.scanPaths)).digest('hex').slice(0, 8)}` : tree;
+};
 
 export function knownScan(t, tree) {
   if (t.scan?.tree === tree) return { ...t.scan, from: 'tools.json' };
@@ -218,8 +222,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       }
       process.exitCode = rows.some((r) => !r.ok && (r.required || r.name === 'node')) ? 1 : 0;
     } else if (command === 'prereq') {
-      const rows = runPrereqs(project, sh);
+      const rows = runPrereqs(project, sh, { run: process.argv.includes('--run') });
       console.log(rows.length ? rows.map((r) => r.line).join('\n') : 'no prerequisites in .factory/config.json');
+      if (rows.length && !process.argv.includes('--run')) console.log('nothing was run. Show the owner these commands; after their yes, run again with --run.');
       process.exitCode = rows.some((r) => !r.ok) ? 1 : 0;
     } else if (command === 'fetch') console.log(fetchTool(name));
     else if (command === 'scan') {
@@ -227,7 +232,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       console.log(r.cached ? `scan reused: ${name} folder ${r.tree.slice(0, 12)} was scanned on ${r.date} (${r.scanner}), ${r.clean ? 'clean' : 'with findings'}; from ${r.from}. Nothing changed, so it is not scanned again.` : `${r.report}\n\nscan ${r.clean ? 'passed' : 'reported findings'}; recorded in ${r.from}. Show the owner the findings before installing.`);
     } else if (command === 'install') console.log(installTool(name, { scope: arg('--scope') ?? 'user', project, noScan: process.argv.includes('--no-scan'), acceptFindings: process.argv.includes('--accept-findings') }));
     else {
-      console.error('usage: tools.mjs check [--json] [--project dir] | fetch <tool> | scan <tool> | prereq [--project dir] | install <tool> --scope user|project|local [--project dir] [--no-scan] [--accept-findings]');
+      console.error('usage: tools.mjs check [--json] [--project dir] | fetch <tool> | scan <tool> | prereq [--run] [--project dir] | install <tool> --scope user|project|local [--project dir] [--no-scan] [--accept-findings]');
       process.exitCode = 2;
     }
   } catch (error) {

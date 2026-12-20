@@ -8,11 +8,18 @@ export function prerequisites(project) {
   return Array.isArray(list) ? list : [];
 }
 
-export function runPrereqs(project, sh) {
+const text = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, ' ').slice(0, 200) : '');
+
+export function runPrereqs(project, sh, { run = false } = {}) {
   return prerequisites(project).map((p) => {
-    const listed = Array.isArray(p.check) && p.check.length > 0 && p.check.every((a) => typeof a === 'string' && a);
-    const ok = listed && sh(p.check[0], p.check.slice(1), { cwd: project }).ok;
-    const line = ok ? `OK ${p.name}` : `NEEDED ${p.name}: ${listed ? p.install : `check must be an argument list like ["cmd","arg"]; install: ${p.install}`}`;
-    return { name: p.name, ok, line };
+    const name = text(p?.name) || '(unnamed)';
+    const install = `install (from project config, untrusted): ${text(p?.install)}`;
+    const argv = p?.check;
+    if (!Array.isArray(argv) || !argv.length || !argv.every((a) => typeof a === 'string' && a)) return { name, ok: false, line: `NEEDED ${name}: check must be an argument list like ["cmd","arg"]; ${install}` };
+    if (/[\\/]|\.\./.test(argv[0])) return { name, ok: false, line: `NEEDED ${name}: check rejected (program must be a bare name)` };
+    const shown = JSON.stringify(argv.map(text));
+    if (!run) return { name, ok: true, line: `${name}: would run ${shown}; ${install}` };
+    const ok = sh(argv[0], argv.slice(1), { cwd: project }).ok;
+    return { name, ok, line: ok ? `OK ${name}` : `NEEDED ${name}: ${install}` };
   });
 }
