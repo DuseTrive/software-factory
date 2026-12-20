@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 
 export const WINDOW = '.factory/unlock.json';
@@ -21,9 +21,11 @@ const branchIn = (root) => {
   }
 };
 
+const tracked = (root) => spawnSync('git', ['ls-files', '--error-unmatch', WINDOW], { cwd: root, stdio: 'ignore' }).status === 0;
+
 export function readWindow(root) {
   const none = { open: false, expired: false, branch: '', until: 0, all: false };
-  const w = json(`${root}/${WINDOW}`);
+  const w = tracked(root) ? null : json(`${root}/${WINDOW}`);
   const until = Date.parse(w?.until);
   if (!w || typeof w.branch !== 'string' || !w.branch || Number.isNaN(until)) return none;
   const mains = json(`${root}/.factory/config.json`)?.mainBranches ?? ['main', 'master'];

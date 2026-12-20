@@ -42,9 +42,9 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 | `review-size.mjs` | 43 |  | defaultBase, diffSize |
 | `selftest.mjs` | 87 |  | CASES, runSelftest |
 | `ship.mjs` | 86 |  | plan |
-| `unlock.mjs` | 26 |  |  |
+| `unlock.mjs` | 28 |  |  |
 | `verify.mjs` | 50 |  | checkCorrections, builtin |
-| `window.mjs` | 41 |  | WINDOW, readWindow, windowAllows |
+| `window.mjs` | 43 |  | WINDOW, readWindow, windowAllows |
 
 ## plugins/factory/templates/hooks
 

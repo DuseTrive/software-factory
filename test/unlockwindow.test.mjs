@@ -69,6 +69,18 @@ test('verify passes locally with one note while open, and --ci still fails until
   assert.equal(node(dir, '.factory/guard/protected.mjs').status, 0);
 });
 
+test('the window file is never staged, and a tracked one is never open', () => {
+  const dir = locked();
+  assert.equal(node(dir, '.factory/guard/unlock.mjs').status, 0);
+  assert.equal(node(dir, '.factory/guard/unlock.mjs').status, 0);
+  assert.equal(git(dir, 'status', '--porcelain').includes('unlock.json'), false);
+  git(dir, 'add', '-A');
+  assert.equal(git(dir, 'diff', '--cached', '--name-only').includes('unlock.json'), false);
+  assert.equal(write(dir, FLOWS), 0);
+  git(dir, 'add', '-f', '.factory/unlock.json');
+  assert.equal(write(dir, FLOWS), 2);
+});
+
 test('ship relocks for a forgotten window and ignores the window file as stray', async () => {
   const { plan } = await import(pathToFileURL(join(PLUGIN, 'templates', 'guard', 'ship.mjs')));
   const cfg = { approvalLabel: 'ok', largeChangeLabel: 'big', diffLines: 400 };
