@@ -20,9 +20,9 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 
 | File | Lines | Purpose | Symbols |
 | --- | --- | --- | --- |
-| `install.mjs` | 167 |  | render, mergeSettings, mergeClaudeMd, dependabotConfig, install |
+| `install.mjs` | 168 |  | render, mergeSettings, mergeClaudeMd, dependabotConfig, install |
 | `learnings.mjs` | 163 |  | parse, load, find, privateTerms, scrub, writeIndex |
-| `mean.mjs` | 63 |  | patternsFile, load, add, isTask, guide |
+| `mean.mjs` | 64 |  | patternsFile, load, add, isTask, guide |
 | `prereq.mjs` | 34 |  | prerequisites, prereqHash, runPrereqs |
 | `progress.mjs` | 135 |  | PLAN, parse, score, summary, refresh, addItem, setState, moveItem, seed |
 | `tools.mjs` | 244 |  | MANIFEST, SCOPES, which, sourceDir, scanRecord, skillTarget, detect, check, fetchTool, treeOf, knownScan, scanTargets |
@@ -40,7 +40,7 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 | `protected.mjs` | 75 |  | LOCK, isProtected, snapshot, diffLock, changedSince, checkLock |
 | `readme.mjs` | 21 |  | readmeFinding |
 | `review-size.mjs` | 43 |  | defaultBase, diffSize |
-| `selftest.mjs` | 83 |  | CASES, runSelftest |
+| `selftest.mjs` | 87 |  | CASES, runSelftest |
 | `ship.mjs` | 80 |  | plan |
 | `verify.mjs` | 46 |  | checkCorrections, builtin |
 
