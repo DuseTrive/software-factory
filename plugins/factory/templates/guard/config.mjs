@@ -29,12 +29,12 @@ const DEFAULTS = {
 };
 
 export const BUILTIN_PROTECTED = [
-  'CLAUDE.md',
   '.claude/settings.json',
   '.claude/hooks/**',
-  '.claude/agents/**',
   '.factory/**',
-  'docs/factory/**',
+  'docs/factory/03-flows.md',
+  'docs/factory/04-security.md',
+  'docs/factory/05-guardrails.md',
   '.githooks/**',
   '.github/workflows/**',
 ];
