@@ -1,7 +1,8 @@
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
-import { matcher } from '../../.factory/guard/config.mjs';
+import { matcher, relative } from '../../.factory/guard/config.mjs';
 import { isProtected } from '../../.factory/guard/protected.mjs';
+import { windowAllows } from '../../.factory/guard/window.mjs';
 import { CHANGE, block, branchOf, config, isMain, readInput, topOf } from './lib.mjs';
 
 const input = await readInput();
@@ -52,6 +53,6 @@ const WRITERS = /(^|[\s;|&(])(sed\s+-i|perl\s+-[a-z]*i|tee|mv|cp|rm|rmdir|trunca
 if (WRITERS.test(command)) {
   const root = topOf(cwd) || cwd;
   const tokens = command.split(/[\s"'`;|&()<>=,]+/).filter((t) => /[\w.]/.test(t) && !t.startsWith('-'));
-  const hit = tokens.find((t) => isProtected(resolve(cwd, t), root));
+  const hit = tokens.find((t) => isProtected(resolve(cwd, t), root) && !windowAllows(root, relative(resolve(cwd, t), root)));
   if (hit) block(`guard-bash/protected: the command may write to the locked path ${hit}. ${CHANGE}`);
 }

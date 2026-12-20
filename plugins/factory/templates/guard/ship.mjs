@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { rmSync } from 'node:fs';
 import { createInterface } from 'node:readline/promises';
 import { ROOT, isEntry, loadConfig } from './config.mjs';
 import { isProtected } from './protected.mjs';
@@ -6,23 +7,25 @@ import { isProtected } from './protected.mjs';
 const config = loadConfig();
 const sh = (cmd, args, inherit = false) => spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8', stdio: inherit ? 'inherit' : ['ignore', 'pipe', 'pipe'] });
 const LOCK_FINDING = 'protected/lock ';
+const WINDOW_FINDING = 'protected/window';
 
 export function plan({ pr, files, findings, current, local, dirty = [] }, cfg = config, isLocked = isProtected) {
   const problems = [];
   const have = (pr.labels ?? []).map((l) => l.name);
   const stale = findings.filter((f) => f.startsWith(LOCK_FINDING));
-  const other = findings.filter((f) => !f.startsWith(LOCK_FINDING));
+  const windowOpen = findings.some((f) => f.startsWith(WINDOW_FINDING));
+  const other = findings.filter((f) => !f.startsWith(LOCK_FINDING) && !f.startsWith(WINDOW_FINDING));
   if (pr.state !== 'OPEN') problems.push(`the pull request is ${pr.state}, not open`);
   if (pr.isDraft) problems.push('the pull request is a draft');
   if (pr.headRefName !== current) problems.push(`you are on "${current}" but the pull request is from "${pr.headRefName}"`);
   if (local && pr.headRefOid && local !== pr.headRefOid) problems.push(`your branch is at ${local.slice(0, 7)} but GitHub has ${pr.headRefOid.slice(0, 7)}. Pull or push first, so what is locked is what was reviewed`);
-  const stray = dirty.filter((f) => f !== '.factory/protected.lock');
+  const stray = dirty.filter((f) => f !== '.factory/protected.lock' && f !== '.factory/unlock.json');
   if (stray.length) problems.push(`uncommitted changes would be locked unreviewed: ${stray.join(', ')}`);
   if (other.length) problems.push(`the guard has findings that are not the lock:\n    ${other.join('\n    ')}`);
   const labels = [];
   if ((files.some((f) => isLocked(f)) || stale.length) && !have.includes(cfg.approvalLabel)) labels.push(cfg.approvalLabel);
   if ((pr.additions ?? 0) + (pr.deletions ?? 0) > cfg.diffLines && !have.includes(cfg.largeChangeLabel)) labels.push(cfg.largeChangeLabel);
-  return { problems, lockedFiles: files.filter((f) => isLocked(f)), relock: stale.length > 0, stale: stale.map((f) => f.slice(LOCK_FINDING.length)), labels };
+  return { problems, lockedFiles: files.filter((f) => isLocked(f)), relock: stale.length > 0 || windowOpen, stale: stale.map((f) => f.slice(LOCK_FINDING.length)), labels };
 }
 
 const fail = (message) => {
@@ -46,7 +49,9 @@ async function main() {
   if (view.status !== 0) return fail(`ship: no pull request found${wanted ? ` for ${wanted}` : ` for ${current}. Ask for one to be opened first`}.\n${view.stderr.trim()}`);
   const pr = JSON.parse(view.stdout);
   const files = sh('gh', ['pr', 'diff', String(pr.number), '--name-only']).stdout.split('\n').filter(Boolean);
-  const findings = sh(process.execPath, ['.factory/guard/verify.mjs']).stdout.split('\n').filter((l) => l && !l.startsWith('verify:'));
+  const lines = (script, args) => sh(process.execPath, [script, ...args]).stdout.split('\n');
+  const strict = lines('.factory/guard/protected.mjs', ['--ci']).filter((l) => l.startsWith(LOCK_FINDING));
+  const findings = [...new Set([...lines('.factory/guard/verify.mjs', []).filter((l) => l && !l.startsWith('verify:')), ...strict])];
   const local = sh('git', ['rev-parse', 'HEAD']).stdout.trim();
   const dirty = sh('git', ['status', '--porcelain']).stdout.split('\n').filter(Boolean).map((l) => l.slice(3).replace(/"/g, ''));
   const p = plan({ pr, files, findings, current, local, dirty });
@@ -63,6 +68,7 @@ async function main() {
   if (typed !== String(pr.number)) return fail('ship: not confirmed. Nothing done.');
 
   if (p.relock && !(step('relock', process.execPath, ['.factory/guard/protected.mjs', '--relock']) && step('commit the lock', 'git', ['commit', '-m', 'Relock (written by the owner)', '--', '.factory/protected.lock']))) return;
+  if (p.relock) rmSync(`${ROOT}/.factory/unlock.json`, { force: true });
   if (p.relock && sh('git', ['rev-parse', 'HEAD~1']).stdout.trim() !== pr.headRefOid) return fail('ship: the lock commit is not directly on top of the reviewed head. Stopped before pushing.');
   if (p.relock && !step('push', 'git', ['push', 'origin', current])) return;
   if (p.labels.length && !step('label', 'gh', ['pr', 'edit', String(pr.number), '--add-label', p.labels.join(',')])) return;
