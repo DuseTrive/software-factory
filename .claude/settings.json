@@ -1,8 +1,6 @@
 {
   "permissions": {
     "deny": [
-      "Edit(/CLAUDE.md)",
-      "Write(/CLAUDE.md)",
       "Edit(/.claude/settings.json)",
       "Write(/.claude/settings.json)",
       "Edit(/.claude/hooks/**)",
@@ -11,8 +9,6 @@
       "Write(/.claude/agents/**)",
       "Edit(/.factory/**)",
       "Write(/.factory/**)",
-      "Edit(/docs/factory/**)",
-      "Write(/docs/factory/**)",
       "Edit(/.githooks/**)",
       "Write(/.githooks/**)",
       "Edit(/.github/workflows/**)",
@@ -32,10 +28,19 @@
       "Bash(git branch -D:*)",
       "Bash(git commit --no-verify:*)",
       "Bash(node .factory/guard/protected.mjs --relock:*)",
-      "Bash(node .factory/guard/checks.mjs --baseline:*)"
+      "Bash(node .factory/guard/checks.mjs --baseline:*)",
+      "Edit(/docs/factory/03-flows.md)",
+      "Write(/docs/factory/03-flows.md)",
+      "Edit(/docs/factory/04-security.md)",
+      "Write(/docs/factory/04-security.md)",
+      "Edit(/docs/factory/05-guardrails.md)",
+      "Write(/docs/factory/05-guardrails.md)",
+      "Edit(/docs/factory/SELFTEST.md)",
+      "Write(/docs/factory/SELFTEST.md)"
     ],
     "ask": [
-      "Bash(gh pr merge:*)"
+      "Bash(gh pr merge:*)",
+      "Bash(node .factory/guard/unlock.mjs:*)"
     ]
   },
   "hooks": {
@@ -122,6 +127,46 @@
           }
         ]
       }
+    ]
+  },
+  "factoryManaged": {
+    "deny": [
+      "Edit(/.claude/settings.json)",
+      "Write(/.claude/settings.json)",
+      "Edit(/.claude/hooks/**)",
+      "Write(/.claude/hooks/**)",
+      "Edit(/.claude/agents/**)",
+      "Write(/.claude/agents/**)",
+      "Edit(/.factory/**)",
+      "Write(/.factory/**)",
+      "Edit(/docs/factory/03-flows.md)",
+      "Write(/docs/factory/03-flows.md)",
+      "Edit(/docs/factory/04-security.md)",
+      "Write(/docs/factory/04-security.md)",
+      "Edit(/docs/factory/05-guardrails.md)",
+      "Write(/docs/factory/05-guardrails.md)",
+      "Edit(/docs/factory/SELFTEST.md)",
+      "Write(/docs/factory/SELFTEST.md)",
+      "Edit(/.githooks/**)",
+      "Write(/.githooks/**)",
+      "Edit(/.github/workflows/**)",
+      "Write(/.github/workflows/**)",
+      "Edit(/test/flows/**)",
+      "Write(/test/flows/**)",
+      "Edit(/scripts/freshness.mjs)",
+      "Write(/scripts/freshness.mjs)",
+      "Read(**/.env*)",
+      "Read(**/*.pem)",
+      "Read(**/*.pfx)",
+      "Read(**/*.key)",
+      "Read(**/secrets/**)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git push --force-with-lease:*)",
+      "Bash(git branch -D:*)",
+      "Bash(git commit --no-verify:*)",
+      "Bash(node .factory/guard/protected.mjs --relock:*)",
+      "Bash(node .factory/guard/checks.mjs --baseline:*)"
     ]
   }
 }
