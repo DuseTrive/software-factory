@@ -26,14 +26,6 @@ const RULES = [
 const plain = command.replace(/["'`\\]/g, '');
 for (const [id, re, why] of RULES) if (re.test(command) || re.test(plain)) block(`guard-bash/${id}: ${why}`);
 
-const MERGE_ALONE = /^\s*gh\s+pr\s+merge\s+(\d+)(?:\s+--(?:merge|squash|rebase|delete-branch))*\s*$/;
-if (/\bmerge\b/.test(plain) && (/\bgh\b/.test(plain) || (/\$/.test(command) && /\bpr\b/.test(plain)))) {
-  const number = command.match(MERGE_ALONE)?.[1];
-  const lookup = agent || !number ? null : spawnSync('gh', ['pr', 'view', number, '--json', 'baseRefName', '-q', '.baseRefName'], { cwd, encoding: 'utf8' });
-  const base = lookup?.status === 0 ? lookup.stdout.trim() : '';
-  if (!base || config.mainBranches.includes(base)) block(`guard-bash/pr-merge: only the orchestrator merges, with the command alone (gh pr merge <number> [--merge|--squash|--rebase|--delete-branch], no other command, no --repo), and only a pull request whose base is not ${config.mainBranches.join(' or ')}. ${config.owner} merges into the main branch.`);
-}
-
 const ATTACK = /(^|[\s;|&(\/])(sqlmap|nuclei|nikto|ffuf|gobuster|feroxbuster|dirb|dirsearch|wfuzz|hydra|medusa|nmap|masscan|rustscan|zap-(baseline|full-scan|api-scan)(\.py)?|zap\.sh|zaproxy|wapiti|commix|dalfox|arjun|katana|ptai|msfconsole|msfvenom|metasploit|burpsuite|schemathesis|restler)\b/;
 if (ATTACK.test(command)) {
   const inScope = matcher(config.pentest.scopeHosts);

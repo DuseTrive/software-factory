@@ -8,7 +8,8 @@ const TEMPLATES = join(HERE, '..', 'templates');
 const START = '<!-- factory:start -->';
 const END = '<!-- factory:end -->';
 const BUILTIN = ['CLAUDE.md', '.claude/settings.json', '.claude/hooks/**', '.claude/agents/**', '.factory/**', 'docs/factory/**', '.githooks/**', '.github/workflows/**'];
-const DENY_BASH = ['git push --force:*', 'git push -f:*', 'git push --force-with-lease:*', 'git branch -D:*', 'git commit --no-verify:*', 'gh pr merge:*', 'node .factory/guard/protected.mjs --relock:*', 'node .factory/guard/checks.mjs --baseline:*'];
+const ASK_BASH = ['gh pr merge:*'];
+const DENY_BASH = ['git push --force:*', 'git push -f:*', 'git push --force-with-lease:*', 'git branch -D:*', 'git commit --no-verify:*', 'node .factory/guard/protected.mjs --relock:*', 'node .factory/guard/checks.mjs --baseline:*'];
 const NOTES = ['STATE.md', 'DECISIONS.md', 'ISSUES.md', 'LOG.md'];
 
 const hookCommand = (name) => `node "$CLAUDE_PROJECT_DIR/.claude/hooks/${name}.mjs"`;
@@ -69,6 +70,7 @@ export function mergeSettings(settings, config) {
   ];
   const out = { ...settings, permissions: { ...(settings.permissions ?? {}) }, hooks: { ...(settings.hooks ?? {}) } };
   out.permissions.deny = [...new Set([...(settings.permissions?.deny ?? []), ...deny])];
+  out.permissions.ask = [...new Set([...(settings.permissions?.ask ?? []), ...ASK_BASH.map((c) => `Bash(${c})`)])];
   for (const [event, entries] of Object.entries(HOOKS)) {
     const kept = (out.hooks[event] ?? []).filter((e) => !(e.hooks ?? []).some((h) => String(h.command).includes('/.claude/hooks/')));
     out.hooks[event] = [...kept, ...entries];

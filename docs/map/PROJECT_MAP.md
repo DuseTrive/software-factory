@@ -20,11 +20,12 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 
 | File | Lines | Purpose | Symbols |
 | --- | --- | --- | --- |
-| `install.mjs` | 163 |  | render, mergeSettings, mergeClaudeMd, dependabotConfig, install |
+| `install.mjs` | 165 |  | render, mergeSettings, mergeClaudeMd, dependabotConfig, install |
 | `learnings.mjs` | 163 |  | parse, load, find, privateTerms, scrub, writeIndex |
 | `mean.mjs` | 63 |  | patternsFile, load, add, isTask, guide |
 | `progress.mjs` | 134 |  | PLAN, parse, score, summary, refresh, addItem, setState, moveItem, seed |
 | `tools.mjs` | 229 |  | MANIFEST, SCOPES, which, sourceDir, scanRecord, skillTarget, detect, check, fetchTool, treeOf, knownScan, scanTool |
+| `watch.mjs` | 72 |  | verdict, apply |
 
 ## plugins/factory/templates/guard
 
@@ -47,7 +48,7 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 | File | Lines | Purpose | Symbols |
 | --- | --- | --- | --- |
 | `fast-check.mjs` | 25 |  |  |
-| `guard-bash.mjs` | 65 |  |  |
+| `guard-bash.mjs` | 57 |  |  |
 | `guard-files.mjs` | 27 |  |  |
 | `lib.mjs` | 69 |  | config, readInput, block, git, nearestDir, branchOf, topOf, isMain, state, progressFile, readNote, CHECKPOINT |
 | `pre-compact.mjs` | 17 |  |  |
