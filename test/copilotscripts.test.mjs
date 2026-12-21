@@ -38,7 +38,7 @@ test('a prerequisite that hangs is reported as timed out, and the rest still run
   const list = [{ name: 'slow', check: ['node', '-e', 'setTimeout(()=>{},60000)'], install: 'x' }, { name: 'ghost', check: ['no-such-program-xyz'], install: 'get ghost' }, { name: 'fine', check: ['node', '--version'], install: 'x' }];
   writeFileSync(join(dir, '.factory', 'config.json'), JSON.stringify({ prerequisites: list }));
   const hash = createHash('sha256').update(JSON.stringify(list.map((p) => p.check))).digest('hex').slice(0, 8);
-  const r = spawnSync(process.execPath, [tools, 'prereq', '--project', dir, '--run', hash], { encoding: 'utf8', env: { ...process.env, FACTORY_PREREQ_TIMEOUT_MS: '300' } });
+  const r = spawnSync(process.execPath, [tools, 'prereq', '--project', dir, '--run', hash], { encoding: 'utf8', env: { ...process.env, FACTORY_PREREQ_TIMEOUT_MS: '2000' } });
   assert.equal(r.status, 1);
   assert.match(r.stdout, /TIMED OUT slow/);
   assert.match(r.stdout, /NEEDED ghost/);
