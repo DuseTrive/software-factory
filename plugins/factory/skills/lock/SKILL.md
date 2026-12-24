@@ -7,7 +7,7 @@ model: sonnet
 
 # Stage 3: lock
 
-After this stage the stack, the flows, the security rules and the guard itself cannot be changed by an agent. Only the owner can start it and only the owner finishes it.
+After this stage the flows, the security rules and the guard itself are blocked for agents, except during an owner-approved unlock window (30 minutes by default, at most 120; bound to the branch, never on main). The guard machinery opens only when the window is opened with `--all`; `.factory/config.json`, `.factory/protected.lock` and the window file never open. The wording of `docs/factory/03-flows.md` and `04-security.md` is the owner's to change through /factory:change. Only the owner can start this stage and only the owner finishes it.
 
 ## 0. Preconditions (stop if any fails)
 
@@ -23,7 +23,7 @@ After this stage the stack, the flows, the security rules and the guard itself c
 
 It writes `.factory/guard/`, `.claude/hooks/`, `.claude/agents/`, `.githooks/`, merges `.claude/settings.json`, and adds the factory section to `CLAUDE.md` between its markers. It creates the CI workflow, `CORRECTIONS.md`, `docs/map/purposes.json` and the `.wrapup/` notes only if they are missing. It is safe to run again.
 
-The lock covers only the core: `.claude/settings.json`, `.claude/hooks/`, `.claude/agents/`, `.factory/`, `03-flows.md`, `04-security.md`, `05-guardrails.md`, `SELFTEST.md`, `.githooks/`, CI workflows and the project's `protected` list. `CLAUDE.md`, the brief, `02-stack.md` and `06-testing.md` stay editable. To change a locked file, tell the agent to unlock: it runs `node .factory/guard/unlock.mjs`, you approve the prompt, the window stays open 30 minutes on your branch (never on main), and `ship.mjs` relocks when you merge.
+The lock covers only the core: `.claude/settings.json`, `.claude/hooks/`, `.claude/agents/`, `.factory/`, `03-flows.md`, `04-security.md`, `05-guardrails.md`, `SELFTEST.md`, `.githooks/`, CI workflows and the project's `protected` list. `CLAUDE.md`, the brief, `02-stack.md` and `06-testing.md` stay editable. To change a locked file, tell the agent to unlock: it runs `node .factory/guard/unlock.mjs`, you approve the prompt, and the window opens on your branch (never on main) for 30 minutes unless `--minutes` says otherwise. The window lifts the hooks' blocks only: the settings deny rules on locked paths still apply to Edit and Write. `ship.mjs` relocks when you merge.
 
 Hooks are read when a session starts, so in this session you can still edit the files that will be locked. Use that for steps 2 to 4 only.
 

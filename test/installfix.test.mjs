@@ -6,11 +6,11 @@ import { install, project } from './helpers.mjs';
 
 const settingsOf = (dir) => JSON.parse(readFileSync(join(dir, '.claude', 'settings.json'), 'utf8'));
 
-test('install removes only the retired merge deny and stays repeatable', () => {
+test('install --retire-old removes only the retired merge deny and stays repeatable', () => {
   const dir = project();
   mkdirSync(join(dir, '.claude'));
   writeFileSync(join(dir, '.claude', 'settings.json'), JSON.stringify({ permissions: { deny: ['Bash(gh pr merge:*)', 'Bash(curl:*)'] } }));
-  install(dir);
+  install(dir, { retireOld: true });
   const first = readFileSync(join(dir, '.claude', 'settings.json'), 'utf8');
   const { deny, ask } = settingsOf(dir).permissions;
   assert.ok(!deny.includes('Bash(gh pr merge:*)'));
