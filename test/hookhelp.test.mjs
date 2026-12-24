@@ -118,3 +118,12 @@ test('an agent cannot run install.mjs with --retire-old', () => {
   }
   assert.equal(run('node scripts/install.mjs .').status, 0);
 });
+
+test('an expired unlock window is owner-only', () => {
+  const dir = locked({ commands: quiet });
+  write(dir, '.factory/unlock.json', '{"branch":"setup/factory","until":"2000-01-01T00:00:00Z"}');
+  write(dir, 'README.md', '# changed\n');
+  const session = fresh('window');
+  assert.match(stop(dir, session).stderr, /only the owner[\s\S]*protected\/window expired/);
+  assert.equal(stop(dir, session).status, 0);
+});
