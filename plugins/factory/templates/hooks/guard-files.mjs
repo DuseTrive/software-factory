@@ -3,7 +3,7 @@ import { basename, isAbsolute, join, resolve } from 'node:path';
 import { relative } from '../../.factory/guard/config.mjs';
 import { isProtected } from '../../.factory/guard/protected.mjs';
 import { windowAllows } from '../../.factory/guard/window.mjs';
-import { CHANGE, block, branchOf, git, isMain, nearestDir, readInput, topOf } from './lib.mjs';
+import { CHANGE, block, branchOf, git, isMain, nearestDir, lockedHelp, readInput, topOf } from './lib.mjs';
 
 const input = await readInput();
 const target = input.tool_input?.file_path ?? input.tool_input?.notebook_path;
@@ -24,7 +24,7 @@ const locked = (p) => {
   return isProtected(p, root) && !windowAllows(root, relative(p, root));
 };
 if ([given, file].some(locked)) {
-  block(`guard-files: ${target} is a locked path (stack, flows, security or the guard itself). ${CHANGE}`);
+  block(`guard-files: ${target} is a locked path (stack, flows, security or the guard itself). ${CHANGE}${lockedHelp()}`);
 }
 
 const dir = nearestDir(file);

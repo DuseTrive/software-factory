@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { canon, matcher, relative } from '../../.factory/guard/config.mjs';
 import { isProtected } from '../../.factory/guard/protected.mjs';
 import { windowAllows } from '../../.factory/guard/window.mjs';
-import { CHANGE, block, branchOf, config, isMain, nearestDir, readInput, topOf } from './lib.mjs';
+import { CHANGE, block, branchOf, config, isMain, lockedHelp, nearestDir, readInput, topOf } from './lib.mjs';
 
 const input = await readInput();
 const command = String(input.tool_input?.command ?? '');
@@ -23,6 +23,7 @@ const RULES = [
   ['pr-rebase', /\bgh\s+pr\s+edit\b[^\n;|&]*(--base|\s-B)|\bgh\s+api\b[^\n]*(\/pulls\b|graphql)/, 'Never change a pull request base or touch pull requests through gh api: the base decides who may merge it.'],
   ['env-read', /(^|[\s/\\'"=:<(`])\.env([\w.-]*)(?![\w])/i, 'Never read .env files: local secrets stay out of the session.'],
   ['relock', /protected\.mjs[^\n]*--relock|checks\.mjs[^\n]*--baseline|factory[:-]relock/, `Only ${config.owner} relocks or rewrites the baseline, in their own terminal.`],
+  ['retire-old', /install\.mjs[^\n]*--retire-old/, `Only ${config.owner} drops old rules, in their own terminal.`],
 ];
 const plain = command.replace(/["'`\\]/g, '');
 for (const [id, re, why] of RULES) if (re.test(command) || re.test(plain)) block(`guard-bash/${id}: ${why}`);
@@ -66,7 +67,7 @@ if (WRITERS.test(command)) {
     return !(inside && windowAllows(r, relative(p, r)));
   };
   const hit = tokens.find((t) => locked(resolve(cwd, t)));
-  if (hit) block(`guard-bash/protected: the command may write to the locked path ${hit}. ${CHANGE}`);
+  if (hit) block(`guard-bash/protected: the command may write to the locked path ${hit}. ${CHANGE}${lockedHelp()}`);
 }
 
 if (merging || /unlock\.mjs/.test(plain) || /unlock\.mjs/.test(command)) {

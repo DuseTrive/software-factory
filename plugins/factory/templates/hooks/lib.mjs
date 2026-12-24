@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { MAX_OUTPUT, loadConfig } from '../../.factory/guard/config.mjs';
+import { BUILTIN_PROTECTED, MAX_OUTPUT, loadConfig } from '../../.factory/guard/config.mjs';
 
 export const config = loadConfig();
 
@@ -67,3 +67,4 @@ export function readNote(file, maxLines) {
 
 export const CHECKPOINT = 'CHECKPOINT: update your progress file now (template in CLAUDE.md), then continue from it. Do not re-read files you have already summarised.';
 export const CHANGE = `Do not route around this. Write a change request with /factory:change and ask ${config.owner}.`;
+export const lockedHelp = () => `\nLocked paths: ${[...new Set([...BUILTIN_PROTECTED, ...config.protected])].join(', ')}\nYou may: edit other files on a feature branch, or raise a change request (/factory:change).`;
