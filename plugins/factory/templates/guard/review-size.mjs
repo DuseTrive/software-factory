@@ -5,7 +5,7 @@ const config = loadConfig();
 const isExcluded = matcher([...config.exclude, 'docs/map/**', '.factory/protected.lock', '.factory/baseline.json']);
 const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
 
-export function defaultBase() {
+function mainBase() {
   for (const ref of [`origin/${config.baseBranch}`, config.baseBranch]) {
     try {
       git('rev-parse', '--verify', '--quiet', ref);
@@ -13,6 +13,32 @@ export function defaultBase() {
     } catch {}
   }
   return config.baseBranch;
+}
+
+const distance = (ref) => {
+  try {
+    return Number(git('rev-list', '--count', `${ref}..HEAD`));
+  } catch {
+    return Infinity;
+  }
+};
+
+export function defaultBase() {
+  let best = mainBase();
+  const current = git('branch', '--show-current').trim();
+  const isIntegration = matcher(config.integrationBranches);
+  if (!current || current === config.baseBranch || config.mainBranches.includes(current) || isIntegration(current)) return best;
+  let nearest = distance(best);
+  for (const ref of git('for-each-ref', '--format=%(refname)', 'refs/remotes/origin', 'refs/heads').split('\n').filter(Boolean)) {
+    const name = ref.replace(/^refs\/(heads|remotes\/origin)\//, '');
+    if (name === current || name === 'HEAD' || !isIntegration(name)) continue;
+    const count = distance(ref);
+    if (count < nearest) {
+      nearest = count;
+      best = ref.replace(/^refs\/(heads|remotes)\//, '');
+    }
+  }
+  return best;
 }
 
 export function diffSize(base) {

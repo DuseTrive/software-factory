@@ -2,6 +2,7 @@
   "version": 1,
   "owner": "OWNER NAME",
   "baseBranch": "main",
+  "integrationBranches": [],
   "mainBranches": [
     "main",
     "master"

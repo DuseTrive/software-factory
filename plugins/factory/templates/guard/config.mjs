@@ -9,6 +9,7 @@ export const MAX_OUTPUT = 60;
 const DEFAULTS = {
   owner: 'the owner',
   baseBranch: 'main',
+  integrationBranches: [],
   mainBranches: ['main', 'master'],
   agentBranchPrefix: 'agent/',
   approvalLabel: 'factory-change-approved',
