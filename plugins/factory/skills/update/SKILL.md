@@ -14,7 +14,7 @@ model: sonnet
 
     node "${CLAUDE_PLUGIN_ROOT}/scripts/install.mjs" --project . --dry-run
 
-Show the output. If it says `up to date`, stop. For each `change` line, read the difference (`git diff --no-index <project file> <matching file under ${CLAUDE_PLUGIN_ROOT}/templates>`; agent templates hold `{{...}}` placeholders). Explain in plain words what gets stricter and what gets looser. Name every `deny rule removed` line and any `old rules kept` line.
+Show the output. If it says `up to date`, stop. For each `change` line, read the difference (`git diff --no-index <project file> <matching file under ${CLAUDE_PLUGIN_ROOT}/templates>`; agent templates hold `{{...}}` placeholders; `.claude/settings.json` and `CLAUDE.md` are merged, not copied, so use the rule lines and the factory section). Explain in plain words what gets stricter and what gets looser. Name every `deny rule removed` line and any `old rules kept` line.
 
 ## 2. The owner applies
 
