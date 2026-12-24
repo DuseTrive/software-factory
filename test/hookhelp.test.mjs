@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { git, locked, node } from './helpers.mjs';
@@ -61,12 +62,17 @@ const failed = (dir) => {
 };
 const fresh = (name) => `hookhelp-${name}-${process.pid}-${Date.now()}`;
 const quiet = { verify: null, verifyFast: null, fileCheck: null, serve: null };
+const commit = (dir, ...paths) => {
+  git(dir, 'add', '-A', '--', ...paths);
+  git(dir, 'commit', '-q', '--no-verify', '-m', 'change');
+};
 
 test('stop check reports owner-only findings once, then allows the stop', () => {
   const dir = locked({ commands: quiet });
   const session = fresh('owner');
   write(dir, 'tests/flows/new.py', 'x = 1\n');
-  git(dir, 'add', 'tests/flows/new.py');
+  commit(dir, 'tests/flows/new.py');
+  write(dir, 'README.md', '# changed\n');
   const first = stop(dir, session);
   assert.equal(first.status, 2, first.stderr);
   assert.match(first.stderr, /only the owner can fix this: report it[\s\S]*protected\/lock tests\/flows\/new\.py: added/);
@@ -74,6 +80,7 @@ test('stop check reports owner-only findings once, then allows the stop', () => 
   assert.equal(failed(dir), false);
   assert.equal(node(dir, '.factory/guard/verify.mjs', '--fast').status, 1);
   rmSync(join(dir, '.factory', 'protected.lock'));
+  commit(dir, '.factory/protected.lock');
   const second = stop(dir, session);
   assert.equal(second.status, 2);
   assert.match(second.stderr, /only the owner[\s\S]*protected\.lock is missing/);
@@ -83,15 +90,15 @@ test('stop check reports owner-only findings once, then allows the stop', () => 
 });
 
 test('stop check never treats a failing test as owner-only', () => {
-  const spoof = 'console.log("verify: 1 guard finding(s)\\nprotected/lock x: changed");process.exit(1)';
+  const spoof = 'console.log("verify: 1 guard finding(s)\\nprotected/lock x: changed");console.log("test-boom");process.exit(1)';
   const dir = locked({ commands: { ...quiet, verifyFast: ['node', '-e', spoof] } });
   write(dir, 'src/main.py', 'def run():\n    return 2\n');
   const plain = fresh('spoof');
   assert.match(stop(dir, plain).stderr, /verify-gate: verify fails \(1 of 3\)/);
   write(dir, 'tests/flows/new.py', 'x = 1\n');
-  git(dir, 'add', 'tests/flows/new.py');
+  commit(dir, 'tests/flows/new.py');
   const session = fresh('hidden');
-  for (const count of [1, 2]) assert.match(stop(dir, session).stderr, new RegExp(`verify fails \\(${count} of 3\\)`));
+  for (const count of [1, 2]) assert.match(stop(dir, session).stderr, new RegExp(`verify fails \\(${count} of 3\\)[\\s\\S]*project command also fails[\\s\\S]*test-boom`));
   assert.equal(stop(dir, session).status, 0);
   assert.equal(failed(dir), true);
 });
@@ -126,4 +133,82 @@ test('an expired unlock window is owner-only', () => {
   const session = fresh('window');
   assert.match(stop(dir, session).stderr, /only the owner[\s\S]*protected\/window expired/);
   assert.equal(stop(dir, session).status, 0);
+});
+
+test('an uncommitted locked change is never owner-only', () => {
+  const dir = locked({ commands: { ...quiet, verifyFast: ['node', '-e', 'process.exit(1)'] } });
+  const config = join(dir, '.factory', 'config.json');
+  writeFileSync(config, JSON.stringify({ ...JSON.parse(readFileSync(config, 'utf8')), commands: quiet }));
+  const weakened = stop(dir, fresh('weak')).stderr;
+  assert.match(weakened, /verify fails \(1 of 3\)[\s\S]*ask Tester to restore[\s\S]*\.factory\/config\.json/);
+  git(dir, 'checkout', '-q', '--', '.factory/config.json');
+  for (const stage of [false, true]) {
+    write(dir, 'tests/flows/new.py', 'x = 1\n');
+    if (stage) git(dir, 'add', 'tests/flows/new.py');
+    else git(dir, 'add', '-N', 'tests/flows/new.py');
+    assert.match(stop(dir, fresh(`stage-${stage}`)).stderr, /verify fails \(1 of 3\)[\s\S]*ask Tester to restore/);
+  }
+});
+
+test('an owner-only stop resets the failure count', () => {
+  const dir = locked({ commands: quiet });
+  const session = fresh('count');
+  write(dir, 'tests/flows/new.py', 'x = 1\n');
+  commit(dir, 'tests/flows/new.py');
+  write(dir, 'src/main.py', '# plain\n');
+  for (const count of [1, 2]) assert.ok(stop(dir, session).stderr.includes(`verify fails (${count} of 3)`));
+  write(dir, 'src/main.py', 'x = 2\n');
+  assert.match(stop(dir, session).stderr, /only the owner/);
+  write(dir, 'src/main.py', '# plain\n');
+  assert.match(stop(dir, session).stderr, /verify fails \(1 of 3\)/);
+});
+
+test('a mismatch that is fixed and comes back is reported again', () => {
+  const dir = locked({ commands: quiet });
+  const session = fresh('again');
+  write(dir, 'README.md', '# changed\n');
+  for (const round of [1, 2]) {
+    write(dir, 'tests/flows/new.py', 'x = 1\n');
+    commit(dir, 'tests/flows/new.py');
+    assert.match(stop(dir, session).stderr, /only the owner/, `round ${round}`);
+    rmSync(join(dir, 'tests', 'flows', 'new.py'));
+    commit(dir, 'tests/flows/new.py');
+    assert.equal(stop(dir, session).status, 0);
+  }
+});
+
+const crateEcho = { source: ['**/*.rs'], commands: { fileCheck: ['node', '-e', 'console.error(process.argv[1]);process.exit(1)', '{crate}'] } };
+const skipped = (dir, file) => {
+  const r = hook(dir, 'fast-check', { tool_input: { file_path: file } });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /skipped.*Cargo\.toml/);
+};
+
+test('{crate} stops at the first [package] even when its name cannot be read', () => {
+  const dir = locked(crateEcho);
+  write(dir, 'Cargo.toml', '[package]\nname = "parent"\n');
+  write(dir, 'sub/Cargo.toml', '[package]\nversion = "1"\n');
+  write(dir, 'sub/lib.rs', 'fn main() {}\n');
+  skipped(dir, 'sub/lib.rs');
+});
+
+const away = mkdtempSync(join(tmpdir(), 'factory-away-'));
+writeFileSync(join(away, 'Cargo.toml'), '[package]\nname = "outsider"\n');
+writeFileSync(join(away, 'lib.rs'), 'fn main() {}\n');
+const noSymlinks = () => {
+  try {
+    symlinkSync(join(away, 'lib.rs'), join(away, 'probe.rs'), 'file');
+    return false;
+  } catch (error) {
+    return `file symlinks cannot be created here (${error.code})`;
+  }
+};
+
+test('{crate} never reads a manifest outside the project through a symlink', { skip: noSymlinks() }, () => {
+  const dir = locked(crateEcho);
+  write(dir, 'linked/lib.rs', 'fn main() {}\n');
+  symlinkSync(join(away, 'Cargo.toml'), join(dir, 'linked', 'Cargo.toml'), 'file');
+  skipped(dir, 'linked/lib.rs');
+  symlinkSync(join(away, 'lib.rs'), join(dir, 'out.rs'), 'file');
+  skipped(dir, 'out.rs');
 });

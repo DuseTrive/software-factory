@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
-import { dirname, isAbsolute, join, posix, relative, resolve } from 'node:path';
+import { isAbsolute, join, posix, relative, resolve } from 'node:path';
 import { run, tail } from '../../.factory/guard/config.mjs';
 import { checkText, isChecked, readBaseline } from '../../.factory/guard/checks.mjs';
 import { block, config, nearestDir, readInput, topOf } from './lib.mjs';
@@ -18,20 +18,27 @@ if (findings.length) block(`fast-check on ${rel}: fix this now.\n${findings.join
 
 function packageName(manifest) {
   let table = '';
+  let found = null;
   for (const line of readFileSync(manifest, 'utf8').split(/\r?\n/)) {
     table = line.match(/^\s*\[+([^\]]+)\]+\s*(#.*)?$/)?.[1].trim() ?? table;
-    const name = table === 'package' && line.match(/^\s*name\s*=\s*(["'])(.*?)\1/)?.[2];
+    if (table !== 'package') continue;
+    found = '';
+    const name = line.match(/^\s*name\s*=\s*(["'])(.*?)\1/)?.[2];
     if (name) return name;
   }
-  return '';
+  return found;
 }
 
+const outside = (path) => isAbsolute(path) || path.split(/[\\/]/)[0] === '..';
+
 function crateName() {
+  if (outside(rel)) return '';
   for (let dir = rel; dir !== '.';) {
     dir = posix.dirname(dir);
     const manifest = join(top, dir, 'Cargo.toml');
-    const name = existsSync(manifest) && packageName(manifest);
-    if (name) return name;
+    if (!existsSync(manifest) || outside(relative(realpathSync.native(top), realpathSync.native(manifest)))) continue;
+    const name = packageName(manifest);
+    if (name !== null) return name;
   }
   return '';
 }
