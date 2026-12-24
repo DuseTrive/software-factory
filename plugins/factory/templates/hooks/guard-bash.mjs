@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { canon, matcher, relative } from '../../.factory/guard/config.mjs';
 import { isProtected } from '../../.factory/guard/protected.mjs';
 import { windowAllows } from '../../.factory/guard/window.mjs';
-import { CHANGE, block, branchOf, config, isMain, nearestDir, readInput, topOf } from './lib.mjs';
+import { CHANGE, block, branchOf, config, isMain, lockedHelp, nearestDir, readInput, topOf } from './lib.mjs';
 
 const input = await readInput();
 const command = String(input.tool_input?.command ?? '');
@@ -66,7 +66,7 @@ if (WRITERS.test(command)) {
     return !(inside && windowAllows(r, relative(p, r)));
   };
   const hit = tokens.find((t) => locked(resolve(cwd, t)));
-  if (hit) block(`guard-bash/protected: the command may write to the locked path ${hit}. ${CHANGE}`);
+  if (hit) block(`guard-bash/protected: the command may write to the locked path ${hit}. ${CHANGE}${lockedHelp()}`);
 }
 
 if (merging || /unlock\.mjs/.test(plain) || /unlock\.mjs/.test(command)) {
