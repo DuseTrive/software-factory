@@ -20,9 +20,9 @@ test('install records the deny rules it writes under factoryManaged', () => {
   for (const r of s.factoryManaged.deny) assert.ok(s.permissions.deny.includes(r), r);
 });
 
-test('an owner rule for a freed path survives, historical ones go on first run only', () => {
+test('an owner rule for a freed path survives, historical ones go with --retire-old on first run only', () => {
   const dir = seed({ permissions: { deny: ['Edit(/docs/factory/02-stack.md)', 'Bash(gh pr merge:*)', 'Edit(/src/**)'] } });
-  install(dir);
+  install(dir, { retireOld: true });
   let deny = read(dir).permissions.deny;
   assert.ok(!deny.includes('Edit(/docs/factory/02-stack.md)') && !deny.includes('Bash(gh pr merge:*)'));
   assert.ok(deny.includes('Edit(/src/**)'));

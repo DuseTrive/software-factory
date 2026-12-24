@@ -23,12 +23,12 @@ test('install denies the core and no freed path', () => {
   assert.ok(!deny.some((r) => /CLAUDE\.md|02-stack|01-brief|06-testing|docs\/factory\/\*\*/.test(r)));
 });
 
-test('install removes the old deny rules for freed paths and a second install changes nothing', () => {
+test('install --retire-old removes the old deny rules for freed paths and a second install changes nothing', () => {
   const dir = project();
   mkdirSync(join(dir, '.claude'));
   const old = ['CLAUDE.md', 'docs/factory/01-brief.md', 'docs/factory/02-stack.md', 'docs/factory/06-testing.md'].flatMap((g) => [`Edit(/${g})`, `Write(/${g})`]);
   writeFileSync(join(dir, '.claude', 'settings.json'), JSON.stringify({ permissions: { deny: [...old, 'Bash(curl:*)'] } }));
-  install(dir);
+  install(dir, { retireOld: true });
   const first = readFileSync(join(dir, '.claude', 'settings.json'), 'utf8');
   const deny = denyOf(dir);
   for (const r of old) assert.ok(!deny.includes(r), r);
