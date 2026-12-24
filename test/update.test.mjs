@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import test from 'node:test';
 import { PLUGIN, git, install, locked, node, project, sh } from './helpers.mjs';
@@ -66,17 +67,61 @@ test('a dry run before any config writes nothing', () => {
   assert.deepEqual(tree(dir), before);
 });
 
-test('the commands the update skill hands the owner lock a file the installer creates', () => {
+const SHELLS = {
+  // WHY: a git alias runs in git's own sh; "bash" on a Windows PATH may be WSL
+  bash: (dir, script) => sh(dir, 'git', '-c', `alias.block=!${script}`, 'block'),
+  pwsh: (dir, script) => {
+    const file = join(mkdtempSync(join(tmpdir(), 'factory-block-')), 'block.ps1');
+    writeFileSync(file, script);
+    return sh(dir, 'pwsh', '-NoProfile', '-File', file);
+  },
+};
+const noPwsh = sh(tmpdir(), 'pwsh', '-NoProfile', '-Command', 'exit 0').status !== 0 && 'PowerShell 7 (pwsh) is not installed';
+const blocks = () => [...readFileSync(join(PLUGIN, 'skills', 'update', 'SKILL.md'), 'utf8').matchAll(/```sh\n([\s\S]*?)```/g)].map((m) => m[1].replace('<installer>', INSTALLER.replace(/\\/g, '/')));
+const PROOFS = '\n## Stack rules\n\nwritten by hand\n';
+
+const lockOf = (dir) => JSON.parse(readFileSync(join(dir, '.factory', 'protected.lock'), 'utf8'));
+
+function olderProject() {
   const dir = locked();
+  assert.equal(node(dir, '.factory/guard/selftest.mjs', '--write').status, 0);
+  const page = join(dir, 'docs', 'factory', 'SELFTEST.md');
+  writeFileSync(page, readFileSync(page, 'utf8') + PROOFS);
   git(dir, 'rm', '-q', '.factory/guard/window.mjs');
+  const { '.factory/guard/window.mjs': _, ...older } = lockOf(dir);
+  writeFileSync(join(dir, '.factory', 'protected.lock'), `${JSON.stringify(older, null, 2)}\n`);
+  git(dir, 'add', '-A');
   git(dir, 'commit', '-q', '--no-verify', '-m', 'older factory');
-  const skill = readFileSync(join(PLUGIN, 'skills', 'update', 'SKILL.md'), 'utf8');
-  const lines = skill.match(/```sh\n([\s\S]*?)```/)[1].trim().split('\n');
-  for (const line of lines) {
-    const [program, ...args] = line.replace(/ &&$/, '').split(' ').map((a) => a.replace('"<installer>"', INSTALLER));
-    const r = program === 'node' ? node(dir, ...args) : sh(dir, program, ...args);
-    assert.equal(r.status, 0, `${line}\n${r.stdout}${r.stderr}`);
-  }
-  assert.ok('.factory/guard/window.mjs' in JSON.parse(readFileSync(join(dir, '.factory', 'protected.lock'), 'utf8')));
-  assert.equal(node(dir, '.factory/guard/protected.mjs').status, 0);
+  return dir;
+}
+
+for (const [shell, run] of Object.entries(SHELLS)) {
+  const skip = shell === 'pwsh' && noPwsh;
+
+  test(`${shell}: the owner's two blocks stage, show, then lock a new file and keep the proofs`, { skip }, () => {
+    const dir = olderProject();
+    const [first, second] = blocks();
+    const shown = run(dir, first);
+    assert.match(shown.stdout, /\+\+\+ b\/\.factory\/guard\/window\.mjs/, shown.stderr);
+    assert.ok(!('.factory/guard/window.mjs' in lockOf(dir)));
+    const done = run(dir, second);
+    assert.ok('.factory/guard/window.mjs' in lockOf(dir), done.stdout + done.stderr);
+    assert.ok(readFileSync(join(dir, 'docs', 'factory', 'SELFTEST.md'), 'utf8').endsWith(PROOFS));
+    assert.equal(node(dir, '.factory/guard/protected.mjs').status, 0);
+  });
+
+  test(`${shell}: a dirty worktree stops the first block before it writes or stages`, { skip }, () => {
+    const dir = olderProject();
+    writeFileSync(join(dir, 'stray.txt'), 'late edit\n');
+    run(dir, blocks()[0]);
+    assert.ok(!existsSync(join(dir, '.factory', 'guard', 'window.mjs')));
+    assert.equal(git(dir, 'diff', '--cached', '--name-only'), '');
+  });
+}
+
+test('a dry run reports a git hook that lost its executable bit', { skip: process.platform === 'win32' && 'Windows has no executable bit' }, () => {
+  const dir = project();
+  install(dir);
+  chmodSync(join(dir, '.githooks', 'pre-commit'), 0o644);
+  assert.match(dryRun(dir), /change \.githooks\/pre-commit \(\+0 -0, mode 755\)/);
 });

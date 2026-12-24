@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -75,7 +75,8 @@ function writer(root, dryRun) {
     // WHY: the lock hashes ignore CRLF, so a CRLF checkout is not a change
     const lf = (text) => text.replace(/\r\n/g, '\n');
     const old = existsSync(path) ? lf(readFileSync(path, 'utf8')) : null;
-    if (old !== lf(content)) changes.push({ rel, action: old === null ? 'create' : 'change', ...lineCounts(old ?? '', lf(content)) });
+    const mode = executable && old !== null && process.platform !== 'win32' && (statSync(path).mode & 0o111) !== 0o111;
+    if (old !== lf(content) || mode) changes.push({ rel, mode, action: old === null ? 'create' : 'change', ...lineCounts(old ?? '', lf(content)) });
   };
   return { put, changes };
 }
@@ -208,7 +209,7 @@ export function install(project, { retireOld = false, dryRun = false } = {}) {
 
 function dryRunText({ changes, hooksPath = false, denyAdded = [], retired = [], askAdded = [], kept = [] }) {
   const lines = [
-    ...changes.map((c) => `${c.action} ${c.rel} (+${c.added} -${c.removed})`),
+    ...changes.map((c) => `${c.action} ${c.rel} (+${c.added} -${c.removed}${c.mode ? ', mode 755' : ''})`),
     ...(hooksPath ? ['git config core.hooksPath: would be set to .githooks'] : []),
     ...retired.map((r) => `deny rule removed: ${r}`),
     ...denyAdded.map((r) => `deny rule added: ${r}`),
