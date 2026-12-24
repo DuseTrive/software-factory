@@ -72,7 +72,7 @@ Follow `${CLAUDE_PLUGIN_ROOT}/references/stack-rules.md`.
 - Ask the owner for the limits or accept the defaults: file 250 lines (aim 200), function 50, a change at most 400 lines for review, checkpoint every 100 tool calls, 4 parallel agents, comments `WHY:` only.
 - `tests`: globs for the project's test files, so the guard can refuse focused tests and new skipped tests.
 - `gates`: the command steps from `06-testing.md`, as argument arrays. `pentest.scopeHosts` from the rules of engagement.
-- Write `.factory/config.json`. Start from `${CLAUDE_PLUGIN_ROOT}/templates/config.example.json`. Fill `owner`, `baseBranch`, `source`, `exclude`, `protected`, `commands`, `comments.allow` and `privateTerms`.
+- Write `.factory/config.json`. Start from `${CLAUDE_PLUGIN_ROOT}/templates/config.example.json`. Fill `owner`, `baseBranch`, `source`, `exclude`, `protected`, `commands`, `comments.allow` and `privateTerms`. Work that goes through phase branches: list their globs in `integrationBranches` (such as `p*`) so local size checks measure a task branch against its phase branch.
 - "Supply chain" section: every outside skill, plugin and MCP server this project will use, each scanned first (routing page, "Supply chain"), with source, version, scan date, scan mode and result.
 
 ## Approval

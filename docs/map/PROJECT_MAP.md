@@ -33,13 +33,13 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 | File | Lines | Purpose | Symbols |
 | --- | --- | --- | --- |
 | `checks.mjs` | 117 |  | BASELINE, isTest, isChecked, countMarkers, sourceFiles, countComments, checkText, readBaseline, checkFiles, makeBaseline |
-| `config.mjs` | 110 |  | ROOT, MAX_OUTPUT, BUILTIN_PROTECTED, POLICY_ROOT, loadConfig, toRegex, matcher, canon, relative, run, tail, isEntry |
+| `config.mjs` | 111 |  | ROOT, MAX_OUTPUT, BUILTIN_PROTECTED, POLICY_ROOT, loadConfig, toRegex, matcher, canon, relative, run, tail, isEntry |
 | `gate.mjs` | 79 |  | GATES, REPORTS, stepsFor, runGate, report |
 | `map.mjs` | 82 |  | MAP, PURPOSES, symbolsOf, render, checkMap, writeMap |
 | `merge.mjs` | 56 |  | problems |
 | `protected.mjs` | 86 |  | LOCK, isProtected, snapshot, diffLock, changedSince, checkLock, lockReport |
 | `readme.mjs` | 21 |  | readmeFinding |
-| `review-size.mjs` | 43 |  | defaultBase, diffSize |
+| `review-size.mjs` | 69 |  | defaultBase, diffSize |
 | `selftest.mjs` | 88 |  | CASES, runSelftest |
 | `ship.mjs` | 86 |  | plan |
 | `unlock.mjs` | 28 |  |  |
