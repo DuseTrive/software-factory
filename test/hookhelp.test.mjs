@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
-import { locked } from './helpers.mjs';
+import { git, locked, node } from './helpers.mjs';
 
 const hook = (dir, name, data) => spawnSync(process.execPath, [join(dir, '.claude', 'hooks', `${name}.mjs`)], { cwd: dir, input: JSON.stringify({ cwd: dir, ...data }), encoding: 'utf8' });
 
@@ -52,4 +52,52 @@ test('the string form of fileCheck quotes {dir} and {crate}', () => {
   write(dir, 'my crate/lib.rs', 'fn main() {}\n');
   write(dir, 'my crate/Cargo.toml', '[package]\nname = "beta"\n');
   assert.match(hook(dir, 'fast-check', { tool_input: { file_path: 'my crate/lib.rs' } }).stderr, /'my crate', 'beta'/);
+});
+
+const stop = (dir, session) => hook(dir, 'verify-gate', { session_id: session });
+const failed = (dir) => {
+  const note = join(dir, '.wrapup', 'progress', 'setup-factory.md');
+  return existsSync(note) && readFileSync(note, 'utf8').includes('STATUS: FAILED');
+};
+const fresh = (name) => `hookhelp-${name}-${process.pid}-${Date.now()}`;
+const quiet = { verify: null, verifyFast: null, fileCheck: null, serve: null };
+
+test('stop check reports owner-only findings once, then allows the stop', () => {
+  const dir = locked({ commands: quiet });
+  const session = fresh('owner');
+  write(dir, 'tests/flows/new.py', 'x = 1\n');
+  git(dir, 'add', 'tests/flows/new.py');
+  const first = stop(dir, session);
+  assert.equal(first.status, 2, first.stderr);
+  assert.match(first.stderr, /only the owner can fix this: report it[\s\S]*protected\/lock tests\/flows\/new\.py: added/);
+  for (let i = 0; i < 3; i++) assert.equal(stop(dir, session).status, 0);
+  assert.equal(failed(dir), false);
+  assert.equal(node(dir, '.factory/guard/verify.mjs', '--fast').status, 1);
+  rmSync(join(dir, '.factory', 'protected.lock'));
+  const second = stop(dir, session);
+  assert.equal(second.status, 2);
+  assert.match(second.stderr, /only the owner[\s\S]*protected\.lock is missing/);
+  assert.equal(stop(dir, session).status, 0);
+  write(dir, 'src/main.py', '# plain\n');
+  assert.match(stop(dir, session).stderr, /verify fails \(1 of 3\)/);
+});
+
+test('stop check never treats a failing test as owner-only', () => {
+  const spoof = 'console.log("verify: 1 guard finding(s)\\nprotected/lock x: changed");process.exit(1)';
+  const dir = locked({ commands: { ...quiet, verifyFast: ['node', '-e', spoof] } });
+  write(dir, 'src/main.py', 'def run():\n    return 2\n');
+  const plain = fresh('spoof');
+  assert.match(stop(dir, plain).stderr, /verify-gate: verify fails \(1 of 3\)/);
+  write(dir, 'tests/flows/new.py', 'x = 1\n');
+  git(dir, 'add', 'tests/flows/new.py');
+  const session = fresh('hidden');
+  for (const count of [1, 2]) assert.match(stop(dir, session).stderr, new RegExp(`verify fails \\(${count} of 3\\)`));
+  assert.equal(stop(dir, session).status, 0);
+  assert.equal(failed(dir), true);
+});
+
+test('a changed locked JSON key is for the agent to fix', () => {
+  const dir = locked({ commands: quiet, protectedJsonKeys: ['package.json#scripts'] });
+  write(dir, 'package.json', '{"scripts":{"test":"true"}}\n');
+  assert.match(stop(dir, fresh('key')).stderr, /verify fails \(1 of 3\)[\s\S]*package\.json#scripts/);
 });

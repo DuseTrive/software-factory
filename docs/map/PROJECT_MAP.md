@@ -57,7 +57,7 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 | `pre-compact.mjs` | 17 |  |  |
 | `session-start.mjs` | 34 |  |  |
 | `step-counter.mjs` | 7 |  |  |
-| `verify-gate.mjs` | 32 |  |  |
+| `verify-gate.mjs` | 56 |  |  |
 
 ## scripts
 
