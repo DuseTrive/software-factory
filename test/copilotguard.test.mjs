@@ -104,3 +104,12 @@ test('a normal command passes silently', () => {
   assert.equal(r.status, 0);
   assert.equal(r.stdout, '');
 });
+
+test('unlock fails on an unreadable index instead of reading it as untracked', () => {
+  const dir = locked();
+  writeFileSync(join(dir, '.git', 'index'), 'garbage');
+  const r = node(dir, '.factory/guard/unlock.mjs');
+  assert.equal(r.status, 1, r.stdout);
+  assert.match(r.stderr, /cannot read the git index/);
+  assert.equal(existsSync(join(dir, '.factory', 'unlock.json')), false);
+});

@@ -41,8 +41,8 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 | `readme.mjs` | 21 |  | readmeFinding |
 | `review-size.mjs` | 43 |  | defaultBase, diffSize |
 | `selftest.mjs` | 88 |  | CASES, runSelftest |
-| `ship.mjs` | 86 |  | plan |
-| `unlock.mjs` | 29 |  |  |
+| `ship.mjs` | 89 |  | plan, closes |
+| `unlock.mjs` | 31 |  |  |
 | `verify.mjs` | 50 |  | checkCorrections, builtin |
 | `window.mjs` | 46 |  | WINDOW, readWindow, windowAllows |
 

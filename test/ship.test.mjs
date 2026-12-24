@@ -40,3 +40,12 @@ test('ship refuses to run without a person at a terminal, and the shell guard bl
   assert.equal(r.status, 1);
   assert.match(r.stderr, /own terminal/);
 });
+
+test('ship closes only the current branch\'s window or an expired one', async () => {
+  const { closes } = await import(pathToFileURL(join(PLUGIN, 'templates', 'guard', 'ship.mjs')));
+  const now = 1000;
+  assert.equal(closes({ branch: 'a', until: 2000 }, 'b', now), false);
+  assert.equal(closes({ branch: 'a', until: 500 }, 'b', now), true);
+  assert.equal(closes({ branch: 'b', until: 2000 }, 'b', now), true);
+  assert.equal(closes({ branch: '', until: 0 }, 'b', now), false);
+});

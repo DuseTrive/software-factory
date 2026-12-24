@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { PLUGIN, git, locked, node } from './helpers.mjs';
+const { readWindow } = await import(pathToFileURL(join(PLUGIN, 'templates', 'guard', 'window.mjs')));
 
 const hook = (dir, name, tool_input, extra = {}) => spawnSync(process.execPath, [join(dir, '.claude', 'hooks', `${name}.mjs`)], { cwd: dir, input: JSON.stringify({ cwd: dir, tool_input, ...extra }), encoding: 'utf8' }).status;
 const write = (dir, rel) => hook(dir, 'guard-files', { file_path: join(dir, rel) });
@@ -98,4 +99,12 @@ test('ship closes a forgotten window and ignores the window file as stray', asyn
   assert.deepEqual(p.problems, []);
   assert.equal(p.relock, false);
   assert.equal(p.close, true);
+});
+
+test('a window is not open when git cannot look up the window file', () => {
+  const dir = locked();
+  assert.equal(node(dir, '.factory/guard/unlock.mjs').status, 0);
+  assert.equal(readWindow(dir).open, true);
+  writeFileSync(join(dir, '.git', 'index'), 'garbage');
+  assert.equal(readWindow(dir).open, false);
 });

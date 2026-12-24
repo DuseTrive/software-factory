@@ -1,8 +1,9 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, rmSync } from 'node:fs';
+import { rmSync } from 'node:fs';
 import { createInterface } from 'node:readline/promises';
 import { ROOT, isEntry, loadConfig } from './config.mjs';
 import { isProtected } from './protected.mjs';
+import { readWindow } from './window.mjs';
 
 const config = loadConfig();
 const sh = (cmd, args, inherit = false) => spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8', stdio: inherit ? 'inherit' : ['ignore', 'pipe', 'pipe'] });
@@ -27,6 +28,8 @@ export function plan({ pr, files, findings, current, local, dirty = [], window =
   if ((pr.additions ?? 0) + (pr.deletions ?? 0) > cfg.diffLines && !have.includes(cfg.largeChangeLabel)) labels.push(cfg.largeChangeLabel);
   return { problems, lockedFiles: files.filter((f) => isLocked(f)), relock: stale.length > 0, close: window || windowOpen, stale: stale.map((f) => f.slice(LOCK_FINDING.length)), labels };
 }
+
+export const closes = (w, current, now = Date.now()) => !!w.branch && (w.branch === current || w.until <= now);
 
 const fail = (message) => {
   console.error(message);
@@ -54,7 +57,7 @@ async function main() {
   const findings = [...new Set([...lines('.factory/guard/verify.mjs', []).filter((l) => l && !l.startsWith('verify:')), ...strict])];
   const local = sh('git', ['rev-parse', 'HEAD']).stdout.trim();
   const dirty = sh('git', ['status', '--porcelain']).stdout.split('\n').filter(Boolean).map((l) => l.slice(3).replace(/"/g, ''));
-  const p = plan({ pr, files, findings, current, local, dirty, window: existsSync(`${ROOT}/.factory/unlock.json`) });
+  const p = plan({ pr, files, findings, current, local, dirty, window: closes(readWindow(ROOT), current) });
 
   console.log(`#${pr.number} ${pr.title}\n${pr.headRefName} -> ${pr.baseRefName}, ${files.length} file(s), +${pr.additions} -${pr.deletions}`);
   if (p.problems.length) return fail(`ship: not going ahead.\n  - ${p.problems.join('\n  - ')}`);
