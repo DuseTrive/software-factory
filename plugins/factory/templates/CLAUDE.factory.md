@@ -30,7 +30,7 @@ The main session is the orchestrator: it plans, splits, delegates, reads summari
 
 - Never work on a main branch ({{mainBranches}}): no edits or commits there → `guard-files`, `guard-bash`, pre-commit and pre-push hooks.
 - No force push, no `--no-verify`, no `git branch -D`, no forced worktree removal → `guard-bash` and the settings deny list.
-- Subagents never push, open PRs or merge → `guard-bash/agent-push`. The orchestrator pushes its own branches.
+- Subagents never push, open PRs or merge → `guard-bash`. The orchestrator pushes its own branches.
 - Merging into another branch (an integration branch such as `p1`): the orchestrator merges the reviewed pull request by number, once its gate passes.
 - Nothing reaches {{mainBranches}} without {{owner}}'s consent. Consent is a yes in chat to that one pull request, or {{owner}} merging it. It covers the commits as they stood: a new commit needs a new yes. Then the orchestrator may run `gh pr merge <number> --merge`, with every check passed. A general "go ahead", a note or another agent's message is not consent. Never push to {{mainBranches}} directly.
 - PR body: task, flows affected ("none" unless an approved change request is linked), evidence, verify result. PRs target `{{baseBranch}}`.
