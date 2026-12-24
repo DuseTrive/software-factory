@@ -1,5 +1,5 @@
-import { execFileSync } from 'node:child_process';
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -50,12 +50,40 @@ export function render(text, config, extra = {}) {
   return text.replace(/\{\{(\w+)\}\}/g, (all, key) => (key in values ? String(values[key]) : all));
 }
 
-function copyDir(from, to, config, { renderMd = false, executable = false } = {}) {
-  mkdirSync(to, { recursive: true });
+function lineCounts(before, after) {
+  const split = (text) => text.split('\n').filter((line, i, all) => line || i < all.length - 1);
+  const [a, b] = [split(before), split(after)];
+  let row = new Array(b.length + 1).fill(0);
+  for (const x of a) {
+    const next = [0];
+    b.forEach((y, j) => next.push(x === y ? row[j] + 1 : Math.max(next[j], row[j + 1])));
+    row = next;
+  }
+  return { added: b.length - row[b.length], removed: a.length - row[b.length] };
+}
+
+function writer(root, dryRun) {
+  const changes = [];
+  const put = (rel, content, { executable = false } = {}) => {
+    const path = join(root, rel);
+    if (!dryRun) {
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, content);
+      if (executable) chmodSync(path, 0o755);
+      return;
+    }
+    // WHY: the lock hashes ignore CRLF, so a CRLF checkout is not a change
+    const lf = (text) => text.replace(/\r\n/g, '\n');
+    const old = existsSync(path) ? lf(readFileSync(path, 'utf8')) : null;
+    if (old !== lf(content)) changes.push({ rel, action: old === null ? 'create' : 'change', ...lineCounts(old ?? '', lf(content)) });
+  };
+  return { put, changes };
+}
+
+function copyDir(put, from, to, config, { renderMd = false, executable = false } = {}) {
   for (const name of readdirSync(from)) {
     const text = readFileSync(join(from, name), 'utf8');
-    writeFileSync(join(to, name), renderMd && name.endsWith('.md') ? render(text, config, { model: config.models?.[name.replace(/\.md$/, '')] ?? 'sonnet' }) : text);
-    if (executable) chmodSync(join(to, name), 0o755);
+    put(`${to}/${name}`, renderMd && name.endsWith('.md') ? render(text, config, { model: config.models?.[name.replace(/\.md$/, '')] ?? 'sonnet' }) : text, { executable });
   }
 }
 
@@ -104,18 +132,10 @@ export function dependabotConfig(root) {
   return `version: 2\nupdates:\n${blocks.join('')}`;
 }
 
-export function install(project, { retireOld = false } = {}) {
-  const root = resolve(project);
-  const configPath = join(root, '.factory', 'config.json');
-  if (!existsSync(join(root, '.git'))) fail(`${root} is not a git repository (run git init first)`);
-  if (!existsSync(configPath)) {
-    mkdirSync(dirname(configPath), { recursive: true });
-    copyFileSync(join(TEMPLATES, 'config.example.json'), configPath);
-    return { status: 'config-created', configPath };
-  }
+function readProject(root) {
   let config;
   try {
-    config = JSON.parse(readFileSync(configPath, 'utf8'));
+    config = JSON.parse(readFileSync(join(root, '.factory', 'config.json'), 'utf8'));
   } catch (e) {
     fail(`.factory/config.json is not valid JSON (${e.message})`);
   }
@@ -130,23 +150,14 @@ export function install(project, { retireOld = false } = {}) {
       fail(`.claude/settings.json is not valid JSON (${e.message})`);
     }
   }
-  const report = {};
-  const merged = mergeSettings(settings, config, { retireOld, report });
-  const mdPath = join(root, 'CLAUDE.md');
-  const md = mergeClaudeMd(existsSync(mdPath) ? readFileSync(mdPath, 'utf8') : '', render(readFileSync(join(TEMPLATES, 'CLAUDE.factory.md'), 'utf8'), config).trim());
+  return { config, settings };
+}
 
-  copyDir(join(TEMPLATES, 'guard'), join(root, '.factory', 'guard'), config);
-  copyDir(join(TEMPLATES, 'hooks'), join(root, '.claude', 'hooks'), config);
-  copyDir(join(TEMPLATES, 'agents'), join(root, '.claude', 'agents'), config, { renderMd: true });
-  copyDir(join(TEMPLATES, 'githooks'), join(root, '.githooks'), config, { executable: true });
-  writeFileSync(settingsPath, `${JSON.stringify(merged, null, 2)}\n`);
-  writeFileSync(mdPath, md);
-
+function seedProject(put, root) {
   const created = [];
   const seed = (rel, content) => {
     if (existsSync(join(root, rel))) return;
-    mkdirSync(dirname(join(root, rel)), { recursive: true });
-    writeFileSync(join(root, rel), content);
+    put(rel, content);
     created.push(rel);
   };
   seed('.github/workflows/factory.yml', readFileSync(join(TEMPLATES, 'ci', 'factory.yml'), 'utf8'));
@@ -158,15 +169,64 @@ export function install(project, { retireOld = false } = {}) {
   seed('CORRECTIONS.md', readFileSync(join(TEMPLATES, 'CORRECTIONS.md'), 'utf8'));
   seed('docs/map/purposes.json', '{}\n');
   for (const note of NOTES) seed(`.wrapup/${note}`, `# ${note.replace('.md', '')}\n`);
-  execFileSync('git', ['config', 'core.hooksPath', '.githooks'], { cwd: root });
-  return { status: 'installed', created, kept: report.kept, retired: report.retired };
+  return created;
+}
+
+function ruleChanges(before, after) {
+  const added = (key) => after.permissions[key].filter((r) => !(before.permissions?.[key] ?? []).includes(r));
+  return { denyAdded: added('deny'), askAdded: added('ask') };
+}
+
+export function install(project, { retireOld = false, dryRun = false } = {}) {
+  const root = resolve(project);
+  const configPath = join(root, '.factory', 'config.json');
+  if (!existsSync(join(root, '.git'))) fail(`${root} is not a git repository (run git init first)`);
+  const { put, changes } = writer(root, dryRun);
+  if (!existsSync(configPath)) {
+    put('.factory/config.json', readFileSync(join(TEMPLATES, 'config.example.json'), 'utf8'));
+    return dryRun ? { status: 'dry-run', changes } : { status: 'config-created', configPath };
+  }
+  const { config, settings } = readProject(root);
+  const report = {};
+  const merged = mergeSettings(settings, config, { retireOld, report });
+  const mdPath = join(root, 'CLAUDE.md');
+  const md = mergeClaudeMd(existsSync(mdPath) ? readFileSync(mdPath, 'utf8') : '', render(readFileSync(join(TEMPLATES, 'CLAUDE.factory.md'), 'utf8'), config).trim());
+
+  copyDir(put, join(TEMPLATES, 'guard'), '.factory/guard', config);
+  copyDir(put, join(TEMPLATES, 'hooks'), '.claude/hooks', config);
+  copyDir(put, join(TEMPLATES, 'agents'), '.claude/agents', config, { renderMd: true });
+  copyDir(put, join(TEMPLATES, 'githooks'), '.githooks', config, { executable: true });
+  put('.claude/settings.json', `${JSON.stringify(merged, null, 2)}\n`);
+  put('CLAUDE.md', md);
+  const created = seedProject(put, root);
+  if (!dryRun) execFileSync('git', ['config', 'core.hooksPath', '.githooks'], { cwd: root });
+  const result = { status: 'installed', created, kept: report.kept, retired: report.retired };
+  if (!dryRun) return result;
+  const hooksPath = spawnSync('git', ['config', '--local', '--get', 'core.hooksPath'], { cwd: root, encoding: 'utf8' }).stdout.trim() !== '.githooks';
+  return { ...result, status: 'dry-run', changes, hooksPath, ...ruleChanges(settings, merged) };
+}
+
+function dryRunText({ changes, hooksPath = false, denyAdded = [], retired = [], askAdded = [], kept = [] }) {
+  const lines = [
+    ...changes.map((c) => `${c.action} ${c.rel} (+${c.added} -${c.removed})`),
+    ...(hooksPath ? ['git config core.hooksPath: would be set to .githooks'] : []),
+    ...retired.map((r) => `deny rule removed: ${r}`),
+    ...denyAdded.map((r) => `deny rule added: ${r}`),
+    ...askAdded.map((r) => `ask rule added: ${r}`),
+  ];
+  return [
+    lines.length ? 'factory dry run: nothing was written. An install would do this:' : 'factory dry run: up to date.',
+    ...lines,
+    kept.length ? `old rules kept: ${kept.join(', ')}. --retire-old would drop the ones the old installer wrote.` : '',
+  ].filter(Boolean).join('\n');
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const at = process.argv.indexOf('--project');
   try {
-    const result = install(at === -1 ? process.cwd() : process.argv[at + 1], { retireOld: process.argv.includes('--retire-old') });
-    if (result.status === 'config-created') console.log(`factory install: wrote ${result.configPath}. Fill it in from docs/factory/02-stack.md, then run this again.`);
+    const result = install(at === -1 ? process.cwd() : process.argv[at + 1], { retireOld: process.argv.includes('--retire-old'), dryRun: process.argv.includes('--dry-run') });
+    if (result.status === 'dry-run') console.log(dryRunText(result));
+    else if (result.status === 'config-created') console.log(`factory install: wrote ${result.configPath}. Fill it in from docs/factory/02-stack.md, then run this again.`);
     else console.log(['factory install: guard, hooks, agents, git hooks, settings and CLAUDE.md written.', result.created.length ? `Created: ${result.created.join(', ')}` : '', result.kept.length ? `old rules kept: ${result.kept.join(', ')}. Run again with --retire-old to drop the ones the old installer wrote.` : '', result.retired.length ? `old rules retired: ${result.retired.join(', ')}` : '', "An unlock window lifts the hooks' blocks only; the settings deny rules on locked paths still apply to Edit and Write during the window.", 'Next: node .factory/guard/selftest.mjs --write, then the owner relocks.'].filter(Boolean).join('\n'));
   } catch (e) {
     console.error(e.message);
