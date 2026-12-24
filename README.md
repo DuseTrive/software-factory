@@ -15,6 +15,7 @@ No language or framework is assumed. The factory first gets the project explaine
 | Review | `/factory:review` | Size and scope first, then dependencies, tests, correctness, flows and security. A second agent tries to disprove every finding |
 | Any time | `/factory:docs` | Documents and diagrams for people: solution proposals, design docs, runbooks, workflow charts. Mermaid by default, so GitHub draws them with nothing installed |
 | Any time | `/factory:progress` | How far the whole planned work is, as a percent. New features and requirements go into the plan first, so the percent drops and the history says why. Plan: `docs/progress/PLAN.md` |
+| Any time | `/factory:overnight` | Work while you are away: decisions that are yours are parked, work is pushed on its own branches, and a short report waits for you in the morning |
 | Any time | `/factory:wrap-up` | Save the handoff notes |
 | Any time | `/factory:change` | Ask to change something locked. Only you can approve and relock |
 | Any time | `/factory:learn` | Send a general lesson back to this repository, tagged, for future projects |
