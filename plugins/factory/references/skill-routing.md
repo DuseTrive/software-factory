@@ -26,7 +26,7 @@ pstack skills worth asking the owner to type: `reframe`, `sharpen`, `in-your-own
 | After the owner says yes (they change files) | `investigate`, `qa`, `design-review`, `design-shotgun`, `design-html`, `autoplan`, `document-release`, `spec` | build, on a feature branch |
 | Never by the factory | `ship`, `land-and-deploy`, `canary`, `setup-deploy` (push, merge, deploy), `setup-browser-cookies`, `pair-agent`, `codex`, `setup-gbrain`, `sync-gbrain`, `gstack-upgrade` (credentials, outside models, installs), `freeze`, `guard`, `careful`, `unfreeze` (they change what the session may edit) | the owner types them |
 
-The rules in `CLAUDE.md` still win: no merge, no push to main, no force, no outside action without the owner.
+The rules in `CLAUDE.md` still win: no merge into main without the owner's consent, no push to main, no force, no outside action without the owner.
 
 ## Discover (explain the project)
 

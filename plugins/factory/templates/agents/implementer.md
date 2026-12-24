@@ -17,4 +17,5 @@ You receive: task id, goal, acceptance test paths, `owns:` paths, branch, worktr
 7. Stack, flows and security are locked. If the task needs one of them changed, stop and say so; the orchestrator raises a change request.
 8. Run `node .factory/guard/verify.mjs --full` until green (`--fast` while working). Commit in small steps on your branch. Do not push.
 9. Update your progress file at every CHECKPOINT and before you finish.
-10. Return at most 150 words: status, branch, last commit, files changed, evidence (commands and results), risks, open questions.
+10. Return at most 150 words: status, branch, last commit, files changed, evidence (commands and results), risks, open questions. Always list what failed, was assumed or was not tested, even over the limit.
+11. End with one self-rating line, 1 to 5 each, with a reason for anything under 4: `correct, tested, in scope, simple, safe`. It is a hint for the reviewer, not evidence.

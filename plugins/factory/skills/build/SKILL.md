@@ -29,7 +29,7 @@ You are the orchestrator. You plan, split, delegate, read summaries, keep the no
 5. **Implement.** `implementer` with the same plus the test paths and `owns:`. It returns green verify and a commit.
 6. **Gate.** `/factory:test pr`: the PR gate's command steps, code review with refutation (`/factory:review`), and the security review when the diff touches security. Confirmed Critical, High and Medium findings go back to step 4 or 5. Add each correction candidate to `CORRECTIONS.md`.
 6b. **Progress.** Mark the item in `docs/progress/PLAN.md` `doing` when it starts and `done` when its pull request is merged (`/factory:progress`). A new feature or requirement from the owner is added to the plan first.
-7. **Report** to the owner in the shape of `.github/pull_request_template.md`, at most 15 lines: intent, evidence (gate report path, commands and results), risk and flows affected ("none" unless a change request is linked), not done, where a human should look. Push the branch. Never merge; say so if asked.
+7. **Report** to the owner in the shape of `.github/pull_request_template.md`, at most 15 lines: intent, evidence (gate report path, commands and results), risk and flows affected ("none" unless a change request is linked), not done, where a human should look. Include the implementer's self-rating line. Push the branch. Merge only as CLAUDE.md section 2 says: never into a main branch without the owner's consent.
 
 Every brief ends with: no push, no branch switching, no merge, no stash; return at most 150 words.
 
@@ -43,7 +43,7 @@ Every brief ends with: no push, no branch switching, no merge, no stash; return 
 
 ## Before a merge to the main branch, or a release
 
-The owner decides when. Run `/factory:test merge` (end-to-end, long property and fuzz runs, mutation on changed code, monkey, QA walk, dynamic scan and pentest of a local instance) or `/factory:test release`, and repeat until no Critical, High or Medium is open. Also run the guard self-test (`node .factory/guard/selftest.mjs`, without `--write`: the written report is a locked file and only changes with a relock).
+The owner decides when, and the merge needs their consent. Run `/factory:test merge` (end-to-end, long property and fuzz runs, mutation on changed code, monkey, QA walk, dynamic scan and pentest of a local instance) or `/factory:test release`, and repeat until no Critical, High or Medium is open. Also run the guard self-test (`node .factory/guard/selftest.mjs`, without `--write`: the written report is a locked file and only changes with a relock).
 
 ## End of session
 

@@ -35,4 +35,4 @@ Send all findings, numbered, to `refuter`. Keep CONFIRMED and DOWNGRADED. Drop R
 
 ## 5. Report to the owner
 
-At most 15 lines: verdict, checks run, confirmed findings by severity, what was refuted and why (one line each), what the owner should look at by hand. READY-FOR-HUMAN means the agents found nothing more to fix. It is not approval. Only the owner approves and merges.
+At most 15 lines: verdict, checks run, confirmed findings by severity, what was refuted and why (one line each), what the owner should look at by hand. READY-FOR-HUMAN means the agents found nothing more to fix. It is not approval, and not consent to merge (CLAUDE.md section 2).
