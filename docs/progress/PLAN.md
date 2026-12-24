@@ -5,14 +5,14 @@ The percent is computed from the items below. Each `##` heading is one part of t
 ## Summary
 
 <!-- summary:start -->
-Progress  ████████░░░░░░░░░░░░   38%  40 of 105 pts
+Progress  ██████████░░░░░░░░░░   52%  56 of 107 pts
   Stages and gates       ███░░░░░░░   31%
   Flows                  ███████░░░   70%
-  Guard and merge        ██░░░░░░░░   21%
-  Skills                 ██░░░░░░░░   23%
+  Guard and merge        ████░░░░░░   39%
+  Skills                 ██████░░░░   60%
   Agents                 ██████████  100%
-  Ideas from ECC review  ░░░░░░░░░░    0%
-  next: Merge gate passed
+  Ideas from ECC review  ████░░░░░░   36%
+  next: Guard refusal lists every locked path and what is allowed (SlowScope 3)
 <!-- summary:end -->
 
 ## Stages and gates
@@ -50,21 +50,22 @@ Progress  ████████░░░░░░░░░░░░   38%  40
 - [x] (1) Protect main: require a pull request and the guard check
 - [ ] (5) Setup window: protected writes allowed on setup/factory until relock (SlowScope 1)
 - [ ] (5) Propose and apply: agents write .factory/proposed, owner apply.mjs shows diff, copies, relocks (SlowScope 2)
-- [ ] (2) Guard refusal lists every locked path and what is allowed (SlowScope 3)
-- [ ] (2) Stop check reports owner-only missing items once, then allows stop (SlowScope 4)
+- [~] (2) Guard refusal lists every locked path and what is allowed (SlowScope 3)
+- [~] (2) Stop check reports owner-only missing items once, then allows stop (SlowScope 4)
 - [ ] (3) integrationBranches p*: base derived from the branch, no change request per phase (SlowScope 6)
-- [ ] (2) fileCheck placeholders for Rust: dir and crate, best-effort edit check (SlowScope 7)
-- [ ] (2) tools.json scanPaths: scan only what the install copies (SlowScope 9)
+- [~] (2) fileCheck placeholders for Rust: dir and crate, best-effort edit check (SlowScope 7)
+- [x] (2) tools.json scanPaths: scan only what the install copies (SlowScope 9)
 - [ ] (1) Vendored skills under .claude/skills treated as third-party by review hook (SlowScope 10)
 - [ ] (1) Formatter step in apply for generated locked files (SlowScope 11)
-- [ ] (1) Line endings: .gitattributes eol=lf from install, edit by parsing (SlowScope 12)
+- [x] (1) Line endings: .gitattributes eol=lf from install, edit by parsing (SlowScope 12)
 
 ## Skills
 
 - [x] (3) Progress tracker
-- [ ] (2) A flow is a ## section with a Trigger line, in map, progress seed and decide skill (SlowScope 5)
-- [ ] (3) Stack prerequisites list per chosen stack, checked by init and lock (SlowScope 8)
+- [x] (2) A flow is a ## section with a Trigger line, in map, progress seed and decide skill (SlowScope 5)
+- [x] (3) Stack prerequisites list per chosen stack, checked by init and lock (SlowScope 8)
 - [ ] (5) Update a project already set up by the factory: /factory:update shows a diff, applies, relocks in one terminal
+- [~] (2) Work while the owner is away: /factory:overnight
 
 ## Agents
 
@@ -73,9 +74,9 @@ Progress  ████████░░░░░░░░░░░░   38%  40
 ## Ideas from ECC review
 
 - [ ] (3) Instincts: per-project learned habits with confidence, promoted when seen in 2+ projects
-- [ ] (5) GateGuard-style reviewer check: prove what an edit touches was searched first
-- [ ] (1) Self-rating (5 axes, with evidence) line in every task report
-- [ ] (2) Domain glossary CONTEXT.md template, kept apart from decisions and status
+- [~] (5) GateGuard-style reviewer check: prove what an edit touches was searched first
+- [~] (1) Self-rating (5 axes, with evidence) line in every task report
+- [~] (2) Domain glossary CONTEXT.md template, kept apart from decisions and status
 
 ## History
 
@@ -123,3 +124,13 @@ Progress  ████████░░░░░░░░░░░░   38%  40
 - 2026-12-20 39%: scope: added "GateGuard-style reviewer check: prove what an edit touches was searched first"
 - 2026-12-20 39%: scope: added "Self-rating (5 axes, with evidence) line in every task report"
 - 2026-12-20 38%: scope: added "Domain glossary CONTEXT.md template, kept apart from decisions and status"
+- 2026-12-24 40%
+- 2026-12-24 43%
+- 2026-12-24 45%
+- 2026-12-24 46%
+- 2026-12-24 47%
+- 2026-12-24 50%
+- 2026-12-24 51%
+- 2026-12-24 52%
+- 2026-12-24 51%: scope: added "Work while the owner is away: /factory:overnight"
+- 2026-12-24 52%
