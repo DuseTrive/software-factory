@@ -26,8 +26,8 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 | `prereq.mjs` | 37 |  | TIMEOUT_MS, prerequisites, prereqHash, runPrereqs |
 | `progress.mjs` | 136 |  | PLAN, parse, score, summary, refresh, addItem, setState, moveItem, seed |
 | `scantree.mjs` | 26 |  | scanTargets, treeOf |
-| `tools.mjs` | 239 |  | MANIFEST, SCOPES, which, sourceDir, scanRecord, skillTarget, detect, check, fetchTool, knownScan, scanTool, refuseLinks |
-| `watch.mjs` | 76 |  | worktreeSignal, verdict, apply |
+| `tools.mjs` | 249 |  | MANIFEST, SCOPES, which, sourceDir, scanRecord, skillTarget, detect, check, fetchTool, knownScan, scanTool, refuseLinks |
+| `watch.mjs` | 80 |  | worktreeSignal, verdict, apply |
 
 ## plugins/factory/templates/guard
 

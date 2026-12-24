@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { delimiter, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { delimiter, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runPrereqs } from './prereq.mjs';
 import { scanTargets, treeOf } from './scantree.mjs';
@@ -101,7 +101,9 @@ export function fetchTool(name) {
   const url = `https://github.com/${t.repo}.git`;
   if (!existsSync(dir)) {
     mkdirSync(dirname(dir), { recursive: true });
-    const r = isCommit(t.pin) ? sh('git', ['clone', '--quiet', '--filter=blob:none', url, dir]) : sh('git', ['clone', '--quiet', '--depth', '1', '--branch', t.pin, url, dir]);
+    // WHY: the scan key hashes file bytes, so line endings must not follow the machine's git settings; clone -c also saves them for the checkout below.
+    const clone = ['clone', '--quiet', '-c', 'core.autocrlf=false', '-c', 'core.eol=lf'];
+    const r = isCommit(t.pin) ? sh('git', [...clone, '--filter=blob:none', url, dir]) : sh('git', [...clone, '--depth', '1', '--branch', t.pin, url, dir]);
     if (!r.ok) fail(`clone failed: ${r.out}`);
     if (isCommit(t.pin) && !sh('git', ['-C', dir, 'checkout', '--quiet', '--detach', t.commit]).ok) fail(`commit ${t.commit} not found in ${t.repo}`);
   }
@@ -149,12 +151,20 @@ export function refuseLinks(folder, within = null) {
 export function narrowMarket(t, dir, tree) {
   const market = `${dir}-market-${tree.slice(0, 12)}`;
   const manifest = join(market, '.claude-plugin', 'marketplace.json');
-  if (existsSync(manifest)) return market;
-  if (existsSync(market)) fail(`${market} is incomplete. Ask the owner to delete it, then install again.`);
-  refuseLinks(join(dir, t.path), dir);
-  cpSync(join(dir, t.path), join(market, t.plugin), { recursive: true });
+  const listing = `${JSON.stringify({ name: t.marketplace, owner: { name: 'factory init' }, plugins: [{ name: t.plugin, source: `./${t.plugin}` }] }, null, 2)}\n`;
+  const source = join(dir, t.path);
+  const copy = join(market, t.plugin);
+  refuseLinks(source, dir);
+  // WHY: a cached copy may have changed since the scan, so it is used only if it still equals the scanned folder.
+  if (existsSync(market)) {
+    refuseLinks(market);
+    const same = existsSync(manifest) && readFileSync(manifest, 'utf8') === listing && treeOf({}, copy) === treeOf({}, source);
+    if (!same) fail(`${market} does not match the scanned files. Ask the owner to delete it, then install again.`);
+    return market;
+  }
+  cpSync(source, copy, { recursive: true });
   mkdirSync(dirname(manifest), { recursive: true });
-  writeFileSync(manifest, `${JSON.stringify({ name: t.marketplace, owner: { name: 'factory init' }, plugins: [{ name: t.plugin, source: `./${t.plugin}` }] }, null, 2)}\n`);
+  writeFileSync(manifest, listing);
   return market;
 }
 

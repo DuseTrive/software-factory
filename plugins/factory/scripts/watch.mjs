@@ -13,9 +13,12 @@ const now = () => Date.parse(process.env.FACTORY_NOW ?? new Date().toISOString()
 // WHY: a worktree that is gone must read as no signal, so the idle clock falls back to the last beat.
 export function worktreeSignal(dir) {
   if (!dir || !existsSync(dir)) return 0;
-  const git = (...a) => { try { return execFileSync('git', ['-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=', ...a], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return ''; } };
-  const times = [Number(git('log', '-1', '--format=%ct').trim()) * 1000];
-  const records = git('status', '--porcelain=v1', '-z', '--untracked-files=all').split('\0').filter(Boolean);
+  const git = (...a) => { try { return execFileSync('git', ['-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=', ...a], { cwd: dir, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return null; } };
+  const times = [Number(git('log', '-1', '--format=%ct')?.trim()) * 1000];
+  const status = git('status', '--porcelain=v1', '-z', '--untracked-files=all');
+  // WHY: null means activity could not be read, which must not pass for no activity.
+  if (status === null) return null;
+  const records = status.split('\0').filter(Boolean);
   for (let i = 0; i < records.length; i++) {
     const rec = records[i];
     // WHY: a rename or copy is followed by a record holding its source path, which is not an edit.
@@ -27,11 +30,12 @@ export function worktreeSignal(dir) {
 
 export function verdict(a, t) {
   if (a.state !== 'running') return a.state;
-  const seen = Math.max(a.beat, worktreeSignal(a.worktree));
-  const idle = (t - seen) / 60000 > IDLE_MIN;
+  const signal = worktreeSignal(a.worktree);
+  const stale = (t - Math.max(a.beat, signal ?? 0)) / 60000 > IDLE_MIN;
+  const idle = stale && signal !== null;
   const over = (t - a.started) / 60000 > MAX_MIN;
   if ((idle || over) && a.restarts >= MAX_RESTARTS) return 'escalate';
-  return over ? 'overrun' : idle ? 'idle' : 'ok';
+  return over ? 'overrun' : idle ? 'idle' : stale ? 'unknown' : 'ok';
 }
 
 export function apply(ledger, command, name, extra, t) {

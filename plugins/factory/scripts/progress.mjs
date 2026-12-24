@@ -103,7 +103,7 @@ export function seed(flowsText) {
     text = addItem(text, name, w, 'Stages and gates');
   }
   for (const sec of flowsText.split(/^(?=#{1,2} )/m).filter((x) => /^Trigger:/m.test(x))) {
-    const title = sec.match(/^## (\S.*)/)?.[1].trim();
+    const title = sec.match(/^##[ \t]+(\S.*)/)?.[1].trim();
     if (!title) continue;
     text = addItem(text, `Build flow: ${title}`, 3, 'Flows');
     text = addItem(text, `Flow test: ${title}`, 1, 'Flows');

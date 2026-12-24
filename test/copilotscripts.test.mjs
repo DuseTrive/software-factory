@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, renameSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -12,6 +11,7 @@ const scripts = join(import.meta.dirname, '..', 'plugins', 'factory', 'scripts')
 const tools = join(scripts, 'tools.mjs');
 const { worktreeSignal } = await import(pathToFileURL(join(scripts, 'watch.mjs')));
 const { scanTargets, treeOf } = await import(pathToFileURL(tools));
+const { prereqHash, runPrereqs } = await import(pathToFileURL(join(scripts, 'prereq.mjs')));
 const git = (cwd, ...a) => execFileSync('git', ['-c', 'user.email=t@example.invalid', '-c', 'user.name=t', ...a], { cwd, encoding: 'utf8' }).trim();
 const INTRO = '# Flows\n\nTrigger: describe when each flow starts.\n\n## Place an order\nTrigger: buy\n\n## Notes\nplain\n';
 
@@ -32,18 +32,30 @@ test('a Trigger line in the introduction is ignored by seed and by the map', () 
   assert.equal(text.match(/^\| [^|]+ \| (\*\*none\*\*|`)/gm).length, 1);
 });
 
-test('a prerequisite that hangs is reported as timed out, and the rest still run', () => {
+function prereqDir(list) {
   const dir = mkdtempSync(join(tmpdir(), 'factory prereq '));
   mkdirSync(join(dir, '.factory'));
-  const list = [{ name: 'slow', check: ['node', '-e', 'setTimeout(()=>{},60000)'], install: 'x' }, { name: 'ghost', check: ['no-such-program-xyz'], install: 'get ghost' }, { name: 'fine', check: ['node', '--version'], install: 'x' }];
   writeFileSync(join(dir, '.factory', 'config.json'), JSON.stringify({ prerequisites: list }));
-  const hash = createHash('sha256').update(JSON.stringify(list.map((p) => p.check))).digest('hex').slice(0, 8);
-  const r = spawnSync(process.execPath, [tools, 'prereq', '--project', dir, '--run', hash], { encoding: 'utf8', env: { ...process.env, FACTORY_PREREQ_TIMEOUT_MS: '2000' } });
+  return dir;
+}
+
+test('a prerequisite that hangs is stopped and reported as timed out', () => {
+  const list = [{ name: 'slow', check: ['node', '-e', 'setTimeout(()=>{},60000)'], install: 'x' }, { name: 'ghost', check: ['no-such-program-xyz'], install: 'get ghost' }];
+  const r = spawnSync(process.execPath, [tools, 'prereq', '--project', prereqDir(list), '--run', prereqHash(list)], { encoding: 'utf8', env: { ...process.env, FACTORY_PREREQ_TIMEOUT_MS: '2000' } });
   assert.equal(r.status, 1);
   assert.match(r.stdout, /TIMED OUT slow/);
   assert.match(r.stdout, /NEEDED ghost/);
-  assert.match(r.stdout, /OK fine/);
   assert.doesNotMatch(r.stdout, /NEEDED slow/);
+});
+
+test('after a timed out check a quick one still passes, and every check is killed outright on timeout', () => {
+  const list = [{ name: 'slow', check: ['slow'], install: 'x' }, { name: 'fine', check: ['fine'], install: 'x' }];
+  const seen = [];
+  const sh = (program, args, opts) => (seen.push(opts.killSignal), program === 'slow' ? { ok: false, timedOut: true } : { ok: true });
+  const { rows } = runPrereqs(prereqDir(list), sh, { run: prereqHash(list) });
+  assert.match(rows[0].line, /^TIMED OUT slow/);
+  assert.equal(rows[1].line, 'OK fine');
+  assert.deepEqual(seen, ['SIGKILL', 'SIGKILL']);
 });
 
 function repo(files) {

@@ -29,7 +29,7 @@ export function runPrereqs(project, sh, { run, timeout = Number(process.env.FACT
     if (/[\\/]|\.\./.test(argv[0])) return { name, ok: false, line: `NEEDED ${name}: check rejected (program must be a bare name)` };
     if (run === undefined) return { name, ok: true, line: `${name}: would run ${JSON.stringify(argv)}; ${install}` };
     if (!approved) return { name, ok: false, line: `${name}: not run (the hash given is not the hash of this list)` };
-    const r = sh(argv[0], argv.slice(1), { cwd: project, timeout });
+    const r = sh(argv[0], argv.slice(1), { cwd: project, timeout, killSignal: 'SIGKILL' });
     if (r.timedOut) return { name, ok: false, line: `TIMED OUT ${name}: no answer in ${timeout} ms (the program may be installed but hung); ${install}` };
     return { name, ok: r.ok, line: r.ok ? `OK ${name}` : `NEEDED ${name}: ${install}` };
   });

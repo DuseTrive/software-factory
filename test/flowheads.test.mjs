@@ -32,3 +32,16 @@ test('only a ## section with a Trigger line is a flow, in the plan seed and in t
   assert.match(text, /\| Cancel an order \|/);
   assert.doesNotMatch(text, /\| (Shared steps|Flow tests) \| (\*\*none|`)/);
 });
+
+test('a heading with extra spaces after ## is still a flow', () => {
+  const dir = project();
+  mkdirSync(join(dir, 'docs', 'factory'), { recursive: true });
+  writeFileSync(join(dir, 'docs', 'factory', '03-flows.md'), '# Flows\n\n##  Place an order\nTrigger: buy\n');
+  const seed = spawnSync(process.execPath, [join(plugin, 'scripts', 'progress.mjs'), 'seed', '--project', dir], { encoding: 'utf8' });
+  assert.equal(seed.status, 0, seed.stderr);
+  assert.match(readFileSync(join(dir, 'docs', 'progress', 'PLAN.md'), 'utf8'), /Build flow: Place an order/);
+  install(dir);
+  const map = spawnSync(process.execPath, [join(dir, '.factory', 'guard', 'map.mjs')], { cwd: dir, encoding: 'utf8' });
+  assert.equal(map.status, 0, map.stderr);
+  assert.match(readFileSync(join(dir, 'docs', 'map', 'PROJECT_MAP.md'), 'utf8'), /\| Place an order \|/);
+});
