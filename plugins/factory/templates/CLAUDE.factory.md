@@ -7,7 +7,7 @@ Changing a locked one needs {{owner}}'s written approval first. That covers: a n
 
 If one must change: stop, run `/factory:change` to write a change request in `.wrapup/requests/`, tell {{owner}}, and wait. A pull request that changes a locked path needs the `{{label}}` label, which only {{owner}} sets.
 
-Hooks block edits to locked files (`.claude/settings.json`, `.claude/hooks/`, `.claude/agents/`, `.factory/`, `docs/factory/SELFTEST.md`, `.githooks/`, CI workflows, the three locked documents, the flow tests). If a hook blocks you, that is the answer. To change a locked file, tell the agent to unlock: it runs `node .factory/guard/unlock.mjs`, you approve the prompt, the window stays open 30 minutes on your branch (never on main), and `ship.mjs` relocks when you merge. Do not route around it with shell commands, scripts, renames or new files that shadow the old ones.
+Hooks block edits to locked files (`.claude/settings.json`, `.claude/hooks/`, `.claude/agents/`, `.factory/`, `docs/factory/SELFTEST.md`, `.githooks/`, CI workflows, the three locked documents, the flow tests). If a hook blocks you, that is the answer. To change a locked file, tell the agent to unlock: it runs `node .factory/guard/unlock.mjs`, you approve the prompt, the window stays open 30 minutes (at most 120) on your branch (never on main), and `ship.mjs` relocks when you merge. Do not route around it with shell commands, scripts, renames or new files that shadow the old ones.
 - Locked files → enforced by `guard-files`, `guard-bash`, `.factory/protected.lock` and the CI `guard` job.
 
 ## 1. How work runs
