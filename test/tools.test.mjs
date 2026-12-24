@@ -6,6 +6,8 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+for (const key of Object.keys(process.env)) if (key.startsWith('GIT_')) delete process.env[key];
+
 const { MANIFEST, check, fetchTool, installTool, knownScan, narrowMarket, scanRecord, scanTool, sourceDir, treeOf, which } = await import(pathToFileURL(join(dirname(fileURLToPath(import.meta.url)), '..', 'plugins', 'factory', 'scripts', 'tools.mjs')));
 
 const home = mkdtempSync(join(tmpdir(), 'factory home '));

@@ -6,6 +6,8 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 
+for (const key of Object.keys(process.env)) if (key.startsWith('GIT_')) delete process.env[key];
+
 const script = join(import.meta.dirname, '..', 'plugins', 'factory', 'scripts', 'watch.mjs');
 const { worktreeSignal } = await import(pathToFileURL(script));
 const proj = () => mkdtempSync(join(tmpdir(), 'factory watch '));
