@@ -6,7 +6,9 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const { MANIFEST, check, installTool, knownScan, narrowMarket, scanRecord, scanTool, sourceDir, treeOf, which } = await import(pathToFileURL(join(dirname(fileURLToPath(import.meta.url)), '..', 'plugins', 'factory', 'scripts', 'tools.mjs')));
+for (const key of Object.keys(process.env)) if (key.startsWith('GIT_')) delete process.env[key];
+
+const { MANIFEST, check, fetchTool, installTool, knownScan, narrowMarket, scanRecord, scanTool, sourceDir, treeOf, which } = await import(pathToFileURL(join(dirname(fileURLToPath(import.meta.url)), '..', 'plugins', 'factory', 'scripts', 'tools.mjs')));
 
 const home = mkdtempSync(join(tmpdir(), 'factory home '));
 process.env.FACTORY_CLAUDE_HOME = home;
@@ -117,6 +119,52 @@ test('a plugin scanned in part is installed from a marketplace of only the scann
   assert.equal(narrowMarket(t, dir, 'a'.repeat(40)), market);
   symlinkSync(dir, join(dir, t.path, 'skills', 'escape'), 'junction');
   assert.throws(() => narrowMarket(t, dir, 'b'.repeat(40)), /is a link/);
+});
+
+test('a cached market folder that differs from the scanned files is refused', () => {
+  const t = { name: 'r', plugin: 'r', marketplace: 'm', path: 'harness/r' };
+  const dir = mkdtempSync(join(tmpdir(), 'factory tamper '));
+  mkdirSync(join(dir, t.path), { recursive: true });
+  writeFileSync(join(dir, t.path, 'plugin.json'), '{}');
+  const again = (tree) => () => narrowMarket(t, dir, tree.repeat(40));
+  const changes = { d: ['r', 'plugin.json'], e: ['r', 'added.mjs'], f: ['.claude-plugin', 'marketplace.json'] };
+  for (const [tree, file] of Object.entries(changes)) {
+    writeFileSync(join(again(tree)(), ...file), 'tampered');
+    assert.throws(again(tree), /does not match the scanned files/, file.join('/'));
+  }
+});
+
+test('a fetched clone has the same bytes on a machine with core.autocrlf on, by commit and by tag', () => {
+  const remote = mkdtempSync(join(tmpdir(), 'factory remote '));
+  const upstream = join(remote, 'o', 'crlfdemo.git');
+  mkdirSync(upstream, { recursive: true });
+  const commit = (message) => {
+    git(upstream, 'add', '.');
+    git(upstream, '-c', 'user.email=t@example.invalid', '-c', 'user.name=t', 'commit', '-q', '-m', message);
+    return git(upstream, 'rev-parse', 'HEAD');
+  };
+  git(upstream, 'init', '-q');
+  git(upstream, 'config', 'core.autocrlf', 'false');
+  writeFileSync(join(upstream, '.gitattributes'), '* text=auto\n');
+  writeFileSync(join(upstream, 'SKILL.md'), 'one\ntwo\n');
+  const pinned = commit('pinned');
+  git(upstream, 'tag', 'v1');
+  writeFileSync(join(upstream, 'later.txt'), 'x\n');
+  commit('later');
+  const config = join(remote, 'gitconfig');
+  writeFileSync(config, `[core]\n\tautocrlf = true\n\teol = crlf\n[url "${pathToFileURL(remote)}/"]\n\tinsteadOf = https://github.com/\n`);
+  const t = MANIFEST.tools.find((x) => x.name === 'shadcn');
+  const before = process.env.GIT_CONFIG_GLOBAL;
+  process.env.GIT_CONFIG_GLOBAL = config;
+  try {
+    for (const pin of [pinned.slice(0, 8), 'v1']) {
+      Object.assign(t, { repo: 'o/crlfdemo', pin, commit: pinned });
+      assert.equal(readFileSync(join(fetchTool('shadcn'), 'SKILL.md'), 'utf8'), 'one\ntwo\n', pin);
+    }
+  } finally {
+    if (before === undefined) delete process.env.GIT_CONFIG_GLOBAL;
+    else process.env.GIT_CONFIG_GLOBAL = before;
+  }
 });
 
 test('a skill folder containing a link is never installed', () => {

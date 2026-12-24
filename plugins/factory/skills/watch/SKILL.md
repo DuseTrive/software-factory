@@ -14,6 +14,7 @@ The ledger is `.wrapup/agents.json`, kept by `node "${CLAUDE_PLUGIN_ROOT}/script
 - Check: `watch.mjs status`. Verdicts:
   - `ok`: leave it.
   - `idle` (nothing for 15 minutes) or `overrun` (60 minutes since its start): stop it with TaskStop, run `watch.mjs killed <name>`, start a fresh agent on the same task, then `watch.mjs restarted <name>`.
+  - `unknown` (no beat for 15 minutes, and git could not read its worktree): look at the agent yourself before stopping it. `overrun` still applies after 60 minutes.
   - `escalate` (already restarted twice): stop it and tell the owner what it was doing. Do not restart it a third time.
   - `done` / `killed`: nothing to do.
 - When an agent finishes and is merged-ready: `watch.mjs done <name>`.
