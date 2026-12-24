@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { PLUGIN, git, locked, node } from './helpers.mjs';
+const { readWindow } = await import(pathToFileURL(join(PLUGIN, 'templates', 'guard', 'window.mjs')));
 
 const hook = (dir, name, tool_input, extra = {}) => spawnSync(process.execPath, [join(dir, '.claude', 'hooks', `${name}.mjs`)], { cwd: dir, input: JSON.stringify({ cwd: dir, tool_input, ...extra }), encoding: 'utf8' }).status;
 const write = (dir, rel) => hook(dir, 'guard-files', { file_path: join(dir, rel) });
@@ -90,11 +91,20 @@ test('a window never frees the policy file, nor another repo\'s locked path', ()
   assert.equal(hook(a, 'guard-bash', { command: `echo x > ${join(a, FLOWS)}` }), 0);
 });
 
-test('ship relocks for a forgotten window and ignores the window file as stray', async () => {
+test('ship closes a forgotten window and ignores the window file as stray', async () => {
   const { plan } = await import(pathToFileURL(join(PLUGIN, 'templates', 'guard', 'ship.mjs')));
   const cfg = { approvalLabel: 'ok', largeChangeLabel: 'big', diffLines: 400 };
   const pr = { state: 'OPEN', isDraft: false, headRefName: 'w', labels: [], headRefOid: 'a'.repeat(40) };
   const p = plan({ pr, files: [], findings: ['protected/window expired: run ship.mjs to relock'], current: 'w', local: 'a'.repeat(40), dirty: ['.factory/unlock.json'] }, cfg, () => false);
   assert.deepEqual(p.problems, []);
-  assert.equal(p.relock, true);
+  assert.equal(p.relock, false);
+  assert.equal(p.close, true);
+});
+
+test('a window is not open when git cannot look up the window file', () => {
+  const dir = locked();
+  assert.equal(node(dir, '.factory/guard/unlock.mjs').status, 0);
+  assert.equal(readWindow(dir).open, true);
+  writeFileSync(join(dir, '.git', 'index'), 'garbage');
+  assert.equal(readWindow(dir).open, false);
 });

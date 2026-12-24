@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 
 export const WINDOW = '.factory/unlock.json';
-const NEVER = [WINDOW, '.factory/protected.lock', '.factory/config.json'];
+const NEVER = [WINDOW, '.factory/protected.lock', '.factory/config.json', '.factory/baseline.json'];
 const MACHINERY = ['.factory/guard/', '.claude/hooks/', '.claude/settings.json', '.githooks/'];
 
 const json = (file) => {
@@ -21,17 +21,20 @@ const branchIn = (root) => {
   }
 };
 
-const tracked = (root) => spawnSync('git', ['ls-files', '--error-unmatch', WINDOW], { cwd: root, stdio: 'ignore' }).status === 0;
+const untracked = (root) => {
+  const r = spawnSync('git', ['ls-files', '--', WINDOW], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  return r.status === 0 && r.stdout.trim() === '';
+};
 
 export function readWindow(root) {
   const none = { open: false, expired: false, branch: '', until: 0, all: false };
-  const w = tracked(root) ? null : json(`${root}/${WINDOW}`);
+  const w = untracked(root) ? json(`${root}/${WINDOW}`) : null;
   const until = Date.parse(w?.until);
   if (!w || typeof w.branch !== 'string' || !w.branch || Number.isNaN(until)) return none;
   const mains = json(`${root}/.factory/config.json`)?.mainBranches ?? ['main', 'master'];
   const current = branchIn(root);
   const live = until > Date.now();
-  return { open: live && current === w.branch && !mains.includes(current), expired: !live, branch: w.branch, until, all: w.all === true };
+  return { open: live && current === w.branch && !mains.includes(current), expired: !live && current === w.branch, branch: w.branch, until, all: w.all === true };
 }
 
 export function windowAllows(root, relPath) {

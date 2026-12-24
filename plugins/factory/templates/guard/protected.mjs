@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { readWindow } from './window.mjs';
+import { readWindow, windowAllows } from './window.mjs';
 import { BUILTIN_PROTECTED, ROOT, isEntry, loadConfig, matcher, relative } from './config.mjs';
 
 export const LOCK = '.factory/protected.lock';
@@ -57,8 +57,9 @@ export function lockReport({ ci = false } = {}) {
   const w = readWindow(ROOT);
   const out = { findings: [], notes: [] };
   if (w.expired) out.findings.push('protected/window expired: run ship.mjs to relock');
+  const deferred = (l) => w.open && !ci && !l.startsWith(LOCK) && windowAllows(ROOT, l.split(/[:#]/)[0]);
   if (w.open && !ci) out.notes.push(`unlocked until ${new Date(w.until).toLocaleTimeString()}; ship.mjs will relock`);
-  else out.findings.push(...bad.map((l) => `protected/lock ${l}`));
+  out.findings.push(...bad.filter((l) => !deferred(l)).map((l) => `protected/lock ${l}`));
   return out;
 }
 

@@ -27,6 +27,11 @@ const RULES = [
 const plain = command.replace(/["'`\\]/g, '');
 for (const [id, re, why] of RULES) if (re.test(command) || re.test(plain)) block(`guard-bash/${id}: ${why}`);
 
+const MERGE = /\b(pr|mr)\s+merge\b/;
+const bare = plain.replace(/\s(-R|--repo)[=\s]+\S+/g, '');
+const merging = MERGE.test(bare) || MERGE.test(command);
+if (agent && merging) block('guard-bash/agent-merge: agents never merge a pull request. Report back; the owner merges.');
+
 const ATTACK = /(^|[\s;|&(\/])(sqlmap|nuclei|nikto|ffuf|gobuster|feroxbuster|dirb|dirsearch|wfuzz|hydra|medusa|nmap|masscan|rustscan|zap-(baseline|full-scan|api-scan)(\.py)?|zap\.sh|zaproxy|wapiti|commix|dalfox|arjun|katana|ptai|msfconsole|msfvenom|metasploit|burpsuite|schemathesis|restler)\b/;
 if (ATTACK.test(command)) {
   const inScope = matcher(config.pentest.scopeHosts);
@@ -62,4 +67,9 @@ if (WRITERS.test(command)) {
   };
   const hit = tokens.find((t) => locked(resolve(cwd, t)));
   if (hit) block(`guard-bash/protected: the command may write to the locked path ${hit}. ${CHANGE}`);
+}
+
+if (merging || /unlock\.mjs/.test(plain) || /unlock\.mjs/.test(command)) {
+  const permissionDecisionReason = merging ? `Merging a pull request is ${config.owner}'s call.` : `Opening an unlock window is ${config.owner}'s call.`;
+  console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason } }));
 }
