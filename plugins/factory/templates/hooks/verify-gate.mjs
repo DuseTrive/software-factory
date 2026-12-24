@@ -6,14 +6,12 @@ import { block, branchOf, config, git, progressFile, readInput, state, topOf } f
 
 const OWNER_ONLY = [
   /^protected\/window expired: run ship\.mjs to relock$/,
-  /^protected\/lock \.factory\/protected\.lock is missing\. /,
   /^protected\/lock [^#]+: (added|changed|removed)$/,
 ];
 
 function uncommitted(lines, top) {
-  const paths = lines.flatMap((l) => l.match(/^protected\/lock (.+?)(?:: (?:added|changed|removed)$| is missing\. )/)?.[1] ?? []);
-  if (!paths.length) return '';
-  const status = run(['git', '--literal-pathspecs', 'status', '--porcelain', '--untracked-files=all', '--', ...paths], { cwd: top });
+  const named = lines.flatMap((l) => l.match(/^protected\/lock (.+): (?:added|changed|removed)$/)?.[1] ?? []);
+  const status = run(['git', '--literal-pathspecs', 'status', '--porcelain', '--untracked-files=all', '--', '.factory/protected.lock', ...named], { cwd: top });
   return status.ok ? status.output : status.output || 'git status failed';
 }
 
@@ -39,6 +37,7 @@ const fingerprint = createHash('sha256').update(git(top, 'rev-parse', 'HEAD') + 
 const green = state(input.session_id, 'verify-green');
 const blocks = state(input.session_id, 'verify-blocks');
 const reported = state(input.session_id, 'verify-owner');
+if (dirty === '') reported.set('');
 if (dirty === '' || green.get() === fingerprint) process.exit(0);
 
 const result = run([process.execPath, '.factory/guard/verify.mjs', '--fast'], { cwd: top });

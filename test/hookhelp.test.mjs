@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -79,12 +79,6 @@ test('stop check reports owner-only findings once, then allows the stop', () => 
   for (let i = 0; i < 3; i++) assert.equal(stop(dir, session).status, 0);
   assert.equal(failed(dir), false);
   assert.equal(node(dir, '.factory/guard/verify.mjs', '--fast').status, 1);
-  rmSync(join(dir, '.factory', 'protected.lock'));
-  commit(dir, '.factory/protected.lock');
-  const second = stop(dir, session);
-  assert.equal(second.status, 2);
-  assert.match(second.stderr, /only the owner[\s\S]*protected\.lock is missing/);
-  assert.equal(stop(dir, session).status, 0);
   write(dir, 'src/main.py', '# plain\n');
   assert.match(stop(dir, session).stderr, /verify fails \(1 of 3\)/);
 });
@@ -133,6 +127,9 @@ test('an expired unlock window is owner-only', () => {
   const session = fresh('window');
   assert.match(stop(dir, session).stderr, /only the owner[\s\S]*protected\/window expired/);
   assert.equal(stop(dir, session).status, 0);
+  write(dir, 'tests/flows/new.py', 'x = 1\n');
+  git(dir, 'add', 'tests/flows/new.py');
+  assert.match(stop(dir, session).stderr, /verify fails \(1 of 3\)[\s\S]*ask Tester to restore[\s\S]*tests\/flows\/new\.py/);
 });
 
 test('an uncommitted locked change is never owner-only', () => {
@@ -148,6 +145,9 @@ test('an uncommitted locked change is never owner-only', () => {
     else git(dir, 'add', '-N', 'tests/flows/new.py');
     assert.match(stop(dir, fresh(`stage-${stage}`)).stderr, /verify fails \(1 of 3\)[\s\S]*ask Tester to restore/);
   }
+  commit(dir, 'tests/flows/new.py');
+  appendFileSync(join(dir, '.factory', 'protected.lock'), '\n');
+  assert.match(stop(dir, fresh('lockfile')).stderr, /ask Tester to restore[\s\S]*protected\.lock/);
 });
 
 test('an owner-only stop resets the failure count', () => {
@@ -175,6 +175,33 @@ test('a mismatch that is fixed and comes back is reported again', () => {
     commit(dir, 'tests/flows/new.py');
     assert.equal(stop(dir, session).status, 0);
   }
+});
+
+test('a missing lock blocks as before, with or without an uncommitted edit', () => {
+  const dir = locked({ commands: quiet });
+  const session = fresh('nolock');
+  rmSync(join(dir, '.factory', 'protected.lock'));
+  commit(dir, '.factory/protected.lock');
+  write(dir, 'README.md', '# changed\n');
+  assert.match(stop(dir, session).stderr, /verify fails \(1 of 3\)[\s\S]*protected\.lock is missing/);
+  appendFileSync(join(dir, '.claude', 'hooks', 'step-counter.mjs'), '\n');
+  assert.match(stop(dir, session).stderr, /verify fails \(2 of 3\)[\s\S]*protected\.lock is missing/);
+  assert.equal(stop(dir, session).status, 0);
+  assert.equal(failed(dir), true);
+});
+
+test('a clean tree forgets the reported finding', () => {
+  const dir = locked({ commands: quiet });
+  const session = fresh('clean');
+  write(dir, 'tests/flows/new.py', 'x = 1\n');
+  commit(dir, 'tests/flows/new.py');
+  write(dir, 'README.md', '# changed\n');
+  assert.match(stop(dir, session).stderr, /only the owner/);
+  assert.equal(stop(dir, session).status, 0);
+  commit(dir, '.');
+  assert.equal(stop(dir, session).status, 0);
+  write(dir, 'README.md', '# again\n');
+  assert.match(stop(dir, session).stderr, /only the owner/);
 });
 
 const crateEcho = { source: ['**/*.rs'], commands: { fileCheck: ['node', '-e', 'console.error(process.argv[1]);process.exit(1)', '{crate}'] } };
