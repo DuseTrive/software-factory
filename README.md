@@ -10,7 +10,7 @@ No language or framework is assumed. The factory first gets the project explaine
 | 1. Discover | `/factory:discover` | Your rough words become an approved brief. No technology is named |
 | 2. Decide | `/factory:decide` | Stack (at least three candidates, checked against today's facts), flows step by step, security rules, and a table mapping every rule to what enforces it |
 | 3. Lock | `/factory:lock` | Hooks, agents, guard and project rules are installed, each guard is proven to block, and you write the lock |
-| 4. Build | `/factory:build` | Tests first → implement → gate → independent review, in parallel on separate branches and worktrees. Nothing merges without you |
+| 4. Build | `/factory:build` | Tests first → implement → gate → independent review, in parallel on separate branches and worktrees. Nothing reaches your main branch without your consent |
 | Gates | `/factory:test` | Task, PR, merge and release gates: property and fuzz tests, mutation testing, monkey testing, QA walk, dynamic scan and pentest. Repeats until no Critical, High or Medium finding is open |
 | Review | `/factory:review` | Size and scope first, then dependencies, tests, correctness, flows and security. A second agent tries to disprove every finding |
 | Any time | `/factory:docs` | Documents and diagrams for people: solution proposals, design docs, runbooks, workflow charts. Mermaid by default, so GitHub draws them with nothing installed |
@@ -37,7 +37,7 @@ Needs Node 26 or newer (the latest LTS) and git. The guard has no other dependen
 
 After stage 3 an agent cannot edit: `.claude/settings.json`, `.claude/hooks/`, `.claude/agents/`, `.factory/`, `docs/factory/03-flows.md`, `04-security.md` and `05-guardrails.md`, `SELFTEST.md`, git hooks, CI workflows, the flow tests, and whatever else the project lists. `CLAUDE.md`, the brief, the stack and testing documents are not locked. To change a locked file, tell the agent to unlock: it runs `node .factory/guard/unlock.mjs`, you approve the prompt, the window stays open 30 minutes (at most 120) on your branch (never on main), and `ship.mjs` relocks when you merge.
 
-- Edit and shell hooks block writes to those paths, work on a main branch, force pushes, hook bypasses, merges and relocks.
+- Edit and shell hooks block writes to those paths, work on a main branch, force pushes, hook bypasses and relocks. A pull request merge asks you first.
 - `.factory/protected.lock` holds a hash of every locked file. The guard fails if one differs. Only you run the relock, in your own terminal.
 - CI fails a pull request that touches a locked path unless it carries your approval label.
 - Size (250 lines a file by default), comment (`WHY:` only) and project-map checks run in any language. Function size, layering and the rest are enforced by the chosen stack's own linter, set up in stage 3.

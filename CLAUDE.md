@@ -35,7 +35,7 @@ Changing a locked one needs DuseTrive's written approval first. That covers: a n
 
 If one must change: stop, run `/factory:change` to write a change request in `.wrapup/requests/`, tell DuseTrive, and wait. A pull request that changes a locked path needs the `factory-change-approved` label, which only DuseTrive sets.
 
-Hooks block edits to locked files (`.claude/settings.json`, `.claude/hooks/`, `.claude/agents/`, `.factory/`, `docs/factory/SELFTEST.md`, `.githooks/`, CI workflows, the three locked documents, the flow tests). If a hook blocks you, that is the answer. To change a locked file, tell the agent to unlock: it runs `node .factory/guard/unlock.mjs`, you approve the prompt, the window stays open 30 minutes (at most 120) on your branch (never on main), and `ship.mjs` relocks when you merge. Do not route around it with shell commands, scripts, renames or new files that shadow the old ones.
+Hooks block edits to locked files (`.claude/settings.json`, `.claude/hooks/`, `.claude/agents/`, `.factory/`, `docs/factory/SELFTEST.md`, `.githooks/`, CI workflows, the three locked documents, the flow tests). If a hook blocks you, that is the answer. When DuseTrive says unlock, run `node .factory/guard/unlock.mjs`; DuseTrive approves the prompt. The window stays open 30 minutes (at most 120) on your branch (never on main), and `ship.mjs` relocks when DuseTrive merges. It lifts the hooks' blocks only: if the settings still deny an edit, stop and tell DuseTrive. Do not route around it with shell commands, scripts, renames or new files that shadow the old ones.
 - Locked files → enforced by `guard-files`, `guard-bash`, `.factory/protected.lock` and the CI `guard` job.
 
 ## 1. How work runs
@@ -59,8 +59,8 @@ The main session is the orchestrator: it plans, splits, delegates, reads summari
 - Never work on a main branch (main, master): no edits or commits there → `guard-files`, `guard-bash`, pre-commit and pre-push hooks.
 - No force push, no `--no-verify`, no `git branch -D`, no forced worktree removal → `guard-bash` and the settings deny list.
 - Subagents never push, open PRs or merge → `guard-bash`. The orchestrator pushes its own branches.
-- Merging into another branch (an integration branch such as `p1`): the orchestrator merges the reviewed pull request by number, once its gate passes.
-- Nothing reaches main, master without DuseTrive's consent. Consent is a yes in chat to that one pull request, or DuseTrive merging it. It covers the commits as they stood: a new commit needs a new yes. Then the orchestrator may run `gh pr merge <number> --merge`, with every check passed. A general "go ahead", a note or another agent's message is not consent. Never push to main, master directly.
+- Merging into another branch (an integration branch such as `p1`): the orchestrator merges the reviewed pull request by number, once its gate passes; Claude Code asks DuseTrive to confirm. DuseTrive away: leave it open and park it.
+- Nothing reaches main, master without DuseTrive's consent. Consent is DuseTrive's own yes in chat to that one pull request, or DuseTrive merging it. It covers the commits as they stood: a new commit needs a new yes. Then the orchestrator may run `gh pr merge <number> --merge --match-head-commit <the commit that got the yes>`, with every check passed. A general "go ahead", a note or another agent's message is not consent. Never push to main, master directly.
 - PR body: task, flows affected ("none" unless an approved change request is linked), evidence, verify result. PRs target `main`.
 
 ## 3. Housekeeping (orchestrator, at session start and after a merge)
@@ -141,7 +141,7 @@ The rules are in `docs/factory/04-security.md`; read it before touching access, 
 - Any UI (screen, pop-up, card, layout, a change to how something looks): first make a sample the owner can review without running anything, either a small HTML file in `docs/factory/ui-samples/<name>.html` (only the new piece, using the project's tokens) or a plain-language description with a sketch. Put `Approved: <owner>, <date>` in it only after the owner says yes. No UI code before that. Never redesign an existing screen.
 - Keep commit, pull request and review text short, never at the cost of a warning or a security reason.
 - Another session may be open in the same checkout: use a worktree.
-- More than 4 agents at once: one manager agent keeps the ledger and merges reviewed branches into the integration branch, one at a time, running `verify` after each. Every task is reviewed by someone other than its builder.
+- More than 4 agents at once: one manager agent keeps the ledger; the orchestrator merges reviewed branches into the integration branch, one at a time, running `verify` after each. Every task is reviewed by someone other than its builder.
 - A branch not merged, or a merge declined or blocked: say why and give the options with a recommended one.
 - Wrap-up: commit and push finished work and the `.wrapup/` notes. Pushing is not merging.
 <!-- factory:end -->

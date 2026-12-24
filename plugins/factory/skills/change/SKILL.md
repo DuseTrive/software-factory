@@ -53,4 +53,4 @@ The owner makes the change, or tells an agent exactly what to write on a `chore/
 
 The pull request gets the approval label from the owner. Set the request's status to `approved by <owner> on <date>` or `declined: <reason>`, add a line to `.wrapup/DECISIONS.md`, and update `docs/factory/05-guardrails.md` if a rule's enforcement changed.
 
-An agent session cannot edit locked files even with approval, because the hooks do not know about approvals. That is deliberate: the owner's hands make the change or the owner runs the relock.
+The hooks do not know about approvals: an approved request alone does not open a locked file. The owner makes the change, or opens an unlock window (`node .factory/guard/unlock.mjs`) on that branch. Only the owner relocks.

@@ -6,7 +6,7 @@ argument-hint: "[what to finish]"
 
 # overnight: work without the owner
 
-The rules in CLAUDE.md stay as they are. Being away is not consent: nothing merges into a main branch, no unlock, no relock, no approval label, no install, no spending, no message to outside people.
+The rules in CLAUDE.md stay as they are. Being away is not consent: nothing merges into a main branch, no unlock, no relock, no approval label, no install, no spending, no message to outside people. Pull requests stay open: a merge into any branch asks the owner to confirm, so it waits.
 
 ## Before the owner leaves
 
@@ -16,7 +16,7 @@ If they are still here, ask everything in one message: what must be finished, wh
 
 1. Check that the guard hooks are active: the session must be started in the project folder. If it was not, say so in the report and put every limit in every agent brief.
 2. List the work: open issues, `STATE.md` next steps, branches with unpushed commits, open pull requests and their review comments, the plan. Mark each item `can do` or `needs the owner`.
-3. Ask whether other sessions use this computer. If they do, agree who runs heavy jobs when.
+3. Check whether other sessions use this computer (list them if you can, look at the load). If they do, agree with them who runs heavy jobs when.
 
 ## Loop
 
