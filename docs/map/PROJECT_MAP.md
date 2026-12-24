@@ -20,7 +20,7 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 
 | File | Lines | Purpose | Symbols |
 | --- | --- | --- | --- |
-| `install.mjs` | 175 |  | render, mergeSettings, mergeClaudeMd, dependabotConfig, install |
+| `install.mjs` | 236 |  | render, mergeSettings, mergeClaudeMd, dependabotConfig, install |
 | `learnings.mjs` | 163 |  | parse, load, find, privateTerms, scrub, writeIndex |
 | `mean.mjs` | 64 |  | patternsFile, load, add, isTask, guide |
 | `prereq.mjs` | 37 |  | TIMEOUT_MS, prerequisites, prereqHash, runPrereqs |

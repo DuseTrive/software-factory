@@ -16,6 +16,7 @@ No language or framework is assumed. The factory first gets the project explaine
 | Any time | `/factory:docs` | Documents and diagrams for people: solution proposals, design docs, runbooks, workflow charts. Mermaid by default, so GitHub draws them with nothing installed |
 | Any time | `/factory:progress` | How far the whole planned work is, as a percent. New features and requirements go into the plan first, so the percent drops and the history says why. Plan: `docs/progress/PLAN.md` |
 | Any time | `/factory:wrap-up` | Save the handoff notes |
+| Any time | `/factory:update` | A project set up earlier gets the current guard: shows what would change, you apply and relock in one terminal |
 | Any time | `/factory:change` | Ask to change something locked. Only you can approve and relock |
 | Any time | `/factory:learn` | Send a general lesson back to this repository, tagged, for future projects |
 | Every message | `/factory:mean` | Reads what you meant despite spelling and grammar slips, shows "Read as: ..." when it matters, sharpens task requests, and keeps your patterns on this device only |
@@ -74,7 +75,7 @@ Scan each of them before you install it, including these.
 
 ## Updating a project
 
-Projects keep their own copy of the guard and hooks, so a plugin update never changes a locked project behind your back. To update one: re-run the installer (`/factory:lock` step 1), read the diff, and relock.
+Projects keep their own copy of the guard and hooks, so a plugin update never changes a locked project behind your back. To update one, run `/factory:update`: it shows what would change (`install.mjs --dry-run`), then gives you the commands that apply it and relock, to run in your own terminal.
 
 ## Limits to know about
 
