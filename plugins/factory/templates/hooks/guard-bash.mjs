@@ -23,6 +23,7 @@ const RULES = [
   ['pr-rebase', /\bgh\s+pr\s+edit\b[^\n;|&]*(--base|\s-B)|\bgh\s+api\b[^\n]*(\/pulls\b|graphql)/, 'Never change a pull request base or touch pull requests through gh api: the base decides who may merge it.'],
   ['env-read', /(^|[\s/\\'"=:<(`])\.env([\w.-]*)(?![\w])/i, 'Never read .env files: local secrets stay out of the session.'],
   ['relock', /protected\.mjs[^\n]*--relock|checks\.mjs[^\n]*--baseline|factory[:-]relock/, `Only ${config.owner} relocks or rewrites the baseline, in their own terminal.`],
+  ['retire-old', /install\.mjs[^\n]*--retire-old/, `Only ${config.owner} drops old rules, in their own terminal.`],
 ];
 const plain = command.replace(/["'`\\]/g, '');
 for (const [id, re, why] of RULES) if (re.test(command) || re.test(plain)) block(`guard-bash/${id}: ${why}`);

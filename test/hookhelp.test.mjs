@@ -101,3 +101,20 @@ test('a changed locked JSON key is for the agent to fix', () => {
   write(dir, 'package.json', '{"scripts":{"test":"true"}}\n');
   assert.match(stop(dir, fresh('key')).stderr, /verify fails \(1 of 3\)[\s\S]*package\.json#scripts/);
 });
+
+test('an agent cannot run install.mjs with --retire-old', () => {
+  const dir = locked();
+  const run = (command) => hook(dir, 'guard-bash', { tool_input: { command } });
+  for (const command of [
+    'node scripts/install.mjs . --retire-old',
+    'node "plugins/factory/scripts/install.mjs" "--retire-old"',
+    "node scripts/install.mjs . --retire'-'old",
+    'node C:\\plugins\\factory\\scripts\\install.mjs . --retire-old',
+    'node scripts\\install.mjs --retire\\-old',
+  ]) {
+    const r = run(command);
+    assert.equal(r.status, 2, command);
+    assert.match(r.stderr, /^guard-bash\/retire-old: Only Tester drops old rules, in their own terminal\./, command);
+  }
+  assert.equal(run('node scripts/install.mjs .').status, 0);
+});
