@@ -35,7 +35,7 @@ Needs Node 26 or newer (the latest LTS) and git. The guard has no other dependen
 
 ## What gets locked, and how
 
-After stage 3 an agent cannot edit: `.claude/settings.json`, `.claude/hooks/`, `.claude/agents/`, `.factory/`, `docs/factory/03-flows.md`, `04-security.md` and `05-guardrails.md`, `SELFTEST.md`, git hooks, CI workflows, the flow tests, and whatever else the project lists. `CLAUDE.md`, the brief, the stack and testing documents are not locked. To change a locked file, tell the agent to unlock: it runs `node .factory/guard/unlock.mjs`, you approve the prompt, the window stays open 30 minutes on your branch (never on main), and `ship.mjs` relocks when you merge.
+After stage 3 an agent cannot edit: `.claude/settings.json`, `.claude/hooks/`, `.claude/agents/`, `.factory/`, `docs/factory/03-flows.md`, `04-security.md` and `05-guardrails.md`, `SELFTEST.md`, git hooks, CI workflows, the flow tests, and whatever else the project lists. `CLAUDE.md`, the brief, the stack and testing documents are not locked. To change a locked file, tell the agent to unlock: it runs `node .factory/guard/unlock.mjs`, you approve the prompt, the window stays open 30 minutes (at most 120) on your branch (never on main), and `ship.mjs` relocks when you merge.
 
 - Edit and shell hooks block writes to those paths, work on a main branch, force pushes, hook bypasses, merges and relocks.
 - `.factory/protected.lock` holds a hash of every locked file. The guard fails if one differs. Only you run the relock, in your own terminal.
