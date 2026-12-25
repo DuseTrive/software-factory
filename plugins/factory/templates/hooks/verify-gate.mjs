@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { appendFileSync, lstatSync, mkdirSync, readFileSync, readlinkSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { canon, loadConfig, run, tail } from '../../.factory/guard/config.mjs';
-import { block, branchOf, config, git, progressFile, readInput, state, topOf } from './lib.mjs';
+import { block, branchOf, config, progressFile, readInput, state, topOf } from './lib.mjs';
 
 const OWNER_ONLY = [
   /^protected\/window expired: run ship\.mjs to relock$/,

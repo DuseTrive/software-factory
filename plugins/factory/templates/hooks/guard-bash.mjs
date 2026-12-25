@@ -94,15 +94,17 @@ function rewritesLocked(segment) {
   const words = segment.replace(/["'`]/g, '');
   const named = /(^|[\s/\\=])install\.mjs(?![\w.-])/i;
   if (!named.test(words) && !named.test(words.replace(/\\/g, ''))) return false;
-  if (/^\s*(cat|head|tail|less|grep|rg|wc|ls|diff|git|Get-Content|Select-String)\s/.test(words)) return false;
-  if (!segment.includes('#') && /\s--dry-run(\s|$)/.test(words)) return false;
+  if (pureSearch(segment)) return false;
+  if (!/[$`(){}<>]/.test(segment) && /^\s*(cat|head|tail|wc|ls|diff|Get-Content|git\s+(add|diff|log|show|status))\s/.test(words)) return false;
+  const bare = segment.replace(/'[^']*'|"[^"]*"/g, '_');
+  if (!/[#<>]|\\[\s"']/.test(segment) && /\s--dry-run(\s|$)/.test(bare)) return false;
   const given = segment.match(/--project[ \t]+("[^"]*"|'[^']*'|\S+)/)?.[1].replace(/^["']|["']$/g, '');
   if (given && /^~|[$`%]/.test(given)) return true;
   const target = given && resolve(cwd, process.platform === 'win32' ? given.replace(/^\/([a-z])(?=\/|$)/i, '$1:') : given);
   return [cwd, topOf(cwd), target].some(lockedAt);
 }
 
-const installing = command.replace(/[\\`]\r?\n/g, ' ').split(/[;&|\n]/).some(rewritesLocked);
+const installing = command.replace(/[\\`]\r?\n/g, ' ').replace(/\s2>(&1|\/dev\/null)(?=\s|$)/g, ' ').split(/[;&|\n]/).some(rewritesLocked);
 const unlocking = !searching && (/unlock\.mjs/.test(plain) || /unlock\.mjs/.test(command));
 const asks = [
   merging && `Merging a pull request is ${config.owner}'s call.`,

@@ -135,6 +135,15 @@ test('running the installer on a locked project asks the owner', () => {
     'node scripts/install.mjs # --dry-run',
     'node scripts/install.mjs --dry-run=false',
     './scripts/install.mjs --project .',
+    'cat $(node scripts/install.mjs)',
+    'ls `node scripts/install.mjs`',
+    'diff <(node scripts/install.mjs) x',
+    "git -c alias.x='!node scripts/install.mjs' x",
+    'rg --pre "node scripts/install.mjs" x',
+    'node scripts/install.mjs "--dry-run "',
+    'node scripts/install.mjs > --dry-run',
+    'node scripts/install.mjs --dry-run" "',
+    'node scripts/install.mjs x\\ --dry-run',
   ]) assert.equal(asks(dir, command), true, command);
   for (const command of [
     'node scripts/install.mjs --project . --dry-run',
@@ -142,6 +151,9 @@ test('running the installer on a locked project asks the owner', () => {
     'pip install -r requirements.txt',
     'node scripts/myinstall.mjs',
     'cat scripts/install.mjs',
+    'git add scripts/install.mjs',
+    'grep -n main scripts/install.mjs',
+    'node scripts/install.mjs --dry-run 2>&1',
     'git status',
   ]) assert.equal(asks(dir, command), false, command);
 });
