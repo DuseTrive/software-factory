@@ -75,7 +75,7 @@ function writer(root, dryRun) {
     // WHY: the lock hashes ignore CRLF, so a CRLF checkout is not a change
     const lf = (text) => text.replace(/\r\n/g, '\n');
     const old = existsSync(path) ? lf(readFileSync(path, 'utf8')) : null;
-    const mode = executable && old !== null && process.platform !== 'win32' && (statSync(path).mode & 0o111) !== 0o111;
+    const mode = executable && old !== null && process.platform !== 'win32' && (statSync(path).mode & 0o113) !== 0o111;
     if (old !== lf(content) || mode) changes.push({ rel, mode, action: old === null ? 'create' : 'change', ...lineCounts(old ?? '', lf(content)) });
   };
   return { put, changes };

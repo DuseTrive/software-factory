@@ -25,7 +25,7 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 | `mean.mjs` | 64 |  | patternsFile, load, add, isTask, guide |
 | `prereq.mjs` | 37 |  | TIMEOUT_MS, prerequisites, prereqHash, runPrereqs |
 | `progress.mjs` | 136 |  | PLAN, parse, score, summary, refresh, addItem, setState, moveItem, seed |
-| `scantree.mjs` | 38 |  | scanTargets, gitEntries, copyScanned, treeOf |
+| `scantree.mjs` | 47 |  | scanTargets, gitEntries, copyScanned, treeOf |
 | `tools.mjs` | 250 |  | MANIFEST, SCOPES, which, sourceDir, scanRecord, skillTarget, detect, check, fetchTool, knownScan, scanTool, refuseLinks |
 | `watch.mjs` | 80 |  | worktreeSignal, verdict, apply |
 
@@ -40,7 +40,7 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 | `merge.mjs` | 56 |  | problems |
 | `protected.mjs` | 87 |  | LOCK, isProtected, snapshot, diffLock, changedSince, checkLock, lockReport |
 | `readme.mjs` | 21 |  | readmeFinding |
-| `review-size.mjs` | 70 |  | defaultBase, diffSize |
+| `review-size.mjs` | 73 |  | defaultBase, diffSize |
 | `selftest.mjs` | 88 |  | CASES, runSelftest |
 | `ship.mjs` | 89 |  | plan, closes |
 | `unlock.mjs` | 31 |  |  |

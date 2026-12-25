@@ -5,15 +5,18 @@ const config = loadConfig();
 const isExcluded = matcher([...config.exclude, 'docs/map/**', '.factory/protected.lock', '.factory/baseline.json']);
 const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
 
-function mainBase() {
-  for (const ref of [`refs/remotes/origin/${config.baseBranch}`, `refs/heads/${config.baseBranch}`]) {
-    try {
-      git('rev-parse', '--verify', '--quiet', ref);
-      return ref;
-    } catch {}
+const isRef = (ref) => {
+  try {
+    git('show-ref', '--verify', '--quiet', ref);
+    return true;
+  } catch {
+    return false;
   }
-  return config.baseBranch;
-}
+};
+
+const mainBase = () => [`refs/remotes/origin/${config.baseBranch}`, `refs/heads/${config.baseBranch}`].find(isRef) ?? config.baseBranch;
+// WHY: refs/remotes/<name> goes first so a local branch named origin/x cannot stand in for the remote one
+const namedBase = (name) => (name === 'HEAD' ? name : ([`refs/remotes/${name}`, `refs/heads/${name}`, `refs/remotes/origin/${name}`].find(isRef) ?? name));
 
 const distance = (ref) => {
   try {
@@ -57,7 +60,7 @@ export function diffSize(base) {
 
 if (isEntry(import.meta.url)) {
   const args = process.argv.slice(2);
-  const base = args.includes('--base') ? args[args.indexOf('--base') + 1] : defaultBase();
+  const base = args.includes('--base') ? namedBase(args[args.indexOf('--base') + 1]) : defaultBase();
   const size = diffSize(base);
   const limit = config.limits.diffLines;
   const approved = (process.env.PR_LABELS ?? '').split(',').includes(config.largeChangeLabel);
