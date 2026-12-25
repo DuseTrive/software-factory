@@ -73,6 +73,20 @@ for (const [title, command] of [
   test(`regression, still blocked on main with ${title} in the cd`, () => blocked(command, 'main', onMain));
 }
 
+const commitIn = (path) => `git -C "${slash(path)}" commit -m x`;
+const statusIn = (path) => `git -C "${slash(path)}" status`;
+
+each('blocks a commit on main reached after the first folder', [
+  `cd "${slash(feature)}" && Push-Location "${slash(onMain)}" && git commit -m x`,
+  `cd "${slash(feature)}" && Pop-Location && git commit -m x`,
+  `cd "${slash(feature)}" && git -C . status && ${commitIn(onMain)}`,
+  `${statusIn(feature)} && ${commitIn(onMain)}`,
+], (command) => blocked(command, 'main', onMain));
+
+test('regression, allows status then commit in a feature worktree with git -C', () => {
+  allowed(`${statusIn(feature)} && ${commitIn(feature)}`, onMain);
+});
+
 test('allows pushing a feature branch with main inside its name', () => {
   allowed('git push -u origin agent/main-into-p2');
 });
