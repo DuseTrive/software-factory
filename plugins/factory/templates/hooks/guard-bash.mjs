@@ -11,6 +11,8 @@ const command = String(input.tool_input?.command ?? '');
 if (!command) process.exit(0);
 const cwd = input.cwd ?? process.cwd();
 const agent = Boolean(input.agent_id);
+const joined = command.replace(/[\\`]\r?\n/g, ' ');
+const forms = [...new Set([command, joined])];
 const mains = config.mainBranches.map((b) => b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
 const MAIN_REF = String.raw`(?:(?<![\w./-])(?:(?:refs\/)?heads\/)?|(?<=:-|\$\{\w+-))(?:${mains})(?![\w./-])`;
 
@@ -33,10 +35,10 @@ const FLAG = String.raw`(?:--paginate|(?:--jq|-q)(?:[ \t]+|=)(?:'[^']*'|"[^"$\x6
 const PULL = String.raw`\/?repos\/[\w.{}-]+\/[\w.{}-]+\/pulls\/\d+\/(?:comments|reviews)`;
 const TARGET = `(?:'${PULL}(?:\\?[\\w=&]*)?'|"${PULL}(?:\\?[\\w=&]*)?"|${PULL}(?:\\?[\\w=]*)?)`;
 const PLAIN_READ = new RegExp(String.raw`(?<=(?:^|[;&|\n])[ \t]*)gh[ \t]+api(?:[ \t]+${FLAG})*[ \t]+${TARGET}(?:[ \t]+${FLAG})*(?=[ \t]*(?:$|[;\n|]|&&))`);
-const oneRead = plain.match(/\bgh\s+api\b/g)?.length === 1 && !/graphql/i.test(plain);
+const oneRead = (text) => unquoted(text).match(/\bgh\s+api\b/g)?.length === 1 && !/graphql/i.test(unquoted(text));
 for (const [id, re, why] of RULES) {
-  const text = id === 'pr-rebase' && oneRead ? command.replace(PLAIN_READ, ' ') : command;
-  if (re.test(text) || re.test(unquoted(text))) block(`guard-bash/${id}: ${why}`);
+  const texts = forms.map((form) => (id === 'pr-rebase' && oneRead(form) ? form.replace(PLAIN_READ, ' ') : form));
+  if (texts.some((text) => re.test(text) || re.test(unquoted(text)))) block(`guard-bash/${id}: ${why}`);
 }
 
 const MERGE = /\b(pr|mr)\s+merge\b/;
@@ -49,22 +51,22 @@ function pureSearch(text) {
   return views.every((view) => view.split(/\s+/).every((word) => !word.startsWith('-') || SEARCH_FLAGS.has(word) || /^-[nilrEFwc]+$/.test(word)));
 }
 const searching = pureSearch(command);
-const merging = !searching && [command, plain].some((text) => MERGE.test(noRepo(text)) || MERGE.test(text));
+const merging = !searching && forms.flatMap((form) => [form, unquoted(form)]).some((text) => MERGE.test(noRepo(text)) || MERGE.test(text));
 if (agent && merging) block('guard-bash/agent-merge: agents never merge a pull request. Report back; the owner merges.');
 
 const ATTACK = /(^|[\s;|&(\/])(sqlmap|nuclei|nikto|ffuf|gobuster|feroxbuster|dirb|dirsearch|wfuzz|hydra|medusa|nmap|masscan|rustscan|zap-(baseline|full-scan|api-scan)(\.py)?|zap\.sh|zaproxy|wapiti|commix|dalfox|arjun|katana|ptai|msfconsole|msfvenom|metasploit|burpsuite|schemathesis|restler)\b/;
-if (ATTACK.test(command)) {
+for (const form of forms.filter((text) => ATTACK.test(text))) {
   const inScope = matcher(config.pentest.scopeHosts);
-  const urls = [...command.matchAll(/\b[a-z][\w+.-]*:\/\/(\[[^\]]+\]|[^\s/:'"]+)/gi)].map((m) => m[1].replace(/^\[|\]$/g, ''));
-  const ips = [...command.matchAll(/(?<![\w.])(\d{1,3}(?:\.\d{1,3}){3})(?:\/\d+)?(?![\w.])/g)].map((m) => m[1]);
-  const flags = [...command.matchAll(/(?:^|\s)(?:-u|-t|-h|--url|--target|--host|-target|-host)[\s=]+["']?([^\s"']+)/g)].map((m) => m[1]).filter((v) => !v.includes('://')).map((v) => v.replace(/[:/].*$/, ''));
+  const urls = [...form.matchAll(/\b[a-z][\w+.-]*:\/\/(\[[^\]]+\]|[^\s/:'"]+)/gi)].map((m) => m[1].replace(/^\[|\]$/g, ''));
+  const ips = [...form.matchAll(/(?<![\w.])(\d{1,3}(?:\.\d{1,3}){3})(?:\/\d+)?(?![\w.])/g)].map((m) => m[1]);
+  const flags = [...form.matchAll(/(?:^|\s)(?:-u|-t|-h|--url|--target|--host|-target|-host)[\s=]+["']?([^\s"']+)/g)].map((m) => m[1]).filter((v) => !v.includes('://')).map((v) => v.replace(/[:/].*$/, ''));
   const hosts = [...new Set([...urls, ...ips, ...flags].map((h) => h.toLowerCase()))];
   if (!hosts.length) block(`guard-bash/pentest-scope: name the target explicitly. Security tools may only run against ${config.pentest.scopeHosts.join(', ')}.`);
   const out = hosts.filter((h) => !inScope(h));
   if (out.length) block(`guard-bash/pentest-scope: ${out.join(', ')} is outside the agreed scope (${config.pentest.scopeHosts.join(', ')}). Never test production or another company's system. ${config.owner} changes the scope in docs/factory/04-security.md and .factory/config.json.`);
 }
 
-if (agent && /\bgit\b[^\n;|&]*\bpush\b|\b(gh\s+pr|glab\s+mr)\s+create\b/.test(command)) {
+if (agent && forms.some((form) => /\bgit\b[^\n;|&]*\bpush\b|\b(gh\s+pr|glab\s+mr)\s+create\b/.test(form))) {
   block('guard-bash/agent-push: agents never push or open pull requests. Commit on your branch and report back.');
 }
 
@@ -79,20 +81,22 @@ function leadingCd(text) {
 }
 const cd = leadingCd(command);
 
-const base = cd.stays ? cd.dir : cwd;
 const VALUE = String.raw`(?:"[^"$\x60]*"|'[^']*'|[^\s"'$\x60()<>])+`;
 const CLEAN = new RegExp(String.raw`^git(?:\.(?:exe|cmd|bat))?["']?((?:\s+(?:-[Cc]\s+${VALUE}|--no-pager))*)\s+[a-z][\w-]*(?![^\s"';&|)])`);
-function foldersOf(call) {
+function foldersOf(call, base) {
   const clean = call.match(CLEAN);
   const given = [...(clean ? clean[1] : call).matchAll(/\s-C\s+((?:"[^"]*"|'[^']*'|[^\s"'])+|\S+)/g)];
   const target = given.reduce((from, m) => resolve(from, native(m[1].replace(/"([^"]*)"|'([^']*)'/g, '$1$2'))), base);
   const where = branchOf(target) ? target : cwd;
   return clean ? [where] : [where, cwd];
 }
-for (const [, rest] of command.matchAll(/(?<![.\w-])git(?=((?:\.(?:exe|cmd|bat))?\b(?![\\/.-])[^\n\r;|&]*))/g)) {
-  if (!/\b(commit|merge|rebase|reset|cherry-pick|revert|am)\b/.test(rest)) continue;
-  const main = foldersOf(`git${rest}`).map(branchOf).find(isMain);
-  if (main) block(`guard-bash/main: this checkout is on ${main}. No commit, merge, rebase or reset there: use a feature branch in a worktree.`);
+for (const form of forms) {
+  const { dir, stays } = leadingCd(form);
+  for (const [, rest] of form.matchAll(/(?<![.\w-])git(?=((?:\.(?:exe|cmd|bat))?\b(?![\\/.-])[^\n\r;|&]*))/g)) {
+    if (!/\b(commit|merge|rebase|reset|cherry-pick|revert|am)\b/.test(rest)) continue;
+    const main = foldersOf(`git${rest}`, stays ? dir : cwd).map(branchOf).find(isMain);
+    if (main) block(`guard-bash/main: this checkout is on ${main}. No commit, merge, rebase or reset there: use a feature branch in a worktree.`);
+  }
 }
 
 const WRITERS = /(^|[\s;|&(])(sed\s+-i|perl\s+-[a-z]*i|tee|mv|cp|rm|rmdir|truncate|touch|ln|dd|install|Set-Content|Add-Content|Out-File|Remove-Item|Move-Item|Copy-Item|New-Item|Rename-Item|Clear-Content|git\s+(checkout|restore|rm|mv|apply)|writeFileSync|appendFileSync|rmSync|unlinkSync|renameSync|copyFileSync|open\()\b|>>?\s*\S/;
@@ -129,7 +133,7 @@ function rewritesLocked(segment) {
 }
 
 const syntaxCheck = /^node --check (?!-)[\w./:-]+$/.test(command);
-const installing = !syntaxCheck && [command.replace(/[\\`]\r?\n/g, ' '), command].some((text) => text.replace(/\s2>(&1|\/dev\/null)(?=\s|$)/g, ' ').split(/[;&|\r\n]/).some(rewritesLocked));
+const installing = !syntaxCheck && forms.some((text) => text.replace(/\s2>(&1|\/dev\/null)(?=\s|$)/g, ' ').split(/[;&|\r\n]/).some(rewritesLocked));
 const unlocking = !searching && (/unlock\.mjs/.test(plain) || /unlock\.mjs/.test(command));
 const asks = [
   merging && `Merging a pull request is ${config.owner}'s call.`,
