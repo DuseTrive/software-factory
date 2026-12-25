@@ -15,7 +15,8 @@ const isRef = (ref) => {
 };
 
 const mainBase = () => [`refs/remotes/origin/${config.baseBranch}`, `refs/heads/${config.baseBranch}`].find(isRef) ?? config.baseBranch;
-const namedBase = (name) => [`refs/heads/${name}`, `refs/remotes/origin/${name}`].find(isRef) ?? name;
+// WHY: refs/remotes/<name> goes first so a local branch named origin/x cannot stand in for the remote one
+const namedBase = (name) => (name === 'HEAD' ? name : ([`refs/remotes/${name}`, `refs/heads/${name}`, `refs/remotes/origin/${name}`].find(isRef) ?? name));
 
 const distance = (ref) => {
   try {

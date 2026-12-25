@@ -40,7 +40,7 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 | `merge.mjs` | 56 |  | problems |
 | `protected.mjs` | 87 |  | LOCK, isProtected, snapshot, diffLock, changedSince, checkLock, lockReport |
 | `readme.mjs` | 21 |  | readmeFinding |
-| `review-size.mjs` | 72 |  | defaultBase, diffSize |
+| `review-size.mjs` | 73 |  | defaultBase, diffSize |
 | `selftest.mjs` | 88 |  | CASES, runSelftest |
 | `ship.mjs` | 89 |  | plan, closes |
 | `unlock.mjs` | 31 |  |  |
