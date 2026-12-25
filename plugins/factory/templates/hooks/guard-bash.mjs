@@ -12,10 +12,11 @@ if (!command) process.exit(0);
 const cwd = input.cwd ?? process.cwd();
 const agent = Boolean(input.agent_id);
 const mains = config.mainBranches.map((b) => b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+const MAIN_REF = String.raw`(?:(?<![\w./-])(?:(?:refs\/)?heads\/)?|(?<=:-|\$\{\w+-))(?:${mains})(?![\w./-])`;
 
 const RULES = [
   ['force-push', /\bgit\b[^\n;|&]*\bpush\b[^\n;|&]*(--force|\s-f\b|\s\+\S)/, 'No force push of any kind.'],
-  ['push-main', new RegExp(`\\bgit\\b[^\\n;|&]*\\bpush\\b[^\\n;|&]*\\b(${mains})\\b`), 'Never push to the main branch.'],
+  ['push-main', new RegExp(`\\bgit\\b[^\\n;|&]*\\bpush\\b[^\\n;|&]*${MAIN_REF}`), 'Never push to the main branch.'],
   ['no-verify', /--no-ver(?!b)|\bgit\b[^\n;|&]*\bcommit\b[^\n;|&]*\s-[a-zA-Z]*n|\bHUSKY=0\b|\bLEFTHOOK=0\b|core\.hooksPath/, 'Hooks must run: no --no-verify, no hook bypass.'],
   ['branch-delete', /\bgit\b[^\n;|&]*\bbranch\b[^\n;|&]*(\s-D\b|--delete\s+--force|--force\s+--delete)/, 'No git branch -D. Use -d on a merged branch.'],
   ['worktree-force', /\bgit\b[^\n;|&]*\bworktree\s+remove\b[^\n;|&]*(--force|\s-f\b)/, 'No forced worktree removal.'],
@@ -67,14 +68,36 @@ if (agent && /\bgit\b[^\n;|&]*\bpush\b|\b(gh\s+pr|glab\s+mr)\s+create\b/.test(co
   block('guard-bash/agent-push: agents never push or open pull requests. Commit on your branch and report back.');
 }
 
-const gitDir = command.match(/\bgit\s+-C\s+("[^"]+"|'[^']+'|\S+)/)?.[1]?.replace(/^["']|["']$/g, '');
-const where = gitDir ? resolve(cwd, gitDir) : cwd;
-if (/\bgit\b[^\n;|&]*\b(commit|merge|rebase|reset|cherry-pick|revert|am)\b/.test(command) && isMain(branchOf(where))) {
-  block(`guard-bash/main: this checkout is on ${branchOf(where)}. No commit, merge, rebase or reset there: use a feature branch in a worktree.`);
+const native = (p) => (process.platform === 'win32' ? p.replace(/^\/([a-z])(?=\/|$)/i, '$1:') : p);
+const LEADING_CD = /^\s*cd[ \t]+(?:"([^"$\x60]+)"|'([^']+)'|([^\s"'$\x60;&|<>()*?{}[\]\\%~-][^\s"'$\x60;&|<>()*?{}[\]\\%]*))[ \t]*&&/;
+const MOVES = /[;&\r\n]|\|\||\b(cd|pushd|popd|chdir|sl|Set-Location|Push-Location|Pop-Location|GIT_DIR|GIT_WORK_TREE)\b|--git-dir|--work-tree/i;
+function leadingCd(text) {
+  const found = text.match(LEADING_CD);
+  if (!found) return {};
+  const rest = text.slice(found[0].length).replace(/\d?>&\d|&&/g, ' ');
+  return { dir: resolve(cwd, native(found[1] ?? found[2] ?? found[3])), stays: !MOVES.test(rest) };
+}
+const cd = leadingCd(command);
+
+const base = cd.stays ? cd.dir : cwd;
+const VALUE = String.raw`(?:"[^"$\x60]*"|'[^']*'|[^\s"'$\x60()<>])+`;
+const CLEAN = new RegExp(String.raw`^git(?:\.(?:exe|cmd|bat))?["']?((?:\s+(?:-[Cc]\s+${VALUE}|--no-pager))*)\s+[a-z][\w-]*(?![^\s"';&|)])`);
+function foldersOf(call) {
+  const clean = call.match(CLEAN);
+  const given = [...(clean ? clean[1] : call).matchAll(/\s-C\s+((?:"[^"]*"|'[^']*'|[^\s"'])+|\S+)/g)];
+  const target = given.reduce((from, m) => resolve(from, native(m[1].replace(/"([^"]*)"|'([^']*)'/g, '$1$2'))), base);
+  const where = branchOf(target) ? target : cwd;
+  return clean ? [where] : [where, cwd];
+}
+for (const [, rest] of command.matchAll(/(?<![.\w-])git(?=((?:\.(?:exe|cmd|bat))?\b(?![\\/.-])[^\n\r;|&]*))/g)) {
+  if (!/\b(commit|merge|rebase|reset|cherry-pick|revert|am)\b/.test(rest)) continue;
+  const main = foldersOf(`git${rest}`).map(branchOf).find(isMain);
+  if (main) block(`guard-bash/main: this checkout is on ${main}. No commit, merge, rebase or reset there: use a feature branch in a worktree.`);
 }
 
 const WRITERS = /(^|[\s;|&(])(sed\s+-i|perl\s+-[a-z]*i|tee|mv|cp|rm|rmdir|truncate|touch|ln|dd|install|Set-Content|Add-Content|Out-File|Remove-Item|Move-Item|Copy-Item|New-Item|Rename-Item|Clear-Content|git\s+(checkout|restore|rm|mv|apply)|writeFileSync|appendFileSync|rmSync|unlinkSync|renameSync|copyFileSync|open\()\b|>>?\s*\S/;
-if (WRITERS.test(command)) {
+const HARMLESS = /(?<![\w<>&])2?>(&1|\/dev\/null)(?=$|[\s;&|)])/g;
+if (WRITERS.test(command.replace(HARMLESS, ' '))) {
   const root = topOf(cwd) || cwd;
   const tokens = command.split(/[\s"'`;|&()<>=,]+/).filter((t) => /[\w.]/.test(t) && !t.startsWith('-'));
   const locked = (p) => {
@@ -90,6 +113,7 @@ if (WRITERS.test(command)) {
 
 const lockedAt = (dir) => Boolean(dir) && existsSync(join(dir, '.factory', 'protected.lock'));
 
+const DIRECT = /^\s*node[ \t]+(?:"(?:[^"]*[\\/])?install\.mjs"|'(?:[^']*[\\/])?install\.mjs'|(?:[^\s"']*[\\/])?install\.mjs)(?=\s)/i;
 function rewritesLocked(segment) {
   const words = segment.replace(/["'`]/g, '');
   const named = /(^|[\s/\\=])install\.mjs(?![\w.-])/i;
@@ -97,15 +121,15 @@ function rewritesLocked(segment) {
   if (pureSearch(segment)) return false;
   if (!/[$`(){}<>]/.test(segment) && /^\s*(cat|head|tail|wc|ls|diff|Get-Content|git\s+(add|blame|commit|diff|log|show|status))\s/.test(words)) return false;
   const bare = segment.replace(/'[^']*'|"[^"]*"/g, '_');
-  if (!/[#<>]|\\[\s"']/.test(segment) && /\s--dry-run(\s|$)/.test(bare)) return false;
+  if (DIRECT.test(segment) && !/[#<>\x60]|\$\(|\\[\s"']/.test(segment) &&/\s--dry-run(\s|$)/.test(bare)) return false;
   const given = segment.match(/--project[ \t]+("[^"]*"|'[^']*'|\S+)/)?.[1].replace(/^["']|["']$/g, '');
   if (given && /^~|[$`%]/.test(given)) return true;
-  const target = given && resolve(cwd, process.platform === 'win32' ? given.replace(/^\/([a-z])(?=\/|$)/i, '$1:') : given);
-  return [cwd, topOf(cwd), target].some(lockedAt);
+  const projects = given ? [cwd, cd.dir ?? cwd].map((from) => resolve(from, native(given))) : [];
+  return [cwd, topOf(cwd), cd.dir, cd.dir && topOf(cd.dir), ...projects].some(lockedAt);
 }
 
 const syntaxCheck = /^node --check (?!-)[\w./:-]+$/.test(command);
-const installing = !syntaxCheck && command.replace(/[\\`]\r?\n/g, ' ').replace(/\s2>(&1|\/dev\/null)(?=\s|$)/g, ' ').split(/[;&|\n]/).some(rewritesLocked);
+const installing = !syntaxCheck && [command.replace(/[\\`]\r?\n/g, ' '), command].some((text) => text.replace(/\s2>(&1|\/dev\/null)(?=\s|$)/g, ' ').split(/[;&|\r\n]/).some(rewritesLocked));
 const unlocking = !searching && (/unlock\.mjs/.test(plain) || /unlock\.mjs/.test(command));
 const asks = [
   merging && `Merging a pull request is ${config.owner}'s call.`,
