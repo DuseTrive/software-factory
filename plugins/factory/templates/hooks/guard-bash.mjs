@@ -81,15 +81,15 @@ const cd = leadingCd(command);
 
 const base = cd.stays ? cd.dir : cwd;
 const VALUE = String.raw`(?:"[^"$\x60]*"|'[^']*'|[^\s"'$\x60()<>])+`;
-const CLEAN = new RegExp(String.raw`^git(?:\.exe)?["']?((?:\s+(?:-[Cc]\s+${VALUE}|--no-pager))*)\s+[a-z][\w-]*(?![^\s"';&|)])`);
+const CLEAN = new RegExp(String.raw`^git(?:\.(?:exe|cmd|bat))?["']?((?:\s+(?:-[Cc]\s+${VALUE}|--no-pager))*)\s+[a-z][\w-]*(?![^\s"';&|)])`);
 function foldersOf(call) {
   const clean = call.match(CLEAN);
-  const given = [...(clean ? clean[1] : call).matchAll(/\s-C\s+("[^"]*"|'[^']*'|\S+)/g)];
-  const target = given.reduce((from, m) => resolve(from, native(m[1].replace(/["']/g, ''))), base);
+  const given = [...(clean ? clean[1] : call).matchAll(/\s-C\s+((?:"[^"]*"|'[^']*'|[^\s"'])+|\S+)/g)];
+  const target = given.reduce((from, m) => resolve(from, native(m[1].replace(/"([^"]*)"|'([^']*)'/g, '$1$2'))), base);
   const where = branchOf(target) ? target : cwd;
   return clean ? [where] : [where, cwd];
 }
-for (const [, rest] of command.matchAll(/(?<![.\w-])git(?=((?:\.exe)?\b(?![\\/.-])[^\n\r;|&]*))/g)) {
+for (const [, rest] of command.matchAll(/(?<![.\w-])git(?=((?:\.(?:exe|cmd|bat))?\b(?![\\/.-])[^\n\r;|&]*))/g)) {
   if (!/\b(commit|merge|rebase|reset|cherry-pick|revert|am)\b/.test(rest)) continue;
   const main = foldersOf(`git${rest}`).map(branchOf).find(isMain);
   if (main) block(`guard-bash/main: this checkout is on ${main}. No commit, merge, rebase or reset there: use a feature branch in a worktree.`);
