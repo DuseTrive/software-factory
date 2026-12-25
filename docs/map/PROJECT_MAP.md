@@ -45,7 +45,7 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 | `ship.mjs` | 89 |  | plan, closes |
 | `unlock.mjs` | 31 |  |  |
 | `verify.mjs` | 50 |  | checkCorrections, builtin |
-| `window.mjs` | 46 |  | WINDOW, readWindow, windowAllows |
+| `window.mjs` | 45 |  | WINDOW, readWindow, windowAllows |
 
 ## plugins/factory/templates/hooks
 
@@ -58,7 +58,7 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 | `pre-compact.mjs` | 17 |  |  |
 | `session-start.mjs` | 34 |  |  |
 | `step-counter.mjs` | 7 |  |  |
-| `verify-gate.mjs` | 94 |  |  |
+| `verify-gate.mjs` | 106 |  |  |
 
 ## scripts
 

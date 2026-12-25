@@ -57,7 +57,7 @@ export function lockReport({ ci = false } = {}) {
   const w = readWindow(ROOT);
   const out = { findings: [], notes: [] };
   if (w.expired) out.findings.push('protected/window expired: run ship.mjs to relock');
-  const deferred = (l) => w.open && !ci && !l.startsWith(LOCK) && windowAllows(ROOT, l.split(/[:#]/)[0]);
+  const deferred = (l) => w.open && !ci && !l.startsWith(LOCK) && windowAllows(ROOT, l.split(/[:#]/)[0], w);
   if (w.open && !ci) out.notes.push(`unlocked until ${new Date(w.until).toLocaleTimeString()}; ship.mjs will relock`);
   out.findings.push(...bad.filter((l) => !deferred(l)).map((l) => `protected/lock ${l}`));
   return out;

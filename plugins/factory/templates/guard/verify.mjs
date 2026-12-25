@@ -34,7 +34,7 @@ if (isEntry(import.meta.url)) {
   const notes = [];
   const findings = builtin({ ci: args.includes('--ci'), notes });
   if (findings.length) {
-    console.log([`verify: ${findings.length} guard finding(s)`, ...findings.slice(0, 55)].join('\n'));
+    console.log([`verify: ${findings.length} guard finding(s)`, ...findings.filter((f, i) => i < 55 || f.startsWith('protected/'))].join('\n'));
     process.exit(1);
   }
   for (const n of notes) console.log(`verify: ${n}`);

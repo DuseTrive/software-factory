@@ -37,8 +37,7 @@ export function readWindow(root) {
   return { open: live && current === w.branch && !mains.includes(current), expired: !live && current === w.branch, branch: w.branch, until, all: w.all === true };
 }
 
-export function windowAllows(root, relPath) {
-  const w = readWindow(root);
+export function windowAllows(root, relPath, w = readWindow(root)) {
   if (!w.open) return false;
   const rel = String(relPath).replace(/\\/g, '/').replace(/^\.\//, '').toLowerCase();
   if (NEVER.includes(rel)) return false;
