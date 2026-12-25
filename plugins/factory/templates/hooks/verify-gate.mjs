@@ -38,19 +38,28 @@ const hash = (data) => createHash('sha256').update(data).digest('hex');
 // WHY: hashing very large untracked files on every stop is slow, so size and time stand in for them.
 const LARGE = 5 * 1024 * 1024;
 
+const CHECKOUT = /^\.claude\/worktrees\/[^/]+(?=\/)/i;
+const skipped = (entry) => {
+  const name = entry.name.toLowerCase();
+  return name === '.git' || (name === 'node_modules' && entry.isDirectory());
+};
+
+// WHY: git lists a nested repository as one folder, so it is walked; agent checkouts change constantly, so they are not.
 function stamps(top, path) {
+  const checkout = path.match(CHECKOUT)?.[0];
+  if (checkout) return [[checkout, 'checkout']];
   try {
     const file = join(top, path);
     const info = lstatSync(file);
     if (info.isSymbolicLink()) return [[path, readlinkSync(file)]];
-    // WHY: git lists an untracked nested repository as one folder, so its files are walked here.
     if (info.isDirectory()) {
-      const names = readdirSync(file).filter((name) => name.toLowerCase() !== '.git').sort();
+      if (CHECKOUT.test(`${path}/`)) return [[path, 'checkout']];
+      const names = readdirSync(file, { withFileTypes: true }).filter((entry) => !skipped(entry)).map((entry) => entry.name).sort();
       return names.flatMap((name) => stamps(top, `${path.replace(/\/$/, '')}/${name}`));
     }
     return [[path, info.isFile() && info.size <= LARGE ? hash(readFileSync(file)) : `${info.size}:${info.mtimeMs}`]];
-  } catch {
-    return [[path, null]];
+  } catch (error) {
+    return error.code === 'ENOENT' && !path.includes('\uFFFD') ? [] : [[path, null]];
   }
 }
 
