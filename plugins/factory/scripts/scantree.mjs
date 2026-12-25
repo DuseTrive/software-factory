@@ -26,11 +26,20 @@ const provides = (from, file) => !file.split(sep).includes('.git') && existsSync
 export const copyScanned = (from, to) => {
   const held = lstatSync(to, { throwIfNoEntry: false })?.isDirectory() ? entriesUnder(to) : [];
   const extra = held.filter((f) => !provides(from, relative(to, f)));
-  if (extra.length) throw new Error(`these files are not part of what is being installed. Move them elsewhere, then install again:\n${extra.join('\n')}`);
+  if (extra.length) throw new Error(`these files are not part of what is being installed (some may be left over from the previous version), so nothing was copied. Move them elsewhere, then install again:\n${extra.join('\n')}`);
   cpSync(from, to, { recursive: true, filter: (path) => basename(path) !== '.git' });
 };
 
+const refuseLinked = (dir, target) => {
+  let at = dir;
+  for (const part of relative(dir, target).split(sep).filter(Boolean)) {
+    at = join(at, part);
+    if (lstatSync(at, { throwIfNoEntry: false })?.isSymbolicLink()) throw new Error(`${at} is a link. The path to a scanned folder must not contain one; do not install.`);
+  }
+};
+
 export const treeOf = (t, dir) => {
+  for (const p of [t.path, ...(t.scanPaths ?? [])]) if (p) refuseLinked(dir, join(dir, p));
   const h = createHash('sha1').update(`${t.pin}\0${t.commit}\0`);
   const files = [...new Set(scanTargets(t, dir).flatMap(filesUnder))].map((f) => relative(dir, f).split(sep).join('/')).sort();
   for (const f of files) h.update(`${f}\0${createHash('sha256').update(readFileSync(join(dir, f))).digest('hex')}\0`);

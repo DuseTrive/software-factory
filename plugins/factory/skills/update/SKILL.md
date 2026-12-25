@@ -13,7 +13,7 @@ model: sonnet
 Show the output. If it says `up to date`, stop. For each `change` line, read the difference (`git diff --no-index <project file> <matching file under ${CLAUDE_PLUGIN_ROOT}/templates>`; agent templates hold `{{...}}` placeholders; `.claude/settings.json` and `CLAUDE.md` are merged, not copied, so use the rule lines and the factory section). Explain in plain words what gets stricter and what gets looser. Name every `deny rule removed` line, every `hook entry removed` line and any `old rules kept` line.
 
 ## 2. The owner applies
-Applying writes locked files: never run the installer without `--dry-run`, never relock, never use `--retire-old`. Give the owner both blocks for their own terminal (bash or PowerShell 7), in this project's folder. Replace `<installer>` with the full path of `${CLAUDE_PLUGIN_ROOT}/scripts/install.mjs`; their terminal does not have that variable.
+Applying writes locked files: never run the installer without `--dry-run`, never relock, never use `--retire-old`. Give the owner both blocks for their own terminal (bash or PowerShell 7), in this project's folder. Replace `<installer>` with the full path of `${CLAUDE_PLUGIN_ROOT}/scripts/install.mjs`; their terminal does not have that variable. They run both blocks on a feature branch, not on a main branch, because the commit is refused there.
 
 Block 1 stops on a dirty worktree, installs, checks the guards, stages and shows the diff.
 ```sh
