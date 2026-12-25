@@ -1,8 +1,9 @@
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { appendFileSync, mkdirSync } from 'node:fs';
-import { dirname } from 'node:path';
-import { loadConfig, run, tail } from '../../.factory/guard/config.mjs';
-import { block, branchOf, config, git, progressFile, readInput, state, topOf } from './lib.mjs';
+import { appendFileSync, lstatSync, mkdirSync, readFileSync, readlinkSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { canon, loadConfig, run, tail } from '../../.factory/guard/config.mjs';
+import { block, branchOf, config, progressFile, readInput, state, topOf } from './lib.mjs';
 
 const OWNER_ONLY = [
   /^protected\/window expired: run ship\.mjs to relock$/,
@@ -28,17 +29,43 @@ function judge(output, top) {
   return rerun.ok ? { owned: lines.sort() } : { extra: `The project command also fails:\n${tail(rerun.output, 25)}` };
 }
 
+const hash = (data) => createHash('sha256').update(data).digest('hex');
+// WHY: hashing very large untracked files on every stop is slow, so size and time stand in for them.
+const LARGE = 5 * 1024 * 1024;
+
+function stamp(file) {
+  try {
+    const info = lstatSync(file);
+    if (info.isSymbolicLink()) return readlinkSync(file);
+    return info.isFile() && info.size <= LARGE ? hash(readFileSync(file)) : `${info.size}:${info.mtimeMs}`;
+  } catch {
+    return null;
+  }
+}
+
+function treeState(top) {
+  const read = (...args) => {
+    const r = spawnSync('git', args, { cwd: top, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+    return r.status === 0 ? r.stdout : null;
+  };
+  const status = read('status', '--porcelain', '--untracked-files=all');
+  const parts = [status, read('rev-parse', 'HEAD'), read('diff', 'HEAD', '--no-ext-diff', '--no-textconv'), read('ls-files', '--others', '--exclude-standard', '-z')];
+  const stamps = (parts[3] ?? '').split('\0').filter(Boolean).map((path) => stamp(join(top, path)));
+  const known = !parts.includes(null) && !stamps.includes(null);
+  return { clean: status === '', fingerprint: known ? hash(JSON.stringify([parts, stamps])) : '' };
+}
+
 const input = await readInput();
 const top = topOf(input.cwd ?? process.cwd());
 if (!top) process.exit(0);
 
-const dirty = git(top, 'status', '--porcelain');
-const fingerprint = createHash('sha256').update(git(top, 'rev-parse', 'HEAD') + dirty + git(top, 'diff')).digest('hex');
-const green = state(input.session_id, 'verify-green');
-const blocks = state(input.session_id, 'verify-blocks');
-const reported = state(input.session_id, 'verify-owner');
-if (dirty === '') reported.set('');
-if (dirty === '' || green.get() === fingerprint) process.exit(0);
+const { clean, fingerprint } = treeState(top);
+const scope = `${input.session_id ?? 'none'}-${hash(canon(top)).slice(0, 16)}`;
+const green = state(scope, 'verify-green');
+const blocks = state(scope, 'verify-blocks');
+const reported = state(scope, 'verify-owner');
+if (clean) reported.set('');
+if (clean || (fingerprint && green.get() === fingerprint)) process.exit(0);
 
 const result = run([process.execPath, '.factory/guard/verify.mjs', '--fast'], { cwd: top });
 if (result.ok) {
@@ -50,7 +77,7 @@ if (result.ok) {
 const { owned, extra } = judge(result.output, top);
 if (owned) {
   blocks.set(0);
-  const key = createHash('sha256').update(owned.join('\n')).digest('hex');
+  const key = hash(owned.join('\n'));
   if (reported.get() === key) process.exit(0);
   reported.set(key);
   block(`verify-gate: only the owner can fix this: report it, then stop.\n${owned.join('\n')}`);

@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
-import { resolve } from 'node:path';
+import { existsSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { canon, matcher, relative } from '../../.factory/guard/config.mjs';
 import { isProtected } from '../../.factory/guard/protected.mjs';
 import { windowAllows } from '../../.factory/guard/window.mjs';
@@ -25,12 +26,29 @@ const RULES = [
   ['relock', /protected\.mjs[^\n]*--relock|checks\.mjs[^\n]*--baseline|factory[:-]relock/, `Only ${config.owner} relocks or rewrites the baseline, in their own terminal.`],
   ['retire-old', /install\.mjs[^\n]*--retire-old/, `Only ${config.owner} drops old rules, in their own terminal.`],
 ];
-const plain = command.replace(/["'`\\]/g, '');
-for (const [id, re, why] of RULES) if (re.test(command) || re.test(plain)) block(`guard-bash/${id}: ${why}`);
+const unquoted = (text) => text.replace(/["'`\\]/g, '');
+const plain = unquoted(command);
+const FLAG = String.raw`(?:--paginate|(?:--jq|-q)(?:[ \t]+|=)(?:'[^']*'|"[^"$\x60\\]*"|[\w.\[\]]+)|2>&1|2>\/dev\/null)`;
+const PULL = String.raw`\/?repos\/[\w.{}-]+\/[\w.{}-]+\/pulls\/\d+\/(?:comments|reviews)`;
+const TARGET = `(?:'${PULL}(?:\\?[\\w=&]*)?'|"${PULL}(?:\\?[\\w=&]*)?"|${PULL}(?:\\?[\\w=]*)?)`;
+const PLAIN_READ = new RegExp(String.raw`(?<=(?:^|[;&|\n])[ \t]*)gh[ \t]+api(?:[ \t]+${FLAG})*[ \t]+${TARGET}(?:[ \t]+${FLAG})*(?=[ \t]*(?:$|[;\n|]|&&))`);
+const oneRead = plain.match(/\bgh\s+api\b/g)?.length === 1 && !/graphql/i.test(plain);
+for (const [id, re, why] of RULES) {
+  const text = id === 'pr-rebase' && oneRead ? command.replace(PLAIN_READ, ' ') : command;
+  if (re.test(text) || re.test(unquoted(text))) block(`guard-bash/${id}: ${why}`);
+}
 
 const MERGE = /\b(pr|mr)\s+merge\b/;
-const bare = plain.replace(/\s(-R|--repo)[=\s]+\S+/g, '');
-const merging = MERGE.test(bare) || MERGE.test(command);
+const noRepo = (text) => text.replace(/\s(?:-R[=\s]*|--repo[=\s]+)(?:"[^"]*"|'[^']*'|\S+)/g, '');
+const SEARCH_FLAGS = new Set(['-n', '-i', '-l', '-r', '-E', '-F', '-w', '-c', '-e', '-Pattern', '-Path', '-SimpleMatch']);
+function pureSearch(text) {
+  if (/[;&|<>`$(){},\\]|[^\t\x20-\x7e]/.test(text)) return false;
+  if (!/^(grep|rg|git\s+grep|Select-String)\s/.test(unquoted(text).trim())) return false;
+  const views = [text, unquoted(text), text.replace(/["']/g, ' ')];
+  return views.every((view) => view.split(/\s+/).every((word) => !word.startsWith('-') || SEARCH_FLAGS.has(word) || /^-[nilrEFwc]+$/.test(word)));
+}
+const searching = pureSearch(command);
+const merging = !searching && [command, plain].some((text) => MERGE.test(noRepo(text)) || MERGE.test(text));
 if (agent && merging) block('guard-bash/agent-merge: agents never merge a pull request. Report back; the owner merges.');
 
 const ATTACK = /(^|[\s;|&(\/])(sqlmap|nuclei|nikto|ffuf|gobuster|feroxbuster|dirb|dirsearch|wfuzz|hydra|medusa|nmap|masscan|rustscan|zap-(baseline|full-scan|api-scan)(\.py)?|zap\.sh|zaproxy|wapiti|commix|dalfox|arjun|katana|ptai|msfconsole|msfvenom|metasploit|burpsuite|schemathesis|restler)\b/;
@@ -70,7 +88,31 @@ if (WRITERS.test(command)) {
   if (hit) block(`guard-bash/protected: the command may write to the locked path ${hit}. ${CHANGE}${lockedHelp()}`);
 }
 
-if (merging || /unlock\.mjs/.test(plain) || /unlock\.mjs/.test(command)) {
-  const permissionDecisionReason = merging ? `Merging a pull request is ${config.owner}'s call.` : `Opening an unlock window is ${config.owner}'s call.`;
+const lockedAt = (dir) => Boolean(dir) && existsSync(join(dir, '.factory', 'protected.lock'));
+
+function rewritesLocked(segment) {
+  const words = segment.replace(/["'`]/g, '');
+  const named = /(^|[\s/\\=])install\.mjs(?![\w.-])/i;
+  if (!named.test(words) && !named.test(words.replace(/\\/g, ''))) return false;
+  if (pureSearch(segment)) return false;
+  if (!/[$`(){}<>]/.test(segment) && /^\s*(cat|head|tail|wc|ls|diff|Get-Content|git\s+(add|blame|commit|diff|log|show|status))\s/.test(words)) return false;
+  const bare = segment.replace(/'[^']*'|"[^"]*"/g, '_');
+  if (!/[#<>]|\\[\s"']/.test(segment) && /\s--dry-run(\s|$)/.test(bare)) return false;
+  const given = segment.match(/--project[ \t]+("[^"]*"|'[^']*'|\S+)/)?.[1].replace(/^["']|["']$/g, '');
+  if (given && /^~|[$`%]/.test(given)) return true;
+  const target = given && resolve(cwd, process.platform === 'win32' ? given.replace(/^\/([a-z])(?=\/|$)/i, '$1:') : given);
+  return [cwd, topOf(cwd), target].some(lockedAt);
+}
+
+const syntaxCheck = /^node --check (?!-)[\w./:-]+$/.test(command);
+const installing = !syntaxCheck && command.replace(/[\\`]\r?\n/g, ' ').replace(/\s2>(&1|\/dev\/null)(?=\s|$)/g, ' ').split(/[;&|\n]/).some(rewritesLocked);
+const unlocking = !searching && (/unlock\.mjs/.test(plain) || /unlock\.mjs/.test(command));
+const asks = [
+  merging && `Merging a pull request is ${config.owner}'s call.`,
+  unlocking && `Opening an unlock window is ${config.owner}'s call.`,
+  installing && `Running the installer rewrites the guard, hooks and settings: ${config.owner}'s call.`,
+].filter(Boolean);
+if (asks.length) {
+  const permissionDecisionReason = asks.join(' ');
   console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason } }));
 }

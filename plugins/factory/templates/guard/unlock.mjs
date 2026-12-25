@@ -14,7 +14,7 @@ if (isEntry(import.meta.url)) {
   const minutes = /^\d+$/.test(given ?? '') ? Number(given) : 0;
   const r = spawnSync('git', ['branch', '--show-current'], { cwd: ROOT, encoding: 'utf8' });
   const branch = r.status === 0 ? r.stdout.trim() : '';
-  const listed = spawnSync('git', ['ls-files', '--', WINDOW], { cwd: ROOT, encoding: 'utf8' });
+  const listed = spawnSync('git', ['ls-files', '--', `:(icase)${WINDOW}`], { cwd: ROOT, encoding: 'utf8' });
   if (r.status !== 0) fail('this is not a git repository.');
   else if (!branch) fail('no branch is checked out. Switch to a feature branch.');
   else if (loadConfig(ROOT).mainBranches.includes(branch)) fail(`${branch} is a main branch. Switch to a feature branch in a worktree.`);
