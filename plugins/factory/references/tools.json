@@ -128,17 +128,11 @@
       "tier": "required",
       "for": "reframe and sharpen in discover; architect, interrogate, tdd, blast-radius later",
       "repo": "cursor/plugins",
-      "pin": "21fd23b",
+      "pin": "3f7f415",
       "marketplace": "cursor-plugins",
       "plugin": "pstack",
-      "commit": "21fd23b108e61ccfbc99f48a07a3168dbec8e052",
-      "path": "harness/pstack/claude-code",
-      "scan": {
-        "tree": "345e9e6a7408d5ef3c5467b141ca678be1854231",
-        "clean": false,
-        "scanner": "skillspector 2.14.0 --no-llm",
-        "date": "2026-12-19"
-      }
+      "commit": "3f7f415a493a0d5d42c8a178469f0146e8e7f6a1",
+      "path": "harness/pstack/claude-code"
     },
     {
       "name": "gstack",
@@ -146,13 +140,13 @@
       "tier": "optional",
       "for": "office-hours, plan reviews, review, qa, cso, diagram, make-pdf",
       "repo": "garrytan/gstack",
-      "pin": "v1.113.1.0",
+      "pin": "v1.114.1.0",
       "marketplace": "gstack",
       "plugin": "gstack",
       "needs": [
         "bun"
       ],
-      "commit": "5f8995cc2232539f9e991e1f7c05064f63d2663a"
+      "commit": "776333f4c14db6332e00257129283d2199e36df2"
     },
     {
       "name": "tokeneconomizer",
@@ -177,10 +171,10 @@
       "tier": "optional",
       "for": "Word, PDF, slides and spreadsheets in /factory:docs",
       "repo": "anthropics/skills",
-      "pin": "c82f95b",
+      "pin": "719bc4d",
       "marketplace": "anthropic-agent-skills",
       "plugin": "document-skills",
-      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0"
+      "commit": "719bc4d770751e89b8937629f83a2f87bcdef070"
     },
     {
       "name": "doc-coauthoring",
@@ -188,15 +182,9 @@
       "tier": "optional",
       "for": "proposals and specs in /factory:docs",
       "repo": "anthropics/skills",
-      "pin": "c82f95b",
+      "pin": "719bc4d",
       "path": "skills/doc-coauthoring",
-      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
-      "scan": {
-        "tree": "d9df960e61fe2bafe9183e37de6f9f6b73b74087",
-        "clean": true,
-        "scanner": "skillspector 2.14.0 --no-llm",
-        "date": "2026-12-19"
-      }
+      "commit": "719bc4d770751e89b8937629f83a2f87bcdef070"
     },
     {
       "name": "frontend-design",
@@ -205,9 +193,9 @@
       "when": "ui",
       "for": "visual direction when building or reshaping a UI",
       "repo": "anthropics/skills",
-      "pin": "c82f95b",
+      "pin": "719bc4d",
       "path": "skills/frontend-design",
-      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0"
+      "commit": "719bc4d770751e89b8937629f83a2f87bcdef070"
     },
     {
       "name": "web-design-guidelines",
@@ -248,9 +236,9 @@
       "tier": "optional",
       "for": "threat model, branch security review, release audit",
       "repo": "cloudflare/security-audit-skill",
-      "pin": "15939b9e",
+      "pin": "ff8913c",
       "path": "skills/security-audit",
-      "commit": "15939b9ecd55c2dcf402c1fb053d370ac94da467"
+      "commit": "ff8913ca900023b4b50b7d0db54fb9c321d7d29f"
     },
     {
       "name": "drawio-skill",
@@ -258,15 +246,9 @@
       "tier": "optional",
       "for": "editable architecture diagrams (needs the draw.io desktop app)",
       "repo": "Agents365-ai/drawio-skill",
-      "pin": "v3.5.1",
+      "pin": "v3.6.2",
       "path": "skills/drawio-skill",
-      "commit": "bb6b351ea78e1ec8d97590050b3cd31cf2718df4",
-      "scan": {
-        "tree": "2aa50433918f2201ea1ab204d363a5571b5cff8f",
-        "clean": false,
-        "scanner": "skillspector 2.14.0 --no-llm",
-        "date": "2026-12-19"
-      }
+      "commit": "0ec0897c28f39a4d73f0e449d261a32c3658be06"
     }
   ]
 }

@@ -11,7 +11,7 @@ Names differ by install. pstack in Claude Code is `/pstack:<skill>`. gstack is `
 
 ## Which skills run by themselves
 
-Checked 2026-12-19 against each skill's own `disable-model-invocation` flag (pstack 21fd23b, gstack v1.113.1.0).
+Checked 2026-12-19 against each skill's own `disable-model-invocation` flag (pstack 21fd23b, gstack v1.113.1.0). That check covers only those versions: the newer pins in `tools.json` (pstack 3f7f415, gstack v1.114.1.0) have not been checked yet.
 
 **pstack: nothing runs by itself.** Every pstack skill except `setup-pstack` is user-typed only, and `setup-pstack` is never run by the factory. The Skill tool refuses them, so the factory uses the fallback column and asks the owner to type the command when it matters. Only two pstack agents can be started by the factory: `poteto-agent` (a delegated task, only inside `/poteto-mode`) and `comment-sicko` (comment cleanup, on a branch).
 
