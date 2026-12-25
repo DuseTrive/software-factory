@@ -30,11 +30,11 @@
  ".factory/guard/window.mjs": "9be30d50c68fe84fdbaa2f52c5fb9334105e72f2bde06d59a9abb97ee7814597",
  ".githooks/pre-commit": "596139ff354b8cec740e110e8ff932ad57645d3094625642b7994181896a783d",
  ".githooks/pre-push": "a589f94d39890500a9a83e2142c29240da833adb3d6f3a415f3cbbe2d05d5080",
- ".github/workflows/ci.yml": "63fa66e2d8a0d568a7603822d57138bdc676c321ba6a08ff15c165324e4c068b",
- ".github/workflows/factory.yml": "971b00318883c3121fe75b68409f8b9a5d3acaa9057dbddb57f9afebc4763a70",
+ ".github/workflows/ci.yml": "1314b48c70549fa4d3cd6335d6209cc80637633926cea2f053c35ce3f7e859ca",
+ ".github/workflows/factory.yml": "f4e9fede0913298109e20e08d1b9d9b18496087cb88e4c3b9124ae443787896b",
  "docs/factory/03-flows.md": "dbf6ae931d90807d4d51c27760205f7f40ad78038c2faf4da3d9cbd315396549",
  "docs/factory/04-security.md": "0df386fe074adaeb55211f5915bf4664fadc1f1024c293da4ec1d934c8c7bb94",
- "docs/factory/05-guardrails.md": "f299e61553384bfd73d42186809741a32a376f64f04de79318d52955ed7be823",
+ "docs/factory/05-guardrails.md": "ee568a70cdee41219e9ba88b09e8cb388a1c75c6f9213b2f646d605136723ac7",
  "docs/factory/SELFTEST.md": "12e02d2d3f8a438c083504b2bb0bee16dfcfcc9d07293f4c45d48202e9547cbb",
  "scripts/freshness.mjs": "7e71bd814484041f17f7a678f7a8ff62dac13ba6db5cf194a13300c5118739b3"
 }
