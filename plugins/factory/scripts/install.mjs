@@ -88,13 +88,13 @@ function copyDir(put, from, to, config, { renderMd = false, executable = false }
   }
 }
 
-const OWN_HOOK = new RegExp(`/\\.claude/hooks/(${readdirSync(join(TEMPLATES, 'hooks')).map((n) => n.replaceAll('.', '\\.')).join('|')})(?![\\w.-])`);
+const OWN_HOOK = new RegExp(`\\$(?:CLAUDE_PROJECT_DIR|\\{CLAUDE_PROJECT_DIR\\})"?/\\.claude/hooks/(${readdirSync(join(TEMPLATES, 'hooks')).map((n) => n.replaceAll('.', '\\.')).join('|')})(?![\\w.-])`);
 
 function replaceHooks(existing, event, entries, removed) {
-  const back = new Set(entries.flatMap((e) => e.hooks.map((h) => `${e.matcher} ${h.command}`)));
+  const back = new Set(entries.flatMap((e) => e.hooks.map((h) => `${e.matcher ?? ''} ${h.command}`)));
   const kept = existing.flatMap((e) => {
     const own = (e.hooks ?? []).filter((h) => OWN_HOOK.test(String(h.command)));
-    removed.push(...own.filter((h) => !back.has(`${e.matcher} ${h.command}`)).map((h) => `${event}${e.matcher ? ` [${e.matcher}]` : ''}: ${h.command}`));
+    removed.push(...own.filter((h) => !back.has(`${e.matcher ?? ''} ${h.command}`)).map((h) => `${event}${e.matcher ? ` [${e.matcher}]` : ''}: ${h.command}`));
     if (!own.length) return [e];
     const rest = e.hooks.filter((h) => !own.includes(h));
     return rest.length ? [{ ...e, hooks: rest }] : [];
