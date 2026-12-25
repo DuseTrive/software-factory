@@ -39,8 +39,16 @@ for (const [id, re, why] of RULES) {
 }
 
 const MERGE = /\b(pr|mr)\s+merge\b/;
-const bare = plain.replace(/\s(-R|--repo)[=\s]+\S+/g, '');
-const merging = MERGE.test(bare) || MERGE.test(command);
+const noRepo = (text) => text.replace(/\s(?:-R[=\s]*|--repo[=\s]+)(?:"[^"]*"|'[^']*'|\S+)/g, '');
+const SEARCH_FLAGS = new Set(['-n', '-i', '-l', '-r', '-E', '-F', '-w', '-c', '-e', '-Pattern', '-Path', '-SimpleMatch']);
+function pureSearch(text) {
+  if (/[;&|<>`$(){},\\]|[^\t\x20-\x7e]/.test(text)) return false;
+  if (!/^(grep|rg|git\s+grep|Select-String)\s/.test(unquoted(text).trim())) return false;
+  const views = [text, unquoted(text), text.replace(/["']/g, ' ')];
+  return views.every((view) => view.split(/\s+/).every((word) => !word.startsWith('-') || SEARCH_FLAGS.has(word)));
+}
+const searching = pureSearch(command);
+const merging = !searching && [command, plain].some((text) => MERGE.test(noRepo(text)) || MERGE.test(text));
 if (agent && merging) block('guard-bash/agent-merge: agents never merge a pull request. Report back; the owner merges.');
 
 const ATTACK = /(^|[\s;|&(\/])(sqlmap|nuclei|nikto|ffuf|gobuster|feroxbuster|dirb|dirsearch|wfuzz|hydra|medusa|nmap|masscan|rustscan|zap-(baseline|full-scan|api-scan)(\.py)?|zap\.sh|zaproxy|wapiti|commix|dalfox|arjun|katana|ptai|msfconsole|msfvenom|metasploit|burpsuite|schemathesis|restler)\b/;
@@ -95,7 +103,7 @@ function rewritesLocked(segment) {
 }
 
 const installing = command.replace(/[\\`]\r?\n/g, ' ').split(/[;&|\n]/).some(rewritesLocked);
-const unlocking = /unlock\.mjs/.test(plain) || /unlock\.mjs/.test(command);
+const unlocking = !searching && (/unlock\.mjs/.test(plain) || /unlock\.mjs/.test(command));
 const asks = [
   merging && `Merging a pull request is ${config.owner}'s call.`,
   unlocking && `Opening an unlock window is ${config.owner}'s call.`,

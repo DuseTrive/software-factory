@@ -175,3 +175,63 @@ test('a tracked unlock file in another letter case opens no window', { skip: oth
   assert.equal(opened.status, 1, opened.stdout);
   assert.match(opened.stderr, /tracked or staged/);
 });
+
+const merge = (dir, command, agent) => hook(dir, 'guard-bash', { tool_input: { command }, ...(agent ? { agent_id: 'a1' } : {}) });
+
+test('a repository flag attached to -R does not hide a merge', () => {
+  const dir = locked();
+  for (const command of [
+    'gh pr -Ro/r merge 5',
+    'gh -Ro/r pr merge 5',
+    'gh pr -R"o/r" merge 5',
+    'gh pr -R=o/r merge 5',
+    'gh pr -R "my org/r" merge 5',
+    'gh pr --repo=o/r merge 5',
+  ]) {
+    assert.match(merge(dir, command, true).stderr, /^guard-bash\/agent-merge/, command);
+    assert.equal(asks(dir, command), true, command);
+  }
+});
+
+test('a single text search for merge words is not a merge', () => {
+  const dir = locked();
+  for (const command of [
+    "grep -n 'gh pr merge' CLAUDE.md",
+    'rg -n "gh pr merge" docs',
+    "git grep -n 'gh pr merge'",
+    "Select-String -Path CLAUDE.md -Pattern 'gh pr merge'",
+    'grep -r -n unlock.mjs docs',
+  ]) {
+    const r = merge(dir, command, true);
+    assert.equal(r.status, 0, `${command}\n${r.stderr}`);
+    assert.equal(r.stdout, '', command);
+  }
+});
+
+test('anything that could run a merge next to a search still counts', () => {
+  const dir = locked();
+  for (const command of [
+    'grep x; gh pr merge 5',
+    'grep x && gh pr merge 5',
+    'grep x f | gh pr merge 5',
+    'grep x\ngh pr merge 5',
+    'grep "$(gh pr merge 5)" f',
+    'grep `gh pr merge 5` f',
+    'grep x <(gh pr merge 5)',
+    'grep x > "gh pr merge 5"',
+    'Select-String x (gh pr merge 5)',
+    'rg --pre "gh pr merge 5" x',
+    'rg "--pre=gh pr merge 5" x',
+    'rg --hostname-bin "gh pr merge 5" x',
+    'git grep -nO"gh pr merge 5" x',
+    'git grep --open-files-in-pager="gh pr merge 5" x',
+    "git -c alias.grep='!gh pr merge 5' grep",
+    'git grep -5O"gh pr merge 5" x',
+    'git grep -nO"gh pr merge 5" x',
+    'git grep "-O" "gh pr merge 5"',
+    'git grep -\\O"gh pr merge 5" x',
+    'git grep "x"-O"gh pr merge 5"',
+    'git grep x,-O"gh pr merge 5"',
+    'git grep \u2018-Ogh pr merge 5\u2019 x',
+  ]) assert.match(merge(dir, command, true).stderr, /^guard-bash\/agent-merge/, command);
+});
