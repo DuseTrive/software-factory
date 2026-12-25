@@ -36,7 +36,7 @@ Threat model written by the fallback in the routing page (STRIDE per trust bound
 6. Lessons pass the scrubber and the owner's approval before they leave a project (T5).
 7. Every outside skill and every update of one is scanned with SkillSpector and read by the owner before install; the factory never installs one itself (T6, T8).
 8. The freshness job only opens an issue; it never changes a pin or installs anything (T8).
-9. Main is protected: pull request and the owner's approval required; the owner merges (T7).
+9. Main is protected: pull request and the owner's approval required; the owner approves each merge (T7)
 10. Programs are spawned with argument lists, never through a shell built from strings.
 11. Secrets: none are needed. `.env*`, keys and certificates are denied to Read. CI uses only the built-in `github.token`, with `contents: read` and, for the freshness job, `issues: write`.
 

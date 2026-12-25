@@ -9,7 +9,7 @@ const script = join(import.meta.dirname, '..', 'plugins', 'factory', 'scripts', 
 const proj = () => {
   const dir = mkdtempSync(join(tmpdir(), 'factory progress '));
   mkdirSync(join(dir, 'docs', 'factory'), { recursive: true });
-  writeFileSync(join(dir, 'docs', 'factory', '03-flows.md'), '# Flows\n\n## Place an order\n\n## Cancel an order\n');
+  writeFileSync(join(dir, 'docs', 'factory', '03-flows.md'), '# Flows\n\n## Place an order\nTrigger: a\n\n## Cancel an order\nTrigger: b\n');
   return dir;
 };
 const run = (dir, ...args) => spawnSync(process.execPath, [script, ...args, '--project', dir], { encoding: 'utf8', env: { ...process.env, FACTORY_TODAY: '2026-12-19' } });

@@ -19,7 +19,7 @@ No language or framework is assumed. The factory first gets the project explaine
 | Any time | `/factory:change` | Ask to change something locked. Only you can approve and relock |
 | Any time | `/factory:learn` | Send a general lesson back to this repository, tagged, for future projects |
 | Every message | `/factory:mean` | Reads what you meant despite spelling and grammar slips, shows "Read as: ..." when it matters, sharpens task requests, and keeps your patterns on this device only |
-| Owner, terminal | `node .factory/guard/merge.mjs <pr>` | Checks labels, waits for every check to pass, asks you to type the PR number, then merges that exact commit. Agents are blocked from running it |
+| Owner, terminal | `node .factory/guard/ship.mjs [pr]` | One command: shows what changed, asks you to type the PR number once, relocks and pushes the lock if needed, adds the approval labels, waits for every check, merges. `merge.mjs <pr>` does only the checks and the merge. Agents are blocked from both |
 
 `/factory:start` tells you which stage a project is in and carries on from there.
 
@@ -34,7 +34,7 @@ Needs Node 26 or newer (the latest LTS) and git. The guard has no other dependen
 
 ## What gets locked, and how
 
-After stage 3 an agent cannot edit: `CLAUDE.md`, `.claude/settings.json`, hooks and agents, `.factory/`, `docs/factory/` (brief, stack, flows, security, guardrails), git hooks, CI workflows, the flow tests, and whatever else the project lists (linter, type-check and test configs).
+After stage 3 an agent cannot edit: `.claude/settings.json`, `.claude/hooks/`, `.claude/agents/`, `.factory/`, `docs/factory/03-flows.md`, `04-security.md` and `05-guardrails.md`, `SELFTEST.md`, git hooks, CI workflows, the flow tests, and whatever else the project lists. `CLAUDE.md`, the brief, the stack and testing documents are not locked. To change a locked file, tell the agent to unlock: it runs `node .factory/guard/unlock.mjs`, you approve the prompt, the window stays open 30 minutes on your branch (never on main), and `ship.mjs` relocks when you merge.
 
 - Edit and shell hooks block writes to those paths, work on a main branch, force pushes, hook bypasses, merges and relocks.
 - `.factory/protected.lock` holds a hash of every locked file. The guard fails if one differs. Only you run the relock, in your own terminal.

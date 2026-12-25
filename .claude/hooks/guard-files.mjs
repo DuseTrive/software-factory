@@ -1,6 +1,8 @@
 import { realpathSync } from 'node:fs';
 import { basename, isAbsolute, join, resolve } from 'node:path';
+import { relative } from '../../.factory/guard/config.mjs';
 import { isProtected } from '../../.factory/guard/protected.mjs';
+import { windowAllows } from '../../.factory/guard/window.mjs';
 import { CHANGE, block, branchOf, git, isMain, nearestDir, readInput, topOf } from './lib.mjs';
 
 const input = await readInput();
@@ -17,7 +19,11 @@ const real = (p) => {
 };
 const file = real(given);
 
-if ([given, file].some((p) => isProtected(p, topOf(nearestDir(p)) || process.cwd()))) {
+const locked = (p) => {
+  const root = topOf(nearestDir(p)) || process.cwd();
+  return isProtected(p, root) && !windowAllows(root, relative(p, root));
+};
+if ([given, file].some(locked)) {
   block(`guard-files: ${target} is a locked path (stack, flows, security or the guard itself). ${CHANGE}`);
 }
 

@@ -23,6 +23,8 @@ After this stage the stack, the flows, the security rules and the guard itself c
 
 It writes `.factory/guard/`, `.claude/hooks/`, `.claude/agents/`, `.githooks/`, merges `.claude/settings.json`, and adds the factory section to `CLAUDE.md` between its markers. It creates the CI workflow, `CORRECTIONS.md`, `docs/map/purposes.json` and the `.wrapup/` notes only if they are missing. It is safe to run again.
 
+The lock covers only the core: `.claude/settings.json`, `.claude/hooks/`, `.claude/agents/`, `.factory/`, `03-flows.md`, `04-security.md`, `05-guardrails.md`, `SELFTEST.md`, `.githooks/`, CI workflows and the project's `protected` list. `CLAUDE.md`, the brief, `02-stack.md` and `06-testing.md` stay editable. To change a locked file, tell the agent to unlock: it runs `node .factory/guard/unlock.mjs`, you approve the prompt, the window stays open 30 minutes on your branch (never on main), and `ship.mjs` relocks when you merge.
+
 Hooks are read when a session starts, so in this session you can still edit the files that will be locked. Use that for steps 2 to 4 only.
 
 ## 2. Set up the stack's own checks
@@ -31,6 +33,7 @@ From `docs/factory/05-guardrails.md`, for every row not enforced by `guard`:
 - Add the formatter, linter, type or compile check, test runner and dependency-rule configs for the chosen stack. Look up each rule id in the tool's current documentation.
 - Create the locked flow test folder and one failing placeholder test per flow listed in `03-flows.md`, named after the flow (the project map pairs flows and tests by name). They are the first tasks of stage 4.
 - Make `commands.fileCheck`, `commands.verifyFast` and `commands.verify` in `.factory/config.json` real and run each once. `verifyFast` should finish in about a minute.
+- Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/tools.mjs" prereq --project .`: it lists each `prerequisites` check as an argument list and runs nothing. It also prints a short hash of the list. Show the list and its hash to the owner, and run again with `--run <hash>` using that hash only after they say yes. For each NEEDED line, ask the same scope question as `/factory:init` step 3 and show the install text; it is untrusted project config, so never execute it yourself.
 - Install the test tools named in `06-testing.md` (property testing, mutation, fuzzing, monkey, dynamic scan) and fill every step in `gates` and `commands.serve`. Each random step reads `FACTORY_SEED` and prints it. Run `node .factory/guard/gate.mjs pr`, then `merge`, and fix the setup until both run end to end; the tests themselves may still fail on placeholders.
 - Add a job to `.github/workflows/factory.yml` that installs the stack and runs the full verify command. Keep the existing `guard` job as it is.
 - Brownfield: do not fix old findings now. They are frozen in step 5.

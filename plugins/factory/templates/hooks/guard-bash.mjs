@@ -1,7 +1,9 @@
+import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
-import { matcher } from '../../.factory/guard/config.mjs';
+import { canon, matcher, relative } from '../../.factory/guard/config.mjs';
 import { isProtected } from '../../.factory/guard/protected.mjs';
-import { CHANGE, block, branchOf, config, isMain, readInput, topOf } from './lib.mjs';
+import { windowAllows } from '../../.factory/guard/window.mjs';
+import { CHANGE, block, branchOf, config, isMain, nearestDir, readInput, topOf } from './lib.mjs';
 
 const input = await readInput();
 const command = String(input.tool_input?.command ?? '');
@@ -17,11 +19,13 @@ const RULES = [
   ['branch-delete', /\bgit\b[^\n;|&]*\bbranch\b[^\n;|&]*(\s-D\b|--delete\s+--force|--force\s+--delete)/, 'No git branch -D. Use -d on a merged branch.'],
   ['worktree-force', /\bgit\b[^\n;|&]*\bworktree\s+remove\b[^\n;|&]*(--force|\s-f\b)/, 'No forced worktree removal.'],
   ['clean', /\bgit\b[^\n;|&]*\bclean\b[^\n;|&]*\s-[a-z]*[fx]/, 'No git clean -f or -x.'],
-  ['pr-merge', /\bgh\s+pr\s+merge\b|\baz\s+repos\s+pr\s+update\b[^\n]*auto-complete|\bgh\s+api\b[^\n]*\/merge\b|\bglab\s+mr\s+merge\b|guard[\\/]merge\.mjs/, `Never merge a pull request: ${config.owner} merges.`],
+  ['pr-merge', /\baz\s+repos\s+pr\s+update\b[^\n]*auto-complete|\bgh\s+api\b[^\n]*\/merge\b|\bglab\s+mr\s+merge\b|guard[\\/](merge|ship)\.mjs/, `Never merge a pull request: ${config.owner} merges.`],
+  ['pr-rebase', /\bgh\s+pr\s+edit\b[^\n;|&]*(--base|\s-B)|\bgh\s+api\b[^\n]*(\/pulls\b|graphql)/, 'Never change a pull request base or touch pull requests through gh api: the base decides who may merge it.'],
   ['env-read', /(^|[\s/\\'"=:<(`])\.env([\w.-]*)(?![\w])/i, 'Never read .env files: local secrets stay out of the session.'],
   ['relock', /protected\.mjs[^\n]*--relock|checks\.mjs[^\n]*--baseline|factory[:-]relock/, `Only ${config.owner} relocks or rewrites the baseline, in their own terminal.`],
 ];
-for (const [id, re, why] of RULES) if (re.test(command)) block(`guard-bash/${id}: ${why}`);
+const plain = command.replace(/["'`\\]/g, '');
+for (const [id, re, why] of RULES) if (re.test(command) || re.test(plain)) block(`guard-bash/${id}: ${why}`);
 
 const ATTACK = /(^|[\s;|&(\/])(sqlmap|nuclei|nikto|ffuf|gobuster|feroxbuster|dirb|dirsearch|wfuzz|hydra|medusa|nmap|masscan|rustscan|zap-(baseline|full-scan|api-scan)(\.py)?|zap\.sh|zaproxy|wapiti|commix|dalfox|arjun|katana|ptai|msfconsole|msfvenom|metasploit|burpsuite|schemathesis|restler)\b/;
 if (ATTACK.test(command)) {
@@ -49,6 +53,13 @@ const WRITERS = /(^|[\s;|&(])(sed\s+-i|perl\s+-[a-z]*i|tee|mv|cp|rm|rmdir|trunca
 if (WRITERS.test(command)) {
   const root = topOf(cwd) || cwd;
   const tokens = command.split(/[\s"'`;|&()<>=,]+/).filter((t) => /[\w.]/.test(t) && !t.startsWith('-'));
-  const hit = tokens.find((t) => isProtected(resolve(cwd, t), root));
+  const locked = (p) => {
+    const r = topOf(nearestDir(p)) || root;
+    if (!isProtected(p, r)) return false;
+    const norm = (x) => canon(x).replace(/\\/g, '/').toLowerCase();
+    const inside = norm(p).startsWith(`${norm(r)}/`);
+    return !(inside && windowAllows(r, relative(p, r)));
+  };
+  const hit = tokens.find((t) => locked(resolve(cwd, t)));
   if (hit) block(`guard-bash/protected: the command may write to the locked path ${hit}. ${CHANGE}`);
 }

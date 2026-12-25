@@ -20,34 +20,39 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 
 | File | Lines | Purpose | Symbols |
 | --- | --- | --- | --- |
-| `install.mjs` | 163 |  | render, mergeSettings, mergeClaudeMd, dependabotConfig, install |
+| `install.mjs` | 171 |  | render, mergeSettings, mergeClaudeMd, dependabotConfig, install |
 | `learnings.mjs` | 163 |  | parse, load, find, privateTerms, scrub, writeIndex |
-| `mean.mjs` | 63 |  | patternsFile, load, add, isTask, guide |
-| `progress.mjs` | 134 |  | PLAN, parse, score, summary, refresh, addItem, setState, moveItem, seed |
-| `tools.mjs` | 229 |  | MANIFEST, SCOPES, which, sourceDir, scanRecord, skillTarget, detect, check, fetchTool, treeOf, knownScan, scanTool |
+| `mean.mjs` | 64 |  | patternsFile, load, add, isTask, guide |
+| `prereq.mjs` | 34 |  | prerequisites, prereqHash, runPrereqs |
+| `progress.mjs` | 135 |  | PLAN, parse, score, summary, refresh, addItem, setState, moveItem, seed |
+| `tools.mjs` | 244 |  | MANIFEST, SCOPES, which, sourceDir, scanRecord, skillTarget, detect, check, fetchTool, treeOf, knownScan, scanTargets |
+| `watch.mjs` | 72 |  | verdict, apply |
 
 ## plugins/factory/templates/guard
 
 | File | Lines | Purpose | Symbols |
 | --- | --- | --- | --- |
 | `checks.mjs` | 117 |  | BASELINE, isTest, isChecked, countMarkers, sourceFiles, countComments, checkText, readBaseline, checkFiles, makeBaseline |
-| `config.mjs` | 106 |  | ROOT, MAX_OUTPUT, BUILTIN_PROTECTED, POLICY_ROOT, loadConfig, toRegex, matcher, canon, relative, run, tail, isEntry |
+| `config.mjs` | 110 |  | ROOT, MAX_OUTPUT, BUILTIN_PROTECTED, POLICY_ROOT, loadConfig, toRegex, matcher, canon, relative, run, tail, isEntry |
 | `gate.mjs` | 79 |  | GATES, REPORTS, stepsFor, runGate, report |
 | `map.mjs` | 82 |  | MAP, PURPOSES, symbolsOf, render, checkMap, writeMap |
 | `merge.mjs` | 56 |  | problems |
-| `protected.mjs` | 75 |  | LOCK, isProtected, snapshot, diffLock, changedSince, checkLock |
+| `protected.mjs` | 86 |  | LOCK, isProtected, snapshot, diffLock, changedSince, checkLock, lockReport |
 | `readme.mjs` | 21 |  | readmeFinding |
 | `review-size.mjs` | 43 |  | defaultBase, diffSize |
-| `selftest.mjs` | 82 |  | CASES, runSelftest |
-| `verify.mjs` | 46 |  | checkCorrections, builtin |
+| `selftest.mjs` | 88 |  | CASES, runSelftest |
+| `ship.mjs` | 86 |  | plan |
+| `unlock.mjs` | 28 |  |  |
+| `verify.mjs` | 50 |  | checkCorrections, builtin |
+| `window.mjs` | 43 |  | WINDOW, readWindow, windowAllows |
 
 ## plugins/factory/templates/hooks
 
 | File | Lines | Purpose | Symbols |
 | --- | --- | --- | --- |
 | `fast-check.mjs` | 25 |  |  |
-| `guard-bash.mjs` | 54 |  |  |
-| `guard-files.mjs` | 27 |  |  |
+| `guard-bash.mjs` | 65 |  |  |
+| `guard-files.mjs` | 33 |  |  |
 | `lib.mjs` | 69 |  | config, readInput, block, git, nearestDir, branchOf, topOf, isMain, state, progressFile, readNote, CHECKPOINT |
 | `pre-compact.mjs` | 17 |  |  |
 | `session-start.mjs` | 34 |  |  |

@@ -8,8 +8,8 @@ Limits: the defaults (file 250 lines, aim 200; function 50; a change at most 400
 | File at most 250 lines | Review agents stay accurate | guard `size/file` | yes |
 | Function at most 50 lines | Same | review (no linter without a dependency) | |
 | No comments except WHY: | Fewer tokens | guard `comments/plain` | yes |
-| Locked paths unchanged without the owner | Flows and guard are the contract | hook `guard-files`, hook `guard-bash`, guard `protected/lock`, ci `guard` | yes |
-| No work on main, no force push, no hook bypass, no merge, no relock | Only the owner approves | hook `guard-bash`, settings deny | yes |
+| Locked paths unchanged without the owner (small core; an unlock window the owner approves is the only exception, 30 minutes, never on main) | Flows and guard are the contract | hook `guard-files`, hook `guard-bash`, guard `protected/lock`, ci `guard` | yes |
+| No work on main, no force push, no hook bypass, no relock | Only the owner approves | hook `guard-bash`, settings deny | yes |
 | No focused tests; skipped tests only go down | Tests cannot be faked away | guard `tests/focused`, `tests/skipped` | yes |
 | Attack tools only in scope | No harm outside | hook `guard-bash` scope check | yes |
 | Programs spawned without a shell | Paths with spaces on Windows | review; lesson `spawn-without-shell` | |
@@ -25,7 +25,7 @@ Limits: the defaults (file 250 lines, aim 200; function 50; a change at most 400
 | # | Existing rule | Source | Becomes | Rule id |
 | --- | --- | --- | --- | --- |
 | 1 | Scan each outside skill before you install it | README | review + ci `freshness` | — |
-| 2 | Nothing merges without the owner | README | hook `guard-bash`, settings deny | pr-merge |
+| 2 | Nothing merges without the owner approving that merge | README | settings ask | pr-merge |
 | 3 | Notes in `.wrapup/` | README | stays in CLAUDE.md | — |
 
 ## Supply chain
