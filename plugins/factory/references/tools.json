@@ -128,10 +128,10 @@
       "tier": "required",
       "for": "reframe and sharpen in discover; architect, interrogate, tdd, blast-radius later",
       "repo": "cursor/plugins",
-      "pin": "21fd23b",
+      "pin": "6e5454d",
       "marketplace": "cursor-plugins",
       "plugin": "pstack",
-      "commit": "21fd23b108e61ccfbc99f48a07a3168dbec8e052",
+      "commit": "6e5454d3122958dd6a90e7299668a37cf2440ec3",
       "path": "harness/pstack/claude-code",
       "scan": {
         "tree": "345e9e6a7408d5ef3c5467b141ca678be1854231",
@@ -248,9 +248,9 @@
       "tier": "optional",
       "for": "threat model, branch security review, release audit",
       "repo": "cloudflare/security-audit-skill",
-      "pin": "15939b9e",
+      "pin": "ff8913c",
       "path": "skills/security-audit",
-      "commit": "15939b9ecd55c2dcf402c1fb053d370ac94da467"
+      "commit": "ff8913ca900023b4b50b7d0db54fb9c321d7d29f"
     },
     {
       "name": "drawio-skill",

@@ -47,6 +47,18 @@ test('every tool in the manifest is well formed', () => {
   }
 });
 
+test('commit-style pins match their full commits', () => {
+  function checkPin(t) {
+    if (/^[0-9a-f]{7,40}$/.test(t.pin ?? '')) {
+      assert.match(t.commit ?? '', /^[0-9a-f]{40}$/, t.name);
+      assert.ok(t.commit.startsWith(t.pin), t.name);
+    }
+  }
+  for (const t of MANIFEST.tools) checkPin(t);
+  checkPin({ pin: 'a'.repeat(40), commit: 'a'.repeat(40) });
+  assert.throws(() => checkPin({ pin: 'a'.repeat(40), commit: 'b'.repeat(40) }));
+});
+
 test('every tool is required or optional, and only UI is detected', () => {
   for (const t of MANIFEST.tools) {
     assert.ok(['required', 'optional'].includes(t.tier), `${t.name} has no tier`);
