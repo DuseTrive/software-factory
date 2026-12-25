@@ -135,6 +135,24 @@ test('a remote name, a full ref and a commit hash still work as the base', () =>
   for (const base of ['origin/p1', 'refs/heads/p1', 'refs/remotes/origin/p1', hash]) assertAgainstP1(dir, base);
 });
 
+const DECOYS = { 'a remote branch': 'refs/remotes/origin/origin/p1', 'a local branch': 'refs/heads/origin/p1' };
+
+for (const [what, ref] of Object.entries(DECOYS)) {
+  test(`origin/p1 as the base means the remote ref, not ${what} literally named origin/p1`, () => {
+    const dir = phases();
+    git(dir, 'update-ref', 'refs/remotes/origin/p1', 'refs/heads/p1');
+    git(dir, 'update-ref', ref, 'HEAD');
+    assertAgainstP1(dir, 'origin/p1');
+  });
+}
+
+test('HEAD as the base means HEAD, not the remote default branch', () => {
+  const dir = phases();
+  git(dir, 'update-ref', 'refs/remotes/origin/HEAD', 'refs/heads/p0');
+  const r = node(dir, '.factory/guard/review-size.mjs', '--base', 'HEAD');
+  assert.match(r.stdout, /^review-size: 0 changed lines /, r.stdout + r.stderr);
+});
+
 test('the update skill asks for a feature branch before the first block to run', () => {
   const skill = readFileSync(join(PLUGIN, 'skills', 'update', 'SKILL.md'), 'utf8');
   const section = skill.slice(skill.indexOf('\n## 2.'));
