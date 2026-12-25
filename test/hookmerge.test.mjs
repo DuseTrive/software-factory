@@ -39,3 +39,43 @@ test('the dry run and the real install name the removed hook entries that do not
   }
   assert.doesNotMatch(node(dir, INSTALLER, '--project', '.').stdout, /hook entry removed/);
 });
+
+const edit = (path, change) => {
+  const settings = JSON.parse(readFileSync(path, 'utf8'));
+  change(settings.hooks);
+  writeFileSync(path, JSON.stringify(settings, null, 2));
+};
+const raw = (path, event) => JSON.parse(readFileSync(path, 'utf8')).hooks[event].flatMap((e) => e.hooks.map((h) => h.command));
+
+test('a hook in the user home folder survives an install and is not reported as removed', () => {
+  const { dir, path } = withHooks();
+  const mine = { matcher: 'startup', hooks: [{ type: 'command', command: 'node "$HOME/.claude/hooks/session-start.mjs"' }] };
+  edit(path, (hooks) => hooks.SessionStart.push(mine));
+  const r = node(dir, INSTALLER, '--project', '.');
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(JSON.parse(readFileSync(path, 'utf8')).hooks.SessionStart.filter((e) => e.matcher === 'startup'), [mine]);
+  assert.doesNotMatch(r.stdout, /hook entry removed: SessionStart/);
+});
+
+for (const command of ['node "${CLAUDE_PROJECT_DIR}/.claude/hooks/guard-bash.mjs"', 'node "$CLAUDE_PROJECT_DIR"/.claude/hooks/guard-bash.mjs']) {
+  test(`a requoted factory hook is replaced, not duplicated: ${command}`, () => {
+    const { dir, path } = withHooks();
+    edit(path, (hooks) => {
+      hooks.PreToolUse.find((e) => e.matcher === 'Bash|PowerShell').hooks[0].command = command;
+    });
+    install(dir);
+    assert.deepEqual(raw(path, 'PreToolUse').filter((c) => c.includes('guard-bash.mjs')), [hook('guard-bash.mjs').command]);
+  });
+}
+
+test('a factory Stop hook with an empty matcher comes back without being reported as removed', () => {
+  const { dir, path } = withHooks();
+  const gate = hook('verify-gate.mjs').command;
+  edit(path, (hooks) => {
+    hooks.Stop.find((e) => e.hooks[0].command === gate).matcher = '';
+  });
+  const r = node(dir, INSTALLER, '--project', '.');
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(raw(path, 'Stop').filter((c) => c === gate).length, 1);
+  assert.doesNotMatch(r.stdout, /hook entry removed: Stop/);
+});
