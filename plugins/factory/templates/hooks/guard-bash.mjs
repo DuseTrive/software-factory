@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
-import { resolve } from 'node:path';
+import { existsSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { canon, matcher, relative } from '../../.factory/guard/config.mjs';
 import { isProtected } from '../../.factory/guard/protected.mjs';
 import { windowAllows } from '../../.factory/guard/window.mjs';
@@ -25,8 +26,17 @@ const RULES = [
   ['relock', /protected\.mjs[^\n]*--relock|checks\.mjs[^\n]*--baseline|factory[:-]relock/, `Only ${config.owner} relocks or rewrites the baseline, in their own terminal.`],
   ['retire-old', /install\.mjs[^\n]*--retire-old/, `Only ${config.owner} drops old rules, in their own terminal.`],
 ];
-const plain = command.replace(/["'`\\]/g, '');
-for (const [id, re, why] of RULES) if (re.test(command) || re.test(plain)) block(`guard-bash/${id}: ${why}`);
+const unquoted = (text) => text.replace(/["'`\\]/g, '');
+const plain = unquoted(command);
+const FLAG = String.raw`(?:--paginate|(?:--jq|-q)(?:[ \t]+|=)(?:'[^']*'|"[^"$\x60\\]*"|[\w.\[\]]+)|2>&1|2>\/dev\/null)`;
+const PULL = String.raw`\/?repos\/[\w.{}-]+\/[\w.{}-]+\/pulls\/\d+\/(?:comments|reviews)`;
+const TARGET = `(?:'${PULL}(?:\\?[\\w=&]*)?'|"${PULL}(?:\\?[\\w=&]*)?"|${PULL}(?:\\?[\\w=]*)?)`;
+const PLAIN_READ = new RegExp(String.raw`(?<=(?:^|[;&|\n])[ \t]*)gh[ \t]+api(?:[ \t]+${FLAG})*[ \t]+${TARGET}(?:[ \t]+${FLAG})*(?=[ \t]*(?:$|[;\n|]|&&))`);
+const oneRead = plain.match(/\bgh\s+api\b/g)?.length === 1 && !/graphql/i.test(plain);
+for (const [id, re, why] of RULES) {
+  const text = id === 'pr-rebase' && oneRead ? command.replace(PLAIN_READ, ' ') : command;
+  if (re.test(text) || re.test(unquoted(text))) block(`guard-bash/${id}: ${why}`);
+}
 
 const MERGE = /\b(pr|mr)\s+merge\b/;
 const bare = plain.replace(/\s(-R|--repo)[=\s]+\S+/g, '');
@@ -70,7 +80,28 @@ if (WRITERS.test(command)) {
   if (hit) block(`guard-bash/protected: the command may write to the locked path ${hit}. ${CHANGE}${lockedHelp()}`);
 }
 
-if (merging || /unlock\.mjs/.test(plain) || /unlock\.mjs/.test(command)) {
-  const permissionDecisionReason = merging ? `Merging a pull request is ${config.owner}'s call.` : `Opening an unlock window is ${config.owner}'s call.`;
+const lockedAt = (dir) => Boolean(dir) && existsSync(join(dir, '.factory', 'protected.lock'));
+
+function rewritesLocked(segment) {
+  const words = segment.replace(/["'`]/g, '');
+  const named = /(^|[\s/\\=])install\.mjs(?![\w.-])/i;
+  if (!named.test(words) && !named.test(words.replace(/\\/g, ''))) return false;
+  if (/^\s*(cat|head|tail|less|grep|rg|wc|ls|diff|git|Get-Content|Select-String)\s/.test(words)) return false;
+  if (!segment.includes('#') && /\s--dry-run(\s|$)/.test(words)) return false;
+  const given = segment.match(/--project[ \t]+("[^"]*"|'[^']*'|\S+)/)?.[1].replace(/^["']|["']$/g, '');
+  if (given && /^~|[$`%]/.test(given)) return true;
+  const target = given && resolve(cwd, process.platform === 'win32' ? given.replace(/^\/([a-z])(?=\/|$)/i, '$1:') : given);
+  return [cwd, topOf(cwd), target].some(lockedAt);
+}
+
+const installing = command.replace(/[\\`]\r?\n/g, ' ').split(/[;&|\n]/).some(rewritesLocked);
+const unlocking = /unlock\.mjs/.test(plain) || /unlock\.mjs/.test(command);
+const asks = [
+  merging && `Merging a pull request is ${config.owner}'s call.`,
+  unlocking && `Opening an unlock window is ${config.owner}'s call.`,
+  installing && `Running the installer rewrites the guard, hooks and settings: ${config.owner}'s call.`,
+].filter(Boolean);
+if (asks.length) {
+  const permissionDecisionReason = asks.join(' ');
   console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason } }));
 }

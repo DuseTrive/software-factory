@@ -22,7 +22,7 @@ const branchIn = (root) => {
 };
 
 const untracked = (root) => {
-  const r = spawnSync('git', ['ls-files', '--', WINDOW], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  const r = spawnSync('git', ['ls-files', '--', `:(icase)${WINDOW}`], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
   return r.status === 0 && r.stdout.trim() === '';
 };
 
