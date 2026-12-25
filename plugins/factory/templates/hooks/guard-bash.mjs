@@ -70,7 +70,7 @@ if (agent && /\bgit\b[^\n;|&]*\bpush\b|\b(gh\s+pr|glab\s+mr)\s+create\b/.test(co
 
 const native = (p) => (process.platform === 'win32' ? p.replace(/^\/([a-z])(?=\/|$)/i, '$1:') : p);
 const LEADING_CD = /^\s*cd[ \t]+(?:"([^"$\x60]+)"|'([^']+)'|([^\s"'$\x60;&|<>()*?{}[\]\\%~-][^\s"'$\x60;&|<>()*?{}[\]\\%]*))[ \t]*&&/;
-const MOVES = /[;&\r\n]|\|\||\b(cd|pushd|popd|chdir|sl|Set-Location|GIT_DIR|GIT_WORK_TREE)\b|--git-dir|--work-tree/i;
+const MOVES = /[;&\r\n]|\|\||\b(cd|pushd|popd|chdir|sl|Set-Location|Push-Location|Pop-Location|GIT_DIR|GIT_WORK_TREE)\b|--git-dir|--work-tree/i;
 function leadingCd(text) {
   const found = text.match(LEADING_CD);
   if (!found) return {};
@@ -79,12 +79,20 @@ function leadingCd(text) {
 }
 const cd = leadingCd(command);
 
-const gitDir = command.match(/\bgit\s+-C\s+("[^"]+"|'[^']+'|\S+)/)?.[1]?.replace(/^["']|["']$/g, '');
 const base = cd.stays ? cd.dir : cwd;
-const target = gitDir ? resolve(base, native(gitDir)) : base;
-const where = branchOf(target) ? target : cwd;
-if (/\bgit\b[^\n;|&]*\b(commit|merge|rebase|reset|cherry-pick|revert|am)\b/.test(command) && isMain(branchOf(where))) {
-  block(`guard-bash/main: this checkout is on ${branchOf(where)}. No commit, merge, rebase or reset there: use a feature branch in a worktree.`);
+const VALUE = String.raw`(?:"[^"$\x60]*"|'[^']*'|[^\s"'$\x60()<>])+`;
+const CLEAN = new RegExp(String.raw`^git(?:\.exe)?["']?((?:\s+(?:-[Cc]\s+${VALUE}|--no-pager))*)\s+[a-z][\w-]*(?![^\s"';&|)])`);
+function foldersOf(call) {
+  const clean = call.match(CLEAN);
+  const given = [...(clean ? clean[1] : call).matchAll(/\s-C\s+("[^"]*"|'[^']*'|\S+)/g)];
+  const target = given.reduce((from, m) => resolve(from, native(m[1].replace(/["']/g, ''))), base);
+  const where = branchOf(target) ? target : cwd;
+  return clean ? [where] : [where, cwd];
+}
+for (const [, rest] of command.matchAll(/(?<![.\w-])git(?=((?:\.exe)?\b(?![\\/.-])[^\n\r;|&]*))/g)) {
+  if (!/\b(commit|merge|rebase|reset|cherry-pick|revert|am)\b/.test(rest)) continue;
+  const main = foldersOf(`git${rest}`).map(branchOf).find(isMain);
+  if (main) block(`guard-bash/main: this checkout is on ${main}. No commit, merge, rebase or reset there: use a feature branch in a worktree.`);
 }
 
 const WRITERS = /(^|[\s;|&(])(sed\s+-i|perl\s+-[a-z]*i|tee|mv|cp|rm|rmdir|truncate|touch|ln|dd|install|Set-Content|Add-Content|Out-File|Remove-Item|Move-Item|Copy-Item|New-Item|Rename-Item|Clear-Content|git\s+(checkout|restore|rm|mv|apply)|writeFileSync|appendFileSync|rmSync|unlinkSync|renameSync|copyFileSync|open\()\b|>>?\s*\S/;
