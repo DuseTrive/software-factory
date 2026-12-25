@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -50,14 +50,34 @@ test('the unlock file and ignored files do not spoil an owner-only stop', () => 
   assert.equal(stop(dir, session).status, 0);
 });
 
+let shared;
+const sixty = () => (shared ??= mismatched(60));
+
 test('60 owner-only mismatches are reported once, then the stop is allowed', () => {
-  const dir = mismatched(60);
+  const dir = sixty();
   const session = fresh('many');
   const first = stop(dir, session);
   assert.equal(first.status, 2, first.stderr);
   assert.match(first.stderr, /only the owner can fix this/);
   for (let i = 0; i < 3; i++) assert.equal(stop(dir, session).status, 0);
   assert.equal(failed(dir), false);
+});
+
+test('60 mismatches mixed with another kind of finding still block', () => {
+  const dir = sixty();
+  const session = fresh('mixed');
+  write(dir, 'src/main.py', '# plain\n');
+  for (const count of [1, 2]) {
+    const r = stop(dir, session);
+    assert.equal(r.status, 2, r.stderr);
+    assert.ok(r.stderr.includes(`verify fails (${count} of 3)`), r.stderr);
+  }
+});
+
+test('a workflow file under .claude/worktrees does not deny the owner-only stop', () => {
+  const dir = mismatched();
+  write(dir, '.claude/worktrees/x/.github/workflows/ci.yml', 'on: push\n');
+  assert.match(stop(dir, fresh('checkout-ci')).stderr, /only the owner/);
 });
 
 function gitCalls(dir) {
@@ -117,13 +137,56 @@ test('a clean tree skips verify', () => {
   assert.equal(runs(), 0);
 });
 
+const checkout = (dir, name) => git(dir, 'worktree', 'add', '-q', '-b', `agent/${name}`, join(dir, '.claude', 'worktrees', name));
+let prepared;
+
+function crowded() {
+  if (prepared) return prepared;
+  const made = counted();
+  write(made.dir, 'README.md', '# changed\n');
+  checkout(made.dir, 'a');
+  write(made.dir, 'nested/node_modules/pkg/index.js', 'x = 1\n');
+  nestedRepo(made.dir);
+  assert.match(git(made.dir, 'status', '--porcelain', '--untracked-files=all'), /\.claude\/worktrees\/a\//);
+  prepared = made;
+  return prepared;
+}
+
+function settled(name) {
+  const { dir, runs } = crowded();
+  const session = fresh(name);
+  const rerun = () => {
+    const before = runs();
+    assert.equal(stop(dir, session).status, 0);
+    return runs() - before;
+  };
+  assert.equal(rerun(), 1);
+  return { dir, rerun };
+}
+
 test('an unchanged dirty tree, nested repository included, skips verify', () => {
-  const { dir, runs } = counted();
-  const session = fresh('same');
-  write(dir, 'README.md', '# changed\n');
-  nestedRepo(dir);
-  for (let i = 0; i < 3; i++) assert.equal(stop(dir, session).status, 0);
-  assert.equal(runs(), 1);
+  const { rerun } = settled('same');
+  assert.equal(rerun(), 0);
+});
+
+test('an edit inside a checkout under .claude/worktrees does not run verify again', () => {
+  const { dir, rerun } = settled('agent-edit');
+  appendFileSync(join(dir, '.claude', 'worktrees', 'a', 'README.md'), 'more\n');
+  assert.equal(rerun(), 0);
+});
+
+test('an edit inside node_modules of a nested repository does not run verify again', () => {
+  const { dir, rerun } = settled('modules');
+  appendFileSync(join(dir, 'nested', 'node_modules', 'pkg', 'index.js'), 'y = 2\n');
+  assert.equal(rerun(), 0);
+});
+
+test('adding or removing a checkout under .claude/worktrees runs verify again', () => {
+  const { dir, rerun } = settled('add-remove');
+  checkout(dir, 'b');
+  assert.equal(rerun(), 1, 'added');
+  rmSync(join(dir, '.claude', 'worktrees', 'b'), { recursive: true, force: true });
+  assert.equal(rerun(), 1, 'removed');
 });
 
 for (const [name, branch, until] of [['an expired', 'setup/factory', -60000], ['a wrong-branch', 'other', 600000]]) {
