@@ -88,6 +88,20 @@ function copyDir(put, from, to, config, { renderMd = false, executable = false }
   }
 }
 
+const OWN_HOOK = new RegExp(`\\$(?:CLAUDE_PROJECT_DIR|\\{CLAUDE_PROJECT_DIR\\})"?/\\.claude/hooks/(${readdirSync(join(TEMPLATES, 'hooks')).map((n) => n.replaceAll('.', '\\.')).join('|')})(?![\\w.-])`);
+
+function replaceHooks(existing, event, entries, removed) {
+  const back = new Set(entries.flatMap((e) => e.hooks.map((h) => `${e.matcher ?? ''} ${h.command}`)));
+  const kept = existing.flatMap((e) => {
+    const own = (e.hooks ?? []).filter((h) => OWN_HOOK.test(String(h.command)));
+    removed.push(...own.filter((h) => !back.has(`${e.matcher ?? ''} ${h.command}`)).map((h) => `${event}${e.matcher ? ` [${e.matcher}]` : ''}: ${h.command}`));
+    if (!own.length) return [e];
+    const rest = e.hooks.filter((h) => !own.includes(h));
+    return rest.length ? [{ ...e, hooks: rest }] : [];
+  });
+  return [...kept, ...entries];
+}
+
 export function mergeSettings(settings, config, { retireOld = false, report = {} } = {}) {
   if (!isObject(settings)) fail('.claude/settings.json is not a JSON object');
   if (settings.permissions !== undefined && !isObject(settings.permissions)) fail('"permissions" is not an object');
@@ -108,10 +122,8 @@ export function mergeSettings(settings, config, { retireOld = false, report = {}
   report.retired = (settings.permissions?.deny ?? []).filter((r) => !out.permissions.deny.includes(r));
   out.factoryManaged = { ...(settings.factoryManaged ?? {}), deny };
   out.permissions.ask = [...new Set([...(settings.permissions?.ask ?? []), ...['Bash', 'PowerShell'].flatMap((t) => ASK_CMD.map((c) => `${t}(${c})`))])];
-  for (const [event, entries] of Object.entries(HOOKS)) {
-    const kept = (out.hooks[event] ?? []).filter((e) => !(e.hooks ?? []).some((h) => String(h.command).includes('/.claude/hooks/')));
-    out.hooks[event] = [...kept, ...entries];
-  }
+  report.hooks = [];
+  for (const [event, entries] of Object.entries(HOOKS)) out.hooks[event] = replaceHooks(out.hooks[event] ?? [], event, entries, report.hooks);
   return out;
 }
 
@@ -201,19 +213,20 @@ export function install(project, { retireOld = false, dryRun = false } = {}) {
   put('CLAUDE.md', md);
   const created = seedProject(put, root);
   if (!dryRun) execFileSync('git', ['config', 'core.hooksPath', '.githooks'], { cwd: root });
-  const result = { status: 'installed', created, kept: report.kept, retired: report.retired };
+  const result = { status: 'installed', created, kept: report.kept, retired: report.retired, hooks: report.hooks };
   if (!dryRun) return result;
   const hooksPath = spawnSync('git', ['config', '--local', '--get', 'core.hooksPath'], { cwd: root, encoding: 'utf8' }).stdout.trim() !== '.githooks';
   return { ...result, status: 'dry-run', changes, hooksPath, ...ruleChanges(settings, merged) };
 }
 
-function dryRunText({ changes, hooksPath = false, denyAdded = [], retired = [], askAdded = [], kept = [] }) {
+function dryRunText({ changes, hooksPath = false, denyAdded = [], retired = [], askAdded = [], hooks = [], kept = [] }) {
   const lines = [
     ...changes.map((c) => `${c.action} ${c.rel} (+${c.added} -${c.removed}${c.mode ? ', mode 755' : ''})`),
     ...(hooksPath ? ['git config core.hooksPath: would be set to .githooks'] : []),
     ...retired.map((r) => `deny rule removed: ${r}`),
     ...denyAdded.map((r) => `deny rule added: ${r}`),
     ...askAdded.map((r) => `ask rule added: ${r}`),
+    ...hooks.map((h) => `hook entry removed: ${h}`),
   ];
   return [
     lines.length ? 'factory dry run: nothing was written. An install would do this:' : 'factory dry run: up to date.',
@@ -228,7 +241,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const result = install(at === -1 ? process.cwd() : process.argv[at + 1], { retireOld: process.argv.includes('--retire-old'), dryRun: process.argv.includes('--dry-run') });
     if (result.status === 'dry-run') console.log(dryRunText(result));
     else if (result.status === 'config-created') console.log(`factory install: wrote ${result.configPath}. Fill it in from docs/factory/02-stack.md, then run this again.`);
-    else console.log(['factory install: guard, hooks, agents, git hooks, settings and CLAUDE.md written.', result.created.length ? `Created: ${result.created.join(', ')}` : '', result.kept.length ? `old rules kept: ${result.kept.join(', ')}. Run again with --retire-old to drop the ones the old installer wrote.` : '', result.retired.length ? `old rules retired: ${result.retired.join(', ')}` : '', "An unlock window lifts the hooks' blocks only; the settings deny rules on locked paths still apply to Edit and Write during the window.", 'Next: node .factory/guard/selftest.mjs --write, then the owner relocks.'].filter(Boolean).join('\n'));
+    else console.log(['factory install: guard, hooks, agents, git hooks, settings and CLAUDE.md written.', result.created.length ? `Created: ${result.created.join(', ')}` : '', result.kept.length ? `old rules kept: ${result.kept.join(', ')}. Run again with --retire-old to drop the ones the old installer wrote.` : '', result.retired.length ? `old rules retired: ${result.retired.join(', ')}` : '', ...result.hooks.map((h) => `hook entry removed: ${h}`), "An unlock window lifts the hooks' blocks only; the settings deny rules on locked paths still apply to Edit and Write during the window.", 'Next: node .factory/guard/selftest.mjs --write, then the owner relocks.'].filter(Boolean).join('\n'));
   } catch (e) {
     console.error(e.message);
     process.exit(1);

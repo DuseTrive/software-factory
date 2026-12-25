@@ -4,7 +4,7 @@ import { homedir } from 'node:os';
 import { delimiter, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runPrereqs } from './prereq.mjs';
-import { scanTargets, treeOf } from './scantree.mjs';
+import { copyScanned, gitEntries, scanTargets, treeOf } from './scantree.mjs';
 
 export { scanTargets, treeOf };
 
@@ -135,7 +135,7 @@ export function scanTool(name, { force = false } = {}) {
   return { ...record, from: file, report: r.out, cached: false };
 }
 
-export function refuseLinks(folder, within = null) {
+export function refuseLinks(folder, within = null, wholeClone = false) {
   if (within) {
     let at = within;
     for (const part of relative(within, folder).split(/[\\/]/).filter(Boolean)) {
@@ -145,6 +145,7 @@ export function refuseLinks(folder, within = null) {
   }
   for (const entry of readdirSync(folder, { withFileTypes: true, recursive: true })) {
     if (entry.isSymbolicLink()) fail(`${join(entry.parentPath, entry.name)} is a link. A scanned folder must not point outside itself; do not install.`);
+    if (wholeClone && entry.name === '.git' && entry.parentPath !== folder) fail(`${join(entry.parentPath, entry.name)} is a .git folder the scan did not cover; do not install.`);
   }
 }
 
@@ -158,11 +159,11 @@ export function narrowMarket(t, dir, tree) {
   // WHY: a cached copy may have changed since the scan, so it is used only if it still equals the scanned folder.
   if (existsSync(market)) {
     refuseLinks(market);
-    const same = existsSync(manifest) && readFileSync(manifest, 'utf8') === listing && treeOf({}, copy) === treeOf({}, source);
+    const same = existsSync(manifest) && readFileSync(manifest, 'utf8') === listing && treeOf({}, copy) === treeOf({}, source) && !gitEntries(copy).length;
     if (!same) fail(`${market} does not match the scanned files. Ask the owner to delete it, then install again.`);
     return market;
   }
-  cpSync(source, copy, { recursive: true });
+  copyScanned(source, copy);
   mkdirSync(dirname(manifest), { recursive: true });
   writeFileSync(manifest, listing);
   return market;
@@ -193,13 +194,13 @@ export function installTool(name, { scope = 'user', project = process.cwd(), noS
     if (!known.clean && !acceptFindings) fail(`the scan of ${name} reported findings. Show them to the owner; install only with --accept-findings after their yes.`);
   }
   if (t.kind === 'plugin') {
-    if (!t.path) refuseLinks(dir);
+    if (!t.path) refuseLinks(dir, null, true);
     run('claude', ['plugin', 'marketplace', 'add', t.path ? narrowMarket(t, dir, tree) : dir, '--scope', scope], { cwd: project });
     return run('claude', ['plugin', 'install', `${t.plugin}@${t.marketplace}`, '--scope', scope], { cwd: project });
   }
   const dest = join(skillTarget(scope, project), t.name);
   refuseLinks(join(dir, t.path), dir);
-  cpSync(join(dir, t.path), dest, { recursive: true });
+  copyScanned(join(dir, t.path), dest);
   if (scope === 'local') {
     const common = resolve(project, sh('git', ['-C', project, 'rev-parse', '--git-common-dir']).out);
     mkdirSync(join(common, 'info'), { recursive: true });
