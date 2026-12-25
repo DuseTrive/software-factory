@@ -87,6 +87,28 @@ test('regression, allows status then commit in a feature worktree with git -C', 
   allowed(`${statusIn(feature)} && ${commitIn(feature)}`, onMain);
 });
 
+const quotedMain = join(temp('quoted'), "Dan's main");
+git(dir, 'init', '-q', '-b', 'main', quotedMain);
+git(quotedMain, '-c', 'user.email=tester@example.invalid', '-c', 'user.name=Tester', 'commit', '-q', '--allow-empty', '-m', 'first');
+const quotedFeature = join(temp('quoted'), "Dan's feature");
+git(dir, 'worktree', 'add', '-q', '-b', 'agent/quoted', quotedFeature);
+
+test('blocks a commit on main in a folder with an apostrophe', () => {
+  blocked(commitIn(quotedMain), 'main', feature);
+});
+
+test('regression, allows a commit in a feature worktree with an apostrophe', () => {
+  allowed(commitIn(quotedFeature), onMain);
+});
+
+test('blocks git.cmd commit on main', () => {
+  blocked('git.cmd commit -m x', 'main', onMain);
+});
+
+test('regression, git.exe commit on main stays blocked', () => {
+  blocked('git.exe commit -m x', 'main', onMain);
+});
+
 test('allows pushing a feature branch with main inside its name', () => {
   allowed('git push -u origin agent/main-into-p2');
 });
