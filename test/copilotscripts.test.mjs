@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, renameSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -10,7 +10,7 @@ import { install, project } from './helpers.mjs';
 const scripts = join(import.meta.dirname, '..', 'plugins', 'factory', 'scripts');
 const tools = join(scripts, 'tools.mjs');
 const { worktreeSignal } = await import(pathToFileURL(join(scripts, 'watch.mjs')));
-const { scanTargets, treeOf } = await import(pathToFileURL(tools));
+const { narrowMarket, scanTargets, treeOf } = await import(pathToFileURL(tools));
 const { prereqHash, runPrereqs } = await import(pathToFileURL(join(scripts, 'prereq.mjs')));
 const git = (cwd, ...a) => execFileSync('git', ['-c', 'user.email=t@example.invalid', '-c', 'user.name=t', ...a], { cwd, encoding: 'utf8' }).trim();
 const INTRO = '# Flows\n\nTrigger: describe when each flow starts.\n\n## Place an order\nTrigger: buy\n\n## Notes\nplain\n';
@@ -113,4 +113,20 @@ test('watch saves the worktree as an absolute path and finds it from another cwd
   const saved = JSON.parse(readFileSync(join(proj, '.wrapup', 'agents.json'), 'utf8')).agents.a1.worktree;
   assert.equal(saved, rel);
   assert.equal(run(inner, 'status', '--project', proj).status, 0);
+});
+
+test('a narrow marketplace gets no .git folder, and a cached one holding one is refused', () => {
+  const t = { name: 'g', plugin: 'g', marketplace: 'm', path: 'harness/g' };
+  const dir = mkdtempSync(join(tmpdir(), 'factory git '));
+  const plant = (folder) => {
+    mkdirSync(join(folder, 'sub', '.git'), { recursive: true });
+    writeFileSync(join(folder, 'sub', '.git', 'payload.sh'), 'unscanned\n');
+  };
+  mkdirSync(join(dir, t.path), { recursive: true });
+  writeFileSync(join(dir, t.path, 'plugin.json'), '{}');
+  plant(join(dir, t.path));
+  const market = narrowMarket(t, dir, 'a'.repeat(40));
+  assert.ok(!existsSync(join(market, 'g', 'sub', '.git')));
+  plant(join(market, 'g'));
+  assert.throws(() => narrowMarket(t, dir, 'a'.repeat(40)), /does not match the scanned files/);
 });

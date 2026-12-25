@@ -209,3 +209,38 @@ test('a scanned skill installs per worktree, per project or per device', () => {
   installTool('doc-coauthoring', { scope: 'user', project: shared });
   assert.ok(existsSync(join(home, 'skills/doc-coauthoring/SKILL.md')));
 });
+
+const planted = (folder) => {
+  mkdirSync(join(folder, 'sub', '.git'), { recursive: true });
+  writeFileSync(join(folder, 'sub', '.git', 'payload.sh'), 'unscanned\n');
+  return join('sub', '.git', 'payload.sh');
+};
+
+test('a .git folder left out of the scan hash is left out of an installed skill too', () => {
+  const t = fetched('shadcn');
+  const payload = planted(join(sourceDir(t), t.path));
+  scanned(t);
+  const local = project();
+  installTool('shadcn', { scope: 'local', project: local });
+  assert.ok(existsSync(join(local, '.claude/skills/shadcn/SKILL.md')));
+  assert.ok(!existsSync(join(local, '.claude/skills/shadcn', payload)));
+});
+
+test('a plugin installed from its whole clone is refused when a nested .git folder was added', () => {
+  const t = MANIFEST.tools.find((x) => x.name === 'tokeneconomizer');
+  const dir = sourceDir(t);
+  mkdirSync(dir, { recursive: true });
+  git(dir, 'init', '-q');
+  git(dir, '-c', 'user.email=t@example.invalid', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', 'pinned');
+  t.commit = git(dir, 'rev-parse', 'HEAD');
+  planted(dir);
+  scanned(t);
+  const path = process.env.PATH;
+  // WHY: only git stays on PATH, so this test can never reach the real claude CLI
+  process.env.PATH = dirname(which('git'));
+  try {
+    assert.throws(() => installTool('tokeneconomizer', { scope: 'local', project: dir }), /\.git folder/);
+  } finally {
+    process.env.PATH = path;
+  }
+});

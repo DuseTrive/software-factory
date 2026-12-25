@@ -58,3 +58,12 @@ test('a broad glob never takes the current branch, its remote copy or a detached
   git(dir, 'checkout', '-q', '--detach');
   assert.match(size(dir), /43 changed lines .* against main,/);
 });
+
+test('a tag named like the base or the phase branch is not used in the diff', () => {
+  const dir = phases({ integrationBranches: ['p0', 'p1'] });
+  git(dir, 'tag', 'p1', 'main');
+  assert.match(size(dir), /3 changed lines .* against p1,/);
+  git(dir, 'checkout', '-q', 'p0');
+  git(dir, 'tag', 'main', 'HEAD');
+  assert.match(size(dir), /20 changed lines .* against main,/);
+});

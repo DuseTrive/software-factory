@@ -6,7 +6,7 @@ const isExcluded = matcher([...config.exclude, 'docs/map/**', '.factory/protecte
 const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
 
 function mainBase() {
-  for (const ref of [`origin/${config.baseBranch}`, config.baseBranch]) {
+  for (const ref of [`refs/remotes/origin/${config.baseBranch}`, `refs/heads/${config.baseBranch}`]) {
     try {
       git('rev-parse', '--verify', '--quiet', ref);
       return ref;
@@ -35,7 +35,7 @@ export function defaultBase() {
     const count = distance(ref);
     if (count < nearest) {
       nearest = count;
-      best = ref.replace(/^refs\/(heads|remotes)\//, '');
+      best = ref;
     }
   }
   return best;
@@ -61,7 +61,8 @@ if (isEntry(import.meta.url)) {
   const size = diffSize(base);
   const limit = config.limits.diffLines;
   const approved = (process.env.PR_LABELS ?? '').split(',').includes(config.largeChangeLabel);
-  const summary = `review-size: ${size.total} changed lines (+${size.added} -${size.deleted}) in ${size.files.length} file(s) against ${base}, limit ${limit}`;
+  const shown = base.replace(/^refs\/(heads|remotes)\//, '');
+  const summary = `review-size: ${size.total} changed lines (+${size.added} -${size.deleted}) in ${size.files.length} file(s) against ${shown}, limit ${limit}`;
   if (size.total > limit && !approved) {
     console.log(`${summary}.\nSplit the change by behaviour into smaller pull requests, or ${config.owner} adds the "${config.largeChangeLabel}" label.`);
     process.exitCode = 1;

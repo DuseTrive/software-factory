@@ -82,9 +82,9 @@ const PROOFS = '\n## Stack rules\n\nwritten by hand\n';
 
 const lockOf = (dir) => JSON.parse(readFileSync(join(dir, '.factory', 'protected.lock'), 'utf8'));
 
-function olderProject() {
-  const dir = locked();
-  assert.equal(node(dir, '.factory/guard/selftest.mjs', '--write').status, 0);
+function olderProject(config) {
+  const dir = locked(config);
+  assert.equal(node(dir, '.factory/guard/selftest.mjs', '--write').status, config ? 1 : 0);
   const page = join(dir, 'docs', 'factory', 'SELFTEST.md');
   writeFileSync(page, readFileSync(page, 'utf8') + PROOFS);
   git(dir, 'rm', '-q', '.factory/guard/window.mjs');
@@ -93,6 +93,29 @@ function olderProject() {
   git(dir, 'add', '-A');
   git(dir, 'commit', '-q', '--no-verify', '-m', 'older factory');
   return dir;
+}
+
+const lastLine = (r) => r.stdout.trim().split('\n').pop().trim();
+const LATE = {
+  'a staged edit': (dir) => {
+    writeFileSync(join(dir, 'README.md'), 'late\n');
+    git(dir, 'add', 'README.md');
+  },
+  'an unstaged edit': (dir) => writeFileSync(join(dir, 'README.md'), 'late\n'),
+  'a new file': (dir) => writeFileSync(join(dir, 'late.txt'), 'late\n'),
+};
+
+for (const [shell, run] of Object.entries(SHELLS)) {
+  for (const [what, edit] of Object.entries(LATE)) {
+    test(`${shell}: ${what} between the blocks stops the relock`, { skip: shell === 'pwsh' && noPwsh }, () => {
+      const dir = olderProject();
+      const [first, second] = blocks();
+      const tree = lastLine(run(dir, first));
+      edit(dir);
+      run(dir, second.replace('<tree>', tree));
+      assert.ok(!('.factory/guard/window.mjs' in lockOf(dir)));
+    });
+  }
 }
 
 for (const [shell, run] of Object.entries(SHELLS)) {
@@ -104,7 +127,7 @@ for (const [shell, run] of Object.entries(SHELLS)) {
     const shown = run(dir, first);
     assert.match(shown.stdout, /\+\+\+ b\/\.factory\/guard\/window\.mjs/, shown.stderr);
     assert.ok(!('.factory/guard/window.mjs' in lockOf(dir)));
-    const done = run(dir, second);
+    const done = run(dir, second.replace('<tree>', lastLine(shown)));
     assert.ok('.factory/guard/window.mjs' in lockOf(dir), done.stdout + done.stderr);
     assert.ok(readFileSync(join(dir, 'docs', 'factory', 'SELFTEST.md'), 'utf8').endsWith(PROOFS));
     assert.equal(node(dir, '.factory/guard/protected.mjs').status, 0);
@@ -116,6 +139,19 @@ for (const [shell, run] of Object.entries(SHELLS)) {
     run(dir, blocks()[0]);
     assert.ok(!existsSync(join(dir, '.factory', 'guard', 'window.mjs')));
     assert.equal(git(dir, 'diff', '--cached', '--name-only'), '');
+  });
+}
+
+for (const [shell, run] of Object.entries(SHELLS)) {
+  test(`${shell}: the way back after a failed self-test cleans the tree and keeps what was written`, { skip: shell === 'pwsh' && noPwsh }, () => {
+    const dir = olderProject({ protected: ['tests/flows/**', 'selftest-scratch/**'] });
+    run(dir, blocks()[0]);
+    assert.notEqual(git(dir, 'status', '--porcelain'), '');
+    const back = readFileSync(join(PLUGIN, 'skills', 'update', 'SKILL.md'), 'utf8').match(/`(git stash push[^`]*)`/)?.[1];
+    assert.ok(back, 'the skill gives a way back');
+    run(dir, back);
+    assert.equal(git(dir, 'status', '--porcelain'), '');
+    assert.match(git(dir, 'stash', 'show', '--include-untracked', '--name-only'), /\.factory\/guard\/window\.mjs/);
   });
 }
 
