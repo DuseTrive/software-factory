@@ -167,7 +167,7 @@ export function install(project, { retireOld = false, dryRun = false } = {}) {
   const { put, flush, changes } = writer(root, dryRun);
   if (!existsSync(configPath)) {
     put('.factory/config.json', readFileSync(join(TEMPLATES, 'config.example.json'), 'utf8'));
-    flush(BUILTIN_PROTECTED);
+    flush();
     return dryRun ? { status: 'dry-run', changes } : { status: 'config-created', configPath };
   }
   const { config, settings } = readProject(root);
@@ -183,7 +183,7 @@ export function install(project, { retireOld = false, dryRun = false } = {}) {
   put('.claude/settings.json', `${JSON.stringify(merged, null, 2)}\n`);
   put('CLAUDE.md', md);
   const created = seedProject(put, root);
-  flush([...BUILTIN_PROTECTED, ...(config.protected ?? [])]);
+  flush();
   if (!dryRun) execFileSync('git', ['config', 'core.hooksPath', '.githooks'], { cwd: root });
   const result = { status: 'installed', created, kept: report.kept, retired: report.retired, hooks: report.hooks };
   if (!dryRun) return result;

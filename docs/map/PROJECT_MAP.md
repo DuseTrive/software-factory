@@ -28,7 +28,7 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 | `scantree.mjs` | 47 |  | scanTargets, gitEntries, copyScanned, treeOf |
 | `tools.mjs` | 250 |  | MANIFEST, SCOPES, which, sourceDir, scanRecord, skillTarget, detect, check, fetchTool, knownScan, scanTool, refuseLinks |
 | `watch.mjs` | 80 |  | worktreeSignal, verdict, apply |
-| `writer.mjs` | 67 | Writes factory files, stopping if git would ignore locked ones | writer |
+| `writer.mjs` | 75 | Writes factory files, stopping if git would ignore locked ones | writer |
 
 ## plugins/factory/templates/guard
 

@@ -1,10 +1,10 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { matcher } from '../templates/guard/config.mjs';
-import { WINDOW } from '../templates/guard/window.mjs';
+import { BUILTIN_PROTECTED, matcher } from '../templates/guard/config.mjs';
 
 const SHOWN = 3;
+const LOCKS = ['.factory/protected.lock', '.factory/baseline.json', ...BUILTIN_PROTECTED.filter((g) => !g.includes('*'))];
 
 function git(root, args, input) {
   const r = spawnSync('git', args, { cwd: root, input, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
@@ -12,11 +12,19 @@ function git(root, args, input) {
   return r.stdout.split('\0');
 }
 
-function assertVisible(root, planned, locked) {
-  const isLocked = matcher(locked);
-  const onDisk = git(root, ['ls-files', '-z', '--others', '--ignored', '--exclude-standard']);
-  // WHY: unlock.mjs puts its own window file in .git/info/exclude, so that one is meant to be ignored
-  const files = [...new Set([...planned, ...onDisk])].filter((f) => f !== WINDOW && isLocked(f));
+function assertNoLinks(root, files) {
+  for (const file of files) {
+    const parts = file.split('/').slice(0, -1);
+    for (let i = 1; i <= parts.length; i++) {
+      const dir = parts.slice(0, i).join('/');
+      if (lstatSync(join(root, dir), { throwIfNoEntry: false })?.isSymbolicLink()) throw new Error(`factory install: ${dir} is a link or junction, so git cannot track the factory files in it. Replace it with a real folder. Nothing was written.`);
+    }
+  }
+}
+
+function assertVisible(root, planned) {
+  const files = [...new Set([...planned.filter(matcher(BUILTIN_PROTECTED)), ...LOCKS])];
+  assertNoLinks(root, files);
   const out = git(root, ['check-ignore', '-z', '-v', '--stdin'], files.join('\0'));
   const rules = new Map();
   for (let i = 0; i + 3 < out.length; i += 4) {
@@ -46,8 +54,8 @@ export function writer(root, dryRun) {
   const queue = [];
   const changes = [];
   const put = (rel, content, { executable = false } = {}) => queue.push({ rel, content, executable });
-  const flush = (locked) => {
-    assertVisible(root, queue.map((q) => q.rel), locked);
+  const flush = () => {
+    assertVisible(root, queue.map((q) => q.rel));
     for (const { rel, content, executable } of queue) {
       const path = join(root, rel);
       if (!dryRun) {
