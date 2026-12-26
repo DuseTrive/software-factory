@@ -4,11 +4,11 @@ import { dirname, join } from 'node:path';
 import { BUILTIN_PROTECTED, matcher } from '../templates/guard/config.mjs';
 
 const SHOWN = 3;
-const LOCKS = ['.factory/protected.lock', '.factory/baseline.json', ...BUILTIN_PROTECTED.filter((g) => !g.includes('*'))];
+const LOCKS = ['.factory/protected.lock', '.factory/baseline.json', '.github/workflows/factory.yml', ...BUILTIN_PROTECTED.filter((g) => !g.includes('*'))];
 
-function git(root, args, input) {
-  const r = spawnSync('git', args, { cwd: root, input, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
-  if (r.status !== 0 && !(args[0] === 'check-ignore' && r.status === 1)) throw new Error(`factory install: git ${args[0]} failed: ${r.error?.message ?? r.stderr.trim()}`);
+function checkIgnore(root, files) {
+  const r = spawnSync('git', ['check-ignore', '-z', '-v', '--stdin'], { cwd: root, input: files.join('\0'), encoding: 'utf8' });
+  if (r.status !== 0 && r.status !== 1) throw new Error(`factory install: git check-ignore failed: ${r.error?.message ?? r.stderr.trim()}`);
   return r.stdout.split('\0');
 }
 
@@ -25,7 +25,7 @@ function assertNoLinks(root, files) {
 function assertVisible(root, planned) {
   const files = [...new Set([...planned.filter(matcher(BUILTIN_PROTECTED)), ...LOCKS])];
   assertNoLinks(root, files);
-  const out = git(root, ['check-ignore', '-z', '-v', '--stdin'], files.join('\0'));
+  const out = checkIgnore(root, files);
   const rules = new Map();
   for (let i = 0; i + 3 < out.length; i += 4) {
     const [source, line, pattern, file] = out.slice(i, i + 4);
@@ -35,7 +35,7 @@ function assertVisible(root, planned) {
   }
   if (!rules.size) return;
   const list = [...rules].map(([rule, hit]) => `  ${rule}\n    ${hit.slice(0, SHOWN).join(', ')}${hit.length > SHOWN ? ` and ${hit.length - SHOWN} more` : ''}`);
-  throw new Error(['factory install: git ignores locked factory files, so they could never be committed. Nothing was written.', ...list, 'Remove or narrow each rule above (or add "!" rules that keep these files visible), then run this again.'].join('\n'));
+  throw new Error(['factory install: git ignores locked factory files, so they could never be committed. Nothing was written.', ...list, 'Remove or narrow each rule above, then run this again. "!" rules that keep these files visible only work after narrowing a rule that ignores a whole folder, such as ".claude/" to ".claude/*".'].join('\n'));
 }
 
 function lineCounts(before, after) {
