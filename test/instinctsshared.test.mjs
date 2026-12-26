@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { test } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { PLUGIN, git } from './helpers.mjs';
 import { SCRIPT, SLUG, TAGS, TEXT, confidence, fresh, home, marks, note, ok, parse, refused, scrub, temp, twice } from './instinctshelpers.mjs';
@@ -141,4 +142,37 @@ test('instincts: promote refuses a draft the lesson scrubber refuses and says wh
   const [one, two] = [fresh(), fresh()];
   for (const dir of [one, two]) twice(dir, SLUG, 'See https://example.invalid/fix first');
   refused(one, /URL/i);
+});
+
+test('instincts: merging unrelated history keeps it one project', () => {
+  const store = home();
+  const dir = fresh();
+  twice(dir);
+  const other = git(dir, 'commit-tree', 'HEAD^{tree}', '-m', 'unrelated root');
+  git(dir, 'merge', '-q', '--no-edit', '--allow-unrelated-histories', other);
+  ok(dir, 'note', SLUG);
+  assert.equal(marks(store).length, 1);
+});
+
+test('instincts: a shallow clone keeps the habit but counts for nothing', () => {
+  const store = home();
+  const dir = fresh();
+  git(dir, 'commit', '-q', '--allow-empty', '-m', 'second');
+  const copy = join(temp(), 'shallow');
+  git(dir, 'clone', '-q', '--depth', '1', pathToFileURL(dir).href, copy);
+  assert.equal(git(copy, 'rev-parse', '--is-shallow-repository'), 'true');
+  twice(copy);
+  assert.equal(confidence(copy), 2);
+  assert.deepEqual(marks(store), []);
+});
+
+test('instincts: stray files in the shared folder are not counted', () => {
+  const store = home();
+  const dir = fresh();
+  twice(dir);
+  const [slugFolder] = marks(store)[0].split('/');
+  for (const stray of ['.DS_Store', 'a'.repeat(63), 'g'.repeat(64), `${'b'.repeat(64)}.tmp`]) {
+    writeFileSync(join(store, slugFolder, stray), '');
+  }
+  refused(dir, /\b1\b/);
 });

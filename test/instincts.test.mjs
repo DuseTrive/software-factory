@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { promisify } from 'node:util';
 import { node, project } from './helpers.mjs';
 import { SCRIPT, SLUG, TAGS, TEXT, confidence, home, line, note, ok, run, temp, twice } from './instinctshelpers.mjs';
 
@@ -161,4 +163,55 @@ test('instincts: a missing --project exits 2 with usage', () => {
   const r = node(temp(), SCRIPT, 'list');
   assert.doesNotMatch(r.stderr, /Cannot find module/);
   usage(r);
+});
+
+test('instincts: eight notes at once in one project all succeed and leave a valid file', async () => {
+  home();
+  const dir = project();
+  note(dir);
+  const call = () => promisify(execFile)(process.execPath, [SCRIPT, 'note', SLUG, '--project', dir]);
+  const results = await Promise.allSettled(Array.from({ length: 8 }, call));
+  const failed = results.filter((r) => r.status === 'rejected').map((r) => r.reason.stderr);
+  assert.deepEqual(failed, []);
+  for (const r of results) assert.doesNotMatch(r.value.stderr, /^\s+at /m);
+  assert.ok(JSON.parse(readFileSync(habits(dir), 'utf8'))[SLUG]);
+  ok(dir, 'list', '--min', '1');
+});
+
+const many = (count, confidence, from = 0) => Object.fromEntries(Array.from({ length: count }, (_, i) => [`habit-${String(from + i).padStart(2, '0')}`, { ...good, confidence }]));
+
+test('instincts: list prints the 20 strongest and says how many more there are', () => {
+  const dir = written({ ...many(5, 2), ...many(20, 5, 5) });
+  const lines = ok(dir, 'list').trimEnd().split('\n');
+  const shown = lines.filter((l) => /habit-\d\d/.test(l));
+  assert.equal(shown.length, 20);
+  assert.doesNotMatch(shown.join('\n'), /habit-0[0-4]/);
+  assert.match(lines.filter((l) => !/habit-\d\d/.test(l)).join('\n'), /\b5 more\b/i);
+});
+
+test('instincts: list of exactly 20 habits mentions no more', () => {
+  const out = ok(written(many(20, 3)), 'list');
+  assert.equal(out.match(/habit-\d\d/g).length, 20);
+  assert.doesNotMatch(out, /\bmore\b/i);
+});
+
+const oneLine = (r) => {
+  assert.notEqual(r.status, 0, r.stdout);
+  assert.equal(r.stderr.trim().split('\n').length, 1, r.stderr);
+  assert.match(r.stderr, /instincts/);
+};
+
+test('instincts: a project folder that cannot be written gives one line', () => {
+  home();
+  const dir = project();
+  writeFileSync(join(dir, '.wrapup'), '');
+  oneLine(run(dir, 'note', SLUG, '--text', TEXT, '--tags', TAGS));
+});
+
+test('instincts: a shared folder that cannot be written gives one line', () => {
+  home();
+  const dir = project();
+  note(dir);
+  writeFileSync(join(home(), '..'), '');
+  oneLine(run(dir, 'note', SLUG));
 });
