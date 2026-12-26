@@ -33,7 +33,7 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 
 | File | Lines | Purpose | Symbols |
 | --- | --- | --- | --- |
-| `checks.mjs` | 117 |  | BASELINE, isTest, isChecked, countMarkers, sourceFiles, countComments, checkText, readBaseline, checkFiles, makeBaseline |
+| `checks.mjs` | 118 |  | BASELINE, isTest, isChecked, countMarkers, sourceFiles, countComments, checkText, readBaseline, checkFiles, makeBaseline |
 | `config.mjs` | 111 |  | ROOT, MAX_OUTPUT, BUILTIN_PROTECTED, POLICY_ROOT, loadConfig, toRegex, matcher, canon, relative, run, tail, isEntry |
 | `gate.mjs` | 79 |  | GATES, REPORTS, stepsFor, runGate, report |
 | `map.mjs` | 82 |  | MAP, PURPOSES, symbolsOf, render, checkMap, writeMap |

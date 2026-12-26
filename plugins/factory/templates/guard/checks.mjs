@@ -19,7 +19,8 @@ const MARKERS = [
 const DIRECTIVE = /^#!|eslint-|@ts-|ts-(expect-error|ignore)|noqa|type:\s*ignore|nolint|pylint:|pragma|gitleaks:allow|rubocop:|#region|#endregion|#requires|go:(build|generate|embed)|\+build|istanbul|c8 ignore|coverage:|SPDX-|Copyright|<reference|coding[:=]/i;
 const allowed = (config.comments.allow ?? []).map((p) => new RegExp(p, 'i'));
 
-export const isChecked = (rel) => (isSource(rel) || isTest(rel)) && !isExcluded(rel);
+const VENDORED = /^\.claude\/skills\/[^/]+\//;
+export const isChecked = (rel) => (isSource(rel) || isTest(rel)) && !isExcluded(rel) && !VENDORED.test(rel);
 
 const SKIP = [/\.(skip|todo)\s*\(/, /\b(xit|xdescribe|xtest|xcontext)\s*\(/, /@pytest\.mark\.(skip|skipif|xfail)\b/, /\bpytest\.skip\(/, /@unittest\.skip/, /\bt\.Skip(Now|f)?\(/, /#\[ignore\]/, /\[(Ignore|Fact\(Skip|Theory\(Skip)/, /@(Disabled|Ignore)\b/, /\s-Skip\b/, /\bskip:\s*true\b/];
 const FOCUS = [/\.only\s*\(/, /\b(fit|fdescribe|ftest|fcontext)\s*\(/, /@pytest\.mark\.only\b/];
