@@ -20,7 +20,7 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 
 | File | Lines | Purpose | Symbols |
 | --- | --- | --- | --- |
-| `install.mjs` | 249 |  | render, mergeSettings, mergeClaudeMd, dependabotConfig, install |
+| `install.mjs` | 221 |  | render, mergeSettings, mergeClaudeMd, dependabotConfig, install |
 | `learnings.mjs` | 163 |  | parse, load, find, privateTerms, scrub, writeIndex |
 | `mean.mjs` | 64 |  | patternsFile, load, add, isTask, guide |
 | `prereq.mjs` | 37 |  | TIMEOUT_MS, prerequisites, prereqHash, runPrereqs |
@@ -28,6 +28,7 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 | `scantree.mjs` | 47 |  | scanTargets, gitEntries, copyScanned, treeOf |
 | `tools.mjs` | 250 |  | MANIFEST, SCOPES, which, sourceDir, scanRecord, skillTarget, detect, check, fetchTool, knownScan, scanTool, refuseLinks |
 | `watch.mjs` | 80 |  | worktreeSignal, verdict, apply |
+| `writer.mjs` | 67 | Writes factory files, stopping if git would ignore locked ones | writer |
 
 ## plugins/factory/templates/guard
 

@@ -1,13 +1,14 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { BUILTIN_PROTECTED } from '../templates/guard/config.mjs';
+import { writer } from './writer.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const TEMPLATES = join(HERE, '..', 'templates');
 const START = '<!-- factory:start -->';
 const END = '<!-- factory:end -->';
-const BUILTIN = ['.claude/settings.json', '.claude/hooks/**', '.claude/agents/**', '.factory/**', 'docs/factory/03-flows.md', 'docs/factory/04-security.md', 'docs/factory/05-guardrails.md', 'docs/factory/SELFTEST.md', '.githooks/**', '.github/workflows/**'];
 const ASK_CMD = ['gh pr merge:*', 'node .factory/guard/unlock.mjs:*', 'node .factory\\guard\\unlock.mjs:*'];
 const DENY_BASH = ['git push --force:*', 'git push -f:*', 'git push --force-with-lease:*', 'git branch -D:*', 'git commit --no-verify:*', 'node .factory/guard/protected.mjs --relock:*', 'node .factory/guard/checks.mjs --baseline:*'];
 const HISTORICAL = ['Bash(gh pr merge:*)', ...['CLAUDE.md', 'docs/factory/**', 'docs/factory/01-brief.md', 'docs/factory/02-stack.md', 'docs/factory/06-testing.md'].flatMap((g) => [`Edit(/${g})`, `Write(/${g})`])];
@@ -50,37 +51,6 @@ export function render(text, config, extra = {}) {
   return text.replace(/\{\{(\w+)\}\}/g, (all, key) => (key in values ? String(values[key]) : all));
 }
 
-function lineCounts(before, after) {
-  const split = (text) => text.split('\n').filter((line, i, all) => line || i < all.length - 1);
-  const [a, b] = [split(before), split(after)];
-  let row = new Array(b.length + 1).fill(0);
-  for (const x of a) {
-    const next = [0];
-    b.forEach((y, j) => next.push(x === y ? row[j] + 1 : Math.max(next[j], row[j + 1])));
-    row = next;
-  }
-  return { added: b.length - row[b.length], removed: a.length - row[b.length] };
-}
-
-function writer(root, dryRun) {
-  const changes = [];
-  const put = (rel, content, { executable = false } = {}) => {
-    const path = join(root, rel);
-    if (!dryRun) {
-      mkdirSync(dirname(path), { recursive: true });
-      writeFileSync(path, content);
-      if (executable) chmodSync(path, 0o755);
-      return;
-    }
-    // WHY: the lock hashes ignore CRLF, so a CRLF checkout is not a change
-    const lf = (text) => text.replace(/\r\n/g, '\n');
-    const old = existsSync(path) ? lf(readFileSync(path, 'utf8')) : null;
-    const mode = executable && old !== null && process.platform !== 'win32' && (statSync(path).mode & 0o113) !== 0o111;
-    if (old !== lf(content) || mode) changes.push({ rel, mode, action: old === null ? 'create' : 'change', ...lineCounts(old ?? '', lf(content)) });
-  };
-  return { put, changes };
-}
-
 function copyDir(put, from, to, config, { renderMd = false, executable = false } = {}) {
   for (const name of readdirSync(from)) {
     const text = readFileSync(join(from, name), 'utf8');
@@ -106,7 +76,7 @@ export function mergeSettings(settings, config, { retireOld = false, report = {}
   if (!isObject(settings)) fail('.claude/settings.json is not a JSON object');
   if (settings.permissions !== undefined && !isObject(settings.permissions)) fail('"permissions" is not an object');
   if (settings.hooks !== undefined && !isObject(settings.hooks)) fail('"hooks" is not an object');
-  const locked = [...BUILTIN, ...(config.protected ?? [])];
+  const locked = [...BUILTIN_PROTECTED, ...(config.protected ?? [])];
   const deny = [
     ...locked.flatMap((g) => [`Edit(/${g})`, `Write(/${g})`]),
     ...(config.secrets?.denyRead ?? ['**/.env*', '**/*.pem', '**/*.pfx', '**/*.key', '**/secrets/**']).map((g) => `Read(${g})`),
@@ -194,9 +164,10 @@ export function install(project, { retireOld = false, dryRun = false } = {}) {
   const root = resolve(project);
   const configPath = join(root, '.factory', 'config.json');
   if (!existsSync(join(root, '.git'))) fail(`${root} is not a git repository (run git init first)`);
-  const { put, changes } = writer(root, dryRun);
+  const { put, flush, changes } = writer(root, dryRun);
   if (!existsSync(configPath)) {
     put('.factory/config.json', readFileSync(join(TEMPLATES, 'config.example.json'), 'utf8'));
+    flush(BUILTIN_PROTECTED);
     return dryRun ? { status: 'dry-run', changes } : { status: 'config-created', configPath };
   }
   const { config, settings } = readProject(root);
@@ -212,6 +183,7 @@ export function install(project, { retireOld = false, dryRun = false } = {}) {
   put('.claude/settings.json', `${JSON.stringify(merged, null, 2)}\n`);
   put('CLAUDE.md', md);
   const created = seedProject(put, root);
+  flush([...BUILTIN_PROTECTED, ...(config.protected ?? [])]);
   if (!dryRun) execFileSync('git', ['config', 'core.hooksPath', '.githooks'], { cwd: root });
   const result = { status: 'installed', created, kept: report.kept, retired: report.retired, hooks: report.hooks };
   if (!dryRun) return result;
