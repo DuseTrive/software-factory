@@ -15,6 +15,8 @@ for (const name of ['user-service', 'test-data', 'set-up', 'work_tree', 'file-ch
   writeFileSync(join(dir, 'src', `${name}.mjs`), 'export {};\n');
 }
 
+writeFileSync(join(dir, 'package.json'), '{"name":"@redwood/ledger"}\n');
+
 const lesson = (body, { header = '' } = {}) => {
   const file = join(temp('lesson'), 'lesson.md');
   writeFileSync(file, `---\nid: 2026-01-01-sample-lesson\ntitle: Do the thing\n${header}date: 2026-01-01\ntags: [stack:any, area:hooks]\n---\n${body}\n`);
@@ -42,6 +44,8 @@ const passes = (file) => {
 for (const [alphabet, text] of [
   ['Chinese', '使用acmewidget的'],
   ['Cyrillic', 'вacmewidget'],
+  ['invisibly preceding', 'retry\u200bacmewidget'],
+  ['invisibly following', 'acmewidget\u200bretry'],
 ]) {
   test(`an identity term next to ${alphabet} letters is refused`, () => {
     refusedByBoth(`Problem: ${text} broke.`, /names something from the project: "acmewidget"/);
@@ -59,7 +63,7 @@ for (const [form, text] of [
   });
 }
 
-for (const phrase of ['test data', 'set up', 'work tree', 'the user service', 'file check', 'user guide']) {
+for (const phrase of ['test data', 'set up', 'work tree', 'the user service', 'file check', 'user guide', 'src user service mjs', 'soft\u00adware wor\u200dker']) {
   test(`an ordinary lesson saying "${phrase}" passes`, () => passes(lesson(`Problem: ${phrase} was stale.`)));
 }
 
@@ -67,6 +71,10 @@ test('every shipped lesson passes against a project with ordinary file names', (
   const shipped = join(PLUGIN, 'learnings');
   for (const name of readdirSync(shipped).filter((f) => f !== 'INDEX.md')) passes(join(shipped, name));
 });
+
+for (const words of ['redwood-ledger', 'redwood ledger', 'redwoodledger', '@redwood/ledger']) {
+  test(`the scoped package name written ${words} is refused`, () => refusedByBoth(`Problem: ${words} broke.`, /project: "@redwood\/ledger"/));
+}
 
 test('a second title line is refused', () => {
   refusedByBoth(CLEAN, /learnings: refused/, { header: 'title: Do the other thing\n' });
