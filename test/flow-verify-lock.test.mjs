@@ -93,16 +93,19 @@ test('step 1: deleting a locked file whose name git quotes fails and is named', 
   fails(/protected\/lock tests\/flows\/é\.js: removed/);
 });
 
-test('never: a locked file replaced by a broken link is not accepted as a removal', (t) => {
+test('never: a locked file replaced by a broken link is not accepted as a removal', () => {
   rmSync(join(dir, AGENT));
   symlinkSync(join(dir, 'no-such-target'), join(dir, AGENT), 'junction');
   // WHY: git reset cannot clear a dangling junction on Windows, which would break the later tests.
-  t.after(() => unlinkSync(join(dir, AGENT)));
-  const before = verify();
-  assert.equal(before.status, 1, before.stdout + before.stderr);
-  assert.doesNotMatch(before.stdout, /reviewer\.md: removed/);
-  const result = relock();
-  assert.ok(result.status !== 0 || lockHas(AGENT), `relock dropped the entry: ${result.stdout}`);
+  try {
+    const before = verify();
+    assert.equal(before.status, 1, before.stdout + before.stderr);
+    assert.doesNotMatch(before.stdout, /reviewer\.md: removed/);
+    const result = relock();
+    assert.ok(result.status !== 0 || lockHas(AGENT), `relock dropped the entry: ${result.stdout}`);
+  } finally {
+    unlinkSync(join(dir, AGENT));
+  }
 });
 
 test('step 1: a file added to a locked path fails', () => {
