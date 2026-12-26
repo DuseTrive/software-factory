@@ -36,8 +36,8 @@ export function countMarkers(rel, text) {
 }
 
 export function sourceFiles() {
-  return execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' })
-    .split('\n')
+  return execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z'], { cwd: ROOT, encoding: 'utf8' })
+    .split('\0')
     .filter((f) => f && isChecked(f) && existsSync(`${ROOT}/${f}`));
 }
 
