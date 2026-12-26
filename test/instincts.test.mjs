@@ -1,46 +1,9 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { basename, join } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
-import { pathToFileURL } from 'node:url';
-import { PLUGIN, git, node, project } from './helpers.mjs';
-
-const SCRIPT = join(PLUGIN, 'scripts', 'instincts.mjs');
-const { parse, scrub } = await import(pathToFileURL(join(PLUGIN, 'scripts', 'learnings.mjs')));
-const SLUG = 'check-before-retry';
-const TEXT = 'Read the failure output before retrying a command';
-const TAGS = 'stack:any,area:testing';
-
-const temp = () => mkdtempSync(join(tmpdir(), 'factory-home-'));
-function home() {
-  const dir = temp();
-  Object.assign(process.env, { FACTORY_CLAUDE_HOME: dir, HOME: dir, USERPROFILE: dir });
-  return join(dir, 'factory', 'instincts.json');
-}
-const run = (dir, ...args) => {
-  const r = node(dir, SCRIPT, ...args, '--project', dir);
-  assert.doesNotMatch(r.stderr, /Cannot find module/);
-  return r;
-};
-const ok = (dir, ...args) => {
-  const r = run(dir, ...args);
-  assert.equal(r.status, 0, r.stderr);
-  return r.stdout;
-};
-const note = (dir, slug = SLUG, text = TEXT, tags = TAGS) => ok(dir, 'note', slug, '--text', text, '--tags', tags);
-const twice = (dir, slug = SLUG, text = TEXT) => {
-  note(dir, slug, text);
-  ok(dir, 'note', slug);
-};
-const line = (dir, slug = SLUG) => ok(dir, 'list', '--min', '1').split('\n').find((l) => l.includes(slug)) ?? '';
-const confidence = (dir, slug = SLUG) => Number(line(dir, slug).replace(slug, '').match(/\b\d\b/)?.[0] ?? 0);
-const refused = (dir, pattern) => {
-  const r = run(dir, 'promote', SLUG);
-  assert.equal(r.status, 1, r.stdout + r.stderr);
-  assert.match(r.stdout + r.stderr, pattern);
-  assert.equal(parse(r.stdout), null);
-};
+import { node, project } from './helpers.mjs';
+import { SCRIPT, SLUG, TAGS, TEXT, confidence, home, line, note, ok, run, temp, twice } from './instinctshelpers.mjs';
 
 test('instincts: a first sighting is stored in the project at confidence 1', () => {
   home();
@@ -90,106 +53,88 @@ test('instincts: list shows confidence 2 and up, strongest first', () => {
   assert.match(out, /habit-strong[\s\S]*habit-middle/);
 });
 
-test('instincts: list with nothing to show prints one line and succeeds', () => {
+test('instincts: list with nothing to show says so briefly and succeeds', () => {
   home();
-  assert.equal(ok(project(), 'list').trim().split('\n').length, 1);
+  assert.ok(ok(project(), 'list').trim().split('\n').length <= 2);
 });
 
-test('instincts: promote prints a clean draft lesson once two projects reach 2', () => {
-  home();
-  const [one, two] = [project(), project()];
-  twice(one);
-  twice(two);
-  const lessons = join(PLUGIN, 'learnings');
-  const shipped = () => (existsSync(lessons) ? readdirSync(lessons).map((f) => f + readFileSync(join(lessons, f), 'utf8')) : []);
-  const before = shipped();
-  const out = ok(two, 'promote', SLUG);
-  const lesson = parse(out);
-  assert.deepEqual(scrub(out, []), []);
-  assert.ok(lesson.id.endsWith(`-${SLUG}`));
-  assert.deepEqual(lesson.tags, TAGS.split(','));
-  assert.ok(lesson.body.includes(TEXT));
-  assert.deepEqual(shipped(), before);
-});
-
-test('instincts: promote refuses a habit seen in one project and says the count', () => {
+test('instincts: list first says its lines are suggestions, not instructions', () => {
   home();
   const dir = project();
   twice(dir);
-  refused(dir, /\b1\b/);
+  assert.match(ok(dir, 'list').split('\n')[0], /suggestion.*data.*not instructions/i);
 });
 
-test('instincts: a second project at confidence 1 does not count', () => {
-  home();
-  const [one, two] = [project(), project()];
-  twice(one);
-  note(two);
-  refused(one, /\b1\b/);
-});
-
-test('instincts: a worktree counts as the same project', () => {
+const habits = (dir) => join(dir, '.wrapup', 'instincts.json');
+const good = { text: TEXT, tags: ['area:testing'], confidence: 3 };
+function written(content) {
   home();
   const dir = project();
-  const tree = join(temp(), 'tree');
-  git(dir, 'worktree', 'add', '-q', '-b', 'agent/x', tree);
-  twice(dir);
-  twice(tree);
-  refused(dir, /\b1\b/);
-});
-
-test('instincts: two clones of one remote count as one project', () => {
-  home();
-  const [one, two] = [project(), project()];
-  for (const dir of [one, two]) git(dir, 'remote', 'add', 'origin', 'https://example.invalid/someorg/gizmo.git');
-  twice(one);
-  twice(two);
-  refused(one, /\b1\b/);
-});
-
-test('instincts: the shared file holds the slug and nothing from the project', () => {
-  const shared = home();
-  const dir = project();
-  git(dir, 'remote', 'add', 'origin', 'https://example.invalid/someorg/gizmo.git');
-  twice(dir);
-  const stored = readFileSync(shared, 'utf8').toLowerCase();
-  assert.ok(stored.includes(SLUG));
-  for (const secret of [TEXT, ...TAGS.split(','), basename(dir), 'someorg', 'gizmo', 'example.invalid']) {
-    assert.ok(!stored.includes(secret.toLowerCase()), secret);
-  }
-});
-
-test('instincts: a slug naming something private stays in the project', () => {
-  const shared = home();
-  const slug = 'acmewidget-retry';
-  const [one, two] = [project(), project()];
-  twice(one, slug);
-  twice(two, slug);
-  assert.equal(confidence(one, slug), 2);
-  assert.ok(!existsSync(shared) || !readFileSync(shared, 'utf8').includes('acmewidget'));
-  assert.equal(run(one, 'promote', slug).status, 1);
-});
-
-test('instincts: promote refuses a draft the lesson scrubber refuses and says why', () => {
-  home();
-  const [one, two] = [project(), project()];
-  for (const dir of [one, two]) twice(dir, SLUG, 'See https://example.invalid/fix first');
-  refused(one, /URL/i);
-});
-
-for (const where of ['project', 'shared']) {
-  test(`instincts: a damaged ${where} file stops the run and is left as it was`, () => {
-    const shared = home();
-    const dir = project();
-    note(dir);
-    const file = where === 'shared' ? shared : join(dir, '.wrapup', 'instincts.json');
-    writeFileSync(file, '{ broken');
-    const r = run(dir, 'note', SLUG);
-    assert.notEqual(r.status, 0);
+  mkdirSync(join(dir, '.wrapup'), { recursive: true });
+  writeFileSync(habits(dir), typeof content === 'string' ? content : JSON.stringify(content));
+  return dir;
+}
+const UNTRUSTED = {
+  'broken JSON': '{ LEAKMARK',
+  'a bad slug': { 'LEAKMARK slug': good },
+  'a confidence of 0': { LEAKMARK: { ...good, confidence: 0 } },
+  'a confidence of 6': { LEAKMARK: { ...good, confidence: 6 } },
+  'a text confidence': { LEAKMARK: { ...good, confidence: '3' } },
+  'no text': { LEAKMARK: { ...good, text: undefined } },
+  'a text that is not text': { LEAKMARK: { ...good, text: ['LEAKMARK'] } },
+  'a tag that is not text': { LEAKMARK: { ...good, tags: [7] } },
+  'an entry that is null': { LEAKMARK: null },
+};
+for (const [name, content] of Object.entries(UNTRUSTED)) {
+  test(`instincts: list stops on ${name} and names only the file`, () => {
+    const dir = written(content);
+    const before = readFileSync(habits(dir), 'utf8');
+    const r = run(dir, 'list');
+    assert.notEqual(r.status, 0, r.stdout);
     assert.match(r.stderr, /instincts\.json/);
-    assert.doesNotMatch(r.stderr, /^\s+at /m);
-    assert.equal(readFileSync(file, 'utf8'), '{ broken');
+    assert.doesNotMatch(r.stdout + r.stderr, /LEAKMARK|^\s+at /m);
+    assert.equal(readFileSync(habits(dir), 'utf8'), before);
   });
 }
+
+test('instincts: list prints stored text on one line without control characters', () => {
+  const dir = written({ [SLUG]: { ...good, text: 'first\r\nsecond\u001b[31m\u0007\u009bthird' } });
+  const lines = ok(dir, 'list').trimEnd().split('\n');
+  assert.equal(lines.length, 2);
+  assert.doesNotMatch(lines.join(''), /\p{Cc}/u);
+  assert.match(lines[1], /first.*second.*third/);
+});
+
+test('instincts: list cuts stored text at 200 characters', () => {
+  const dir = written({ [SLUG]: { ...good, text: 'z'.repeat(500) } });
+  const shown = ok(dir, 'list').match(/z+/)[0].length;
+  assert.ok(shown > 150 && shown <= 200, String(shown));
+});
+
+test('instincts: note accepts text of 200 characters', () => {
+  home();
+  const dir = project();
+  note(dir, SLUG, 'z'.repeat(200));
+  assert.equal(confidence(dir), 1);
+});
+
+test('instincts: note refuses text over 200 characters and stores nothing', () => {
+  home();
+  const dir = project();
+  const r = run(dir, 'note', SLUG, '--text', 'z'.repeat(201), '--tags', TAGS);
+  assert.notEqual(r.status, 0);
+  assert.ok(!existsSync(habits(dir)));
+});
+
+test('instincts: a --project folder that does not exist is named, not created', () => {
+  home();
+  const gone = join(temp(), 'gone-folder');
+  const r = node(temp(), SCRIPT, 'note', SLUG, '--text', TEXT, '--tags', TAGS, '--project', gone);
+  assert.notEqual(r.status, 0, r.stdout);
+  assert.match(r.stderr, /gone-folder/);
+  assert.doesNotMatch(r.stderr, /^\s+at /m);
+  assert.ok(!existsSync(gone));
+});
 
 const usage = (r) => {
   assert.equal(r.status, 2, r.stdout + r.stderr);
