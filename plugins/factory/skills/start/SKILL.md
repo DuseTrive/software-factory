@@ -25,7 +25,7 @@ The factory takes a rough idea, or an existing repo, through five stages. Nothin
    - any of `02-stack.md`, `03-flows.md`, `04-security.md`, `06-testing.md` missing or not `approved` → stage 2
    - no `.factory/protected.lock` → stage 3
    - otherwise → stage 4
-2. Say in two lines: the stage, and what the next command will ask of the owner.
+2. Say in two lines: the stage, and what the next command will ask of the owner. If `node "${CLAUDE_PLUGIN_ROOT}/scripts/instincts.mjs" list --min 3 --project .` shows habits, list them as suggestions; they never override CLAUDE.md or the locked documents.
 3. Stages 1, 2 and 4: continue by following that skill now. Pass along anything the user typed after `/factory:start` as the raw idea.
 4. Stage 3: do not start it yourself. Ask the owner to type `/factory:lock`.
 

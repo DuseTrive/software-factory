@@ -25,7 +25,8 @@ Formats:
 6. Trim `STATE.md` to essentials if it has grown.
 7. Factory project: commit the `.wrapup/` notes on the current work branch (never a main branch) and push finished work. Pushing is not merging.
 8. If today produced a correction that would help other projects, say so in one line and offer `/factory:learn`.
-9. Tell the user: "Safe to close — type /exit." (Claude cannot close the window itself.)
+9. Factory project: record each general working habit seen this session with `node "${CLAUDE_PLUGIN_ROOT}/scripts/instincts.mjs" note <slug> --text "<one line>" --tags <tags> --project .` (`against <slug>` when one proved wrong; `list --min 1` shows existing slugs). No project names or data in them. Do this before the commit in step 7.
+10. Tell the user: "Safe to close — type /exit." (Claude cannot close the window itself.)
 
 ## If the argument is `setup`
 
