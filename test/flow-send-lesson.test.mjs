@@ -16,6 +16,7 @@ mkdirSync(join(dir, 'docs', 'factory'), { recursive: true });
 writeFileSync(join(dir, 'docs', 'factory', '01-brief.md'), '# Moonlit Ledger\n');
 mkdirSync(join(dir, 'src', 'vat'));
 writeFileSync(join(dir, 'src', 'vat', 'invoice_totals.py'), 'x = 1\n');
+writeFileSync(join(dir, 'src', 'vat', 'kund\u00e9-planering.md'), 'x\n');
 
 const clone = temp('clone');
 git(clone, 'init', '-q', '-b', 'learn/sample');
@@ -208,3 +209,12 @@ test('step 3: add files exactly the bytes that were checked', () => {
   assert.equal(add(file, repo).status, 0);
   assert.deepEqual(readFileSync(join(repo, 'plugins', 'factory', 'learnings', '2026-01-01-sample-lesson.md')), readFileSync(file));
 });
+
+for (const [form, name] of [
+  ['as one character', 'kund\u00e9-planering'],
+  ['as a combining mark', 'kunde\u0301-planering'],
+]) {
+  test(`steps 1-2: a non-ASCII file name with the accent ${form} is refused`, () => {
+    refused(lesson(`Problem: ${name} broke.`), 'names something from the project: "kund\u00e9-planering"');
+  });
+}
