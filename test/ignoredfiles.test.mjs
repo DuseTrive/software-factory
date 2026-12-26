@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { PLUGIN, git, install, node, project, sh } from './helpers.mjs';
 
-function sample() {
-  const dir = project();
+function sample(config) {
+  const dir = project(config);
   git(dir, 'config', 'core.excludesFile', join(dir, '.git', 'no-global-ignore'));
   return dir;
 }
@@ -133,6 +133,60 @@ test('the list of ignored files stays short', () => {
   ignore(dir, '.claude/', '.factory/', '.githooks/', '.github/');
   const out = assertStops(dir);
   assert.ok(out.trim().split('\n').length <= 15, out);
+});
+
+const OWN_LIST = ['config/**', '**/package.json'];
+
+function write(dir, file, text = `${file}\n`) {
+  mkdirSync(dirname(join(dir, file)), { recursive: true });
+  writeFileSync(join(dir, file), text);
+}
+
+for (const [name, file, rule] of [
+  ['a system file among the hooks', '.claude/hooks/.DS_Store', '.DS_Store'],
+  ['a personal agent', '.claude/agents/mine.md', '.claude/agents/mine.md'],
+  ['a file in a folder the project locks', 'config/local.txt', 'config/local.txt'],
+  ['a dependency matched by the project list', 'node_modules/x/package.json', 'node_modules/'],
+]) {
+  test(`ignoring ${name} does not stop an install`, () => {
+    const dir = sample({ protected: OWN_LIST });
+    write(dir, file);
+    ignore(dir, rule);
+    const result = run(dir);
+    assert.equal(result.status, 0, result.out);
+    assert.doesNotMatch(result.out, /\.DS_Store|mine\.md|local\.txt|package\.json/);
+  });
+}
+
+test('a stopped install never names a file only the project locks', () => {
+  const dir = sample({ protected: OWN_LIST });
+  write(dir, 'config/local.txt');
+  ignore(dir, 'config/local.txt', '.claude/');
+  assert.doesNotMatch(assertStops(dir), /local\.txt/);
+});
+
+test('an ignore rule that hides the lock file stops a first install', () => {
+  const dir = sample();
+  ignore(dir, '*.lock');
+  const out = assertStops(dir);
+  assert.match(out, /\.factory\/protected\.lock/);
+  assert.match(out, /\.gitignore:1\b/);
+});
+
+test('an ignored folder of locked pages stops the install', () => {
+  const dir = sample();
+  ignore(dir, 'docs/factory/');
+  const out = assertStops(dir);
+  assert.match(out, /docs\/factory/);
+  assert.match(out, /\.gitignore:1\b/);
+});
+
+test('a linked .claude folder never ends in a raw git error', () => {
+  const dir = sample();
+  symlinkSync(mkdtempSync(join(tmpdir(), 'factory-linked-')), join(dir, '.claude'), 'junction');
+  const result = run(dir);
+  assert.doesNotMatch(result.out, /fatal:|check-ignore failed|ls-files failed/);
+  if (result.status !== 0) assert.match(result.out, /\.claude\b.*(link|junction)|(link|junction).*\.claude\b/i);
 });
 
 test('a folder that is not a git repository is refused as before', () => {
