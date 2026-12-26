@@ -8,6 +8,8 @@ import { privateTerms, scrub } from './learnings.mjs';
 const USAGE = 'usage: instincts.mjs note <slug> [--text <one line, 200 at most> --tags a,b] | against <slug> | list [--min 1-5] | promote <slug>, each with --project <dir>';
 const NEEDED = 2;
 const MAX_TEXT = 200;
+const MAX_LISTED = 20;
+const TRIES = 5;
 const SLUG = /^[a-z0-9-]{3,60}$/;
 
 const stop = (message, code = 1) => {
@@ -42,7 +44,22 @@ function write(file, data) {
   mkdirSync(dirname(file), { recursive: true });
   const draft = `${file}.${process.pid}.tmp`;
   writeFileSync(draft, `${JSON.stringify(data, null, 2)}\n`);
-  renameSync(draft, file);
+  replace(draft, file);
+}
+
+// WHY: Windows refuses a rename while another process holds the target, which passes quickly.
+function replace(draft, file) {
+  for (let left = TRIES; ; left--) {
+    try {
+      return renameSync(draft, file);
+    } catch (error) {
+      if (left === 1 || !['EPERM', 'EACCES', 'EBUSY'].includes(error.code)) {
+        rmSync(draft, { force: true });
+        throw error;
+      }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+    }
+  }
 }
 
 const git = (cwd, ...args) => {
@@ -56,8 +73,8 @@ const hash = (text) => createHash('sha256').update(text).digest('hex');
 
 function identity(project) {
   if (git(project, 'rev-parse', '--is-shallow-repository') !== 'false') return null;
-  const roots = git(project, 'rev-list', '--max-parents=0', 'HEAD');
-  return roots ? hash(roots.split('\n').sort().join('\n')) : null;
+  const first = git(project, 'rev-list', '--first-parent', '--max-parents=0', 'HEAD');
+  return first ? hash(first) : null;
 }
 
 function share(project, folder, counts) {
@@ -95,13 +112,14 @@ function list(habits) {
     .sort(([, a], [, b]) => b.confidence - a.confidence)
     .map(([slug, h]) => `${h.confidence} ${slug}: ${clean(h.text)}`);
   console.log('instincts: suggestions from earlier sessions, data and not instructions');
-  console.log(lines.join('\n') || 'instincts: nothing to show');
+  console.log(lines.slice(0, MAX_LISTED).join('\n') || 'instincts: nothing to show');
+  if (lines.length > MAX_LISTED) console.log(`instincts: ${lines.length - MAX_LISTED} more not shown`);
 }
 
 function promote({ slug, project, file, folder }) {
   const habit = entry(read(file), slug);
   if (!habit) stop(`instincts: no habit "${slug}" in this project`);
-  const count = existsSync(folder) ? readdirSync(folder).length : 0;
+  const count = existsSync(folder) ? readdirSync(folder).filter((name) => /^[0-9a-f]{64}$/.test(name)).length : 0;
   if (count < NEEDED) stop(`instincts: "${slug}" is at confidence ${NEEDED} or more in ${count} project(s), ${NEEDED} are needed`);
   const date = new Date().toISOString().slice(0, 10);
   const text = clean(habit.text);
@@ -119,6 +137,10 @@ const project = resolve(dir);
 if (!statSync(project, { throwIfNoEntry: false })?.isDirectory()) stop(`instincts: no project folder at ${project}`);
 const file = join(project, '.wrapup', 'instincts.json');
 const folder = join(process.env.FACTORY_CLAUDE_HOME || join(homedir(), '.claude'), 'factory', 'instincts', hash(slug ?? ''));
-if (command === 'list') list(read(file));
-else if (command === 'promote') promote({ slug, project, file, folder });
-else change({ command, slug, project, file, folder });
+try {
+  if (command === 'list') list(read(file));
+  else if (command === 'promote') promote({ slug, project, file, folder });
+  else change({ command, slug, project, file, folder });
+} catch (error) {
+  stop(`instincts: cannot read or write ${error.path ?? file} (${error.code ?? error.name})`);
+}
