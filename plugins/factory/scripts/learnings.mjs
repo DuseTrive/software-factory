@@ -58,7 +58,7 @@ export function privateTerms(project) {
   const OWN = /^(\.factory|\.claude|\.githooks|\.github|\.wrapup|docs\/factory|docs\/map)\/|^(CLAUDE|CORRECTIONS|README|LICENSE)\b/;
   const files = git(root, 'ls-files', '-z', '--cached', '--others', '--exclude-standard').split('\0').filter((f) => f && !OWN.test(f));
   const brief = existsSync(join(root, 'docs/factory/01-brief.md')) ? readFileSync(join(root, 'docs/factory/01-brief.md'), 'utf8') : '';
-  const terms = [
+  const identity = clean([
     basename(root),
     ...remote,
     config.owner,
@@ -67,11 +67,13 @@ export function privateTerms(project) {
     brief.match(/^#\s+(.+)$/m)?.[1],
     git(root, 'config', 'user.name'),
     git(root, 'config', 'user.email'),
-    ...files.map((f) => basename(f).replace(/\.[^.]+$/, '')).filter((n) => n.length >= 6),
-    ...files.filter((f) => f.includes('/')),
-  ];
-  return [...new Set(terms.filter((t) => typeof t === 'string').map((t) => t.trim().toLowerCase()).filter((t) => t.length >= 3 && !GENERIC.has(t)))];
+  ]);
+  const names = files.map((f) => basename(f).replace(/\.[^.]+$/, '')).filter((n) => n.length >= 6);
+  const written = clean([...names, ...files.filter((f) => f.includes('/'))]).filter((t) => !identity.includes(t));
+  return Object.assign([...identity, ...written], { files: new Set(written) });
 }
+
+const clean = (terms) => [...new Set(terms.filter((t) => typeof t === 'string').map((t) => t.trim().toLowerCase()).filter((t) => t.length >= 3 && !GENERIC.has(t)))];
 
 const PATTERNS = [
   ['code block', /```|~~~/],
@@ -84,36 +86,43 @@ const PATTERNS = [
   ['long inline code', /`[^`\n]{61,}`/],
 ];
 
-const fold = (s) => s.normalize('NFKD').toLowerCase().replace(/[\p{M}\p{Cf}\p{Default_Ignorable_Code_Point}]/gu, '');
-const WORD = /[\p{L}\p{N}]+/gu;
-const ALNUM = /[\p{L}\p{N}]/u;
+const INVISIBLE = /[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu;
+const fold = (s) => s.normalize('NFKD').toLowerCase().replace(INVISIBLE, '').replace(/\p{M}/gu, '');
+const WORD = /[\p{Script=Latin}\p{Nd}]+|[^\P{L}\p{Script=Latin}]+/gu;
+const NEIGHBOUR = /[\p{Script=Latin}\p{Nd}]/u;
 
 function joined(folded) {
-  const starts = new Set();
-  const ends = new Set();
+  const starts = new Map();
+  const ends = new Map();
   let letters = '';
-  for (const word of folded.match(WORD) ?? []) {
-    starts.add(letters.length);
+  for (const { 0: word, index } of folded.matchAll(WORD)) {
+    starts.set(letters.length, index);
     letters += word;
-    ends.add(letters.length);
+    ends.set(letters.length, index + word.length);
   }
   return { letters, starts, ends };
 }
 
-function occurs(haystack, needle, bounded) {
-  for (let at = haystack.indexOf(needle); needle && at !== -1; at = haystack.indexOf(needle, at + 1)) if (bounded(at, at + needle.length)) return true;
-  return false;
+function first(haystack, needle, bounded) {
+  for (let at = haystack.indexOf(needle); needle && at !== -1; at = haystack.indexOf(needle, at + 1)) if (bounded(at, at + needle.length)) return [at, at + needle.length];
+  return null;
 }
 
 // WHY: indexOf over the joined words, not a regex with optional separators, so long terms cannot backtrack.
 function named(text, terms) {
   const folded = fold(text);
   const { letters, starts, ends } = joined(folded);
-  return terms.filter((term) => {
-    const whole = fold(term);
-    if (occurs(folded, whole, (from, to) => !ALNUM.test(folded.charAt(from - 1)) && !ALNUM.test(folded.charAt(to)))) return true;
+  const alone = (from, to) => !NEIGHBOUR.test(folded.charAt(from - 1)) && !NEIGHBOUR.test(folded.charAt(to));
+  const loosely = (whole) => {
     const squashed = (whole.match(WORD) ?? []).join('');
-    return !whole.includes('/') && squashed.length >= 3 && occurs(letters, squashed, (from, to) => starts.has(from) && ends.has(to));
+    if (whole.includes('/') || squashed.length < 3) return null;
+    const hit = first(letters, squashed, (from, to) => starts.has(from) && ends.has(to));
+    return hit && [starts.get(hit[0]), ends.get(hit[1])];
+  };
+  return terms.flatMap((term) => {
+    const whole = fold(term);
+    const hit = first(folded, whole, alone) ?? (terms.files?.has(term) ? null : loosely(whole));
+    return hit ? [{ term, words: folded.slice(...hit).replace(/\s+/g, ' ') }] : [];
   });
 }
 
@@ -123,6 +132,7 @@ export function scrub(text, terms) {
   const problems = [];
   const header = text.replace(/\r\n/g, '\n').split('\n---\n')[0].split('\n').slice(1);
   if (header.some((line) => !/^(id|title|date|tags):/.test(line))) problems.push('frontmatter may hold only id, title, date and tags');
+  if (new Set(header.map((line) => line.split(':')[0])).size < header.length) problems.push('frontmatter repeats a key');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(lesson.date)) problems.push('date must be YYYY-MM-DD');
   if (!/^\d{4}-\d{2}-\d{2}-[a-z0-9-]{3,60}$/.test(lesson.id)) problems.push('id must be YYYY-MM-DD-short-slug');
   if (!lesson.title) problems.push('title is empty');
@@ -130,8 +140,9 @@ export function scrub(text, terms) {
   if (!lesson.tags.length) problems.push('at least one tag is required');
   for (const tag of lesson.tags) if (!NAMESPACES.includes(tag.split(':')[0]) || !/^[a-z]+:[a-z0-9.+#-]+$/.test(tag)) problems.push(`tag "${tag}" must be <${NAMESPACES.join('|')}>:<value>`);
   if (lesson.body.length > MAX_BODY) problems.push(`body is ${lesson.body.length} characters, limit ${MAX_BODY}`);
-  for (const [label, re] of PATTERNS) if (re.test(text)) problems.push(`contains a ${label}`);
-  for (const term of named(text, terms)) problems.push(`names something from the project: "${term}"`);
+  const bare = text.replace(INVISIBLE, '');
+  for (const [label, re] of PATTERNS) if (re.test(text) || re.test(bare)) problems.push(`contains a ${label}`);
+  for (const { term, words } of named(text, terms)) problems.push(`names something from the project: "${term}" (matched "${words}")`);
   return problems;
 }
 
