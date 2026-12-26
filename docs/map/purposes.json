@@ -1,1 +1,4 @@
-{"plugins/factory/scripts/instincts.mjs": "Keeps learned habits with confidence and drafts lessons from them"}
+{
+  "plugins/factory/scripts/instincts.mjs": "Keeps learned habits with confidence and drafts lessons from them",
+  "plugins/factory/scripts/writer.mjs": "Writes factory files, stopping if git would ignore locked ones"
+}
