@@ -61,6 +61,20 @@ test('the message says how to fix the ignore rule', () => {
   assert.match(assertStops(dir), /remove|delete|change|edit|un-?ignore|add -f|add --force/i);
 });
 
+test('an ignored whole folder says to narrow it before "!" rules can work', () => {
+  const dir = sample();
+  ignore(dir, '.claude/');
+  assert.match(assertStops(dir), /\.claude\/\*|\/\*/);
+});
+
+test('an existing workflow that git ignores stops the install', () => {
+  const dir = sample();
+  mkdirSync(join(dir, '.github', 'workflows'), { recursive: true });
+  writeFileSync(join(dir, '.github', 'workflows', 'factory.yml'), 'name: factory\n');
+  ignore(dir, '.github/workflows/factory.yml');
+  assert.match(assertStops(dir), /\.github\/workflows\/factory\.yml/);
+});
+
 test('a rule outside .gitignore is named with its own source', () => {
   const dir = sample();
   writeFileSync(join(dir, '.git', 'info', 'exclude'), '.claude/\n');
