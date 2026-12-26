@@ -108,6 +108,34 @@ test('never: a locked file replaced by a broken link is not accepted as a remova
   }
 });
 
+const AGENTS = '.claude/agents';
+
+test('never: a broken link in place of a parent folder is not accepted as removals', () => {
+  const lock = () => readFileSync(join(dir, '.factory/protected.lock'), 'utf8');
+  const old = lock();
+  rmSync(join(dir, AGENTS), { recursive: true });
+  symlinkSync(join(dir, 'no-such-target'), join(dir, AGENTS), 'junction');
+  try {
+    const checked = verify();
+    assert.equal(checked.status, 1, checked.stdout + checked.stderr);
+    assert.match(checked.stdout, /\.claude\/agents/);
+    assert.doesNotMatch(checked.stdout, /reviewer\.md: removed/);
+    const result = relock();
+    assert.notEqual(result.status, 0, `relock accepted it: ${result.stdout}`);
+    assert.equal(lock(), old);
+  } finally {
+    unlinkSync(join(dir, AGENTS));
+  }
+});
+
+test('step 1: a parent folder that is really deleted counts as removed', () => {
+  rmSync(join(dir, AGENTS), { recursive: true });
+  fails(/protected\/lock \.claude\/agents\/reviewer\.md: removed/);
+  const result = relock();
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.equal(lockHas(AGENT), false);
+});
+
 test('step 1: a file added to a locked path fails', () => {
   put('.githooks/extra', 'x\n');
   git(dir, 'add', '.githooks/extra');
