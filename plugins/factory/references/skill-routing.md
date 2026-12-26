@@ -11,7 +11,7 @@ Names differ by install. pstack in Claude Code is `/pstack:<skill>`. gstack is `
 
 ## Which skills run by themselves
 
-Checked 2026-12-19 against each skill's own `disable-model-invocation` flag (pstack 21fd23b, gstack v1.113.1.0).
+Checked 2026-12-19 against each skill's own `disable-model-invocation` flag (pstack 21fd23b, gstack v1.113.1.0). That check covers only those versions: the newer pins in `tools.json` (pstack 3f7f415, gstack v1.114.1.0) have not been checked yet.
 
 **pstack: nothing runs by itself.** Every pstack skill except `setup-pstack` is user-typed only, and `setup-pstack` is never run by the factory. The Skill tool refuses them, so the factory uses the fallback column and asks the owner to type the command when it matters. Only two pstack agents can be started by the factory: `poteto-agent` (a delegated task, only inside `/poteto-mode`) and `comment-sicko` (comment cleanup, on a branch).
 
@@ -26,7 +26,7 @@ pstack skills worth asking the owner to type: `reframe`, `sharpen`, `in-your-own
 | After the owner says yes (they change files) | `investigate`, `qa`, `design-review`, `design-shotgun`, `design-html`, `autoplan`, `document-release`, `spec` | build, on a feature branch |
 | Never by the factory | `ship`, `land-and-deploy`, `canary`, `setup-deploy` (push, merge, deploy), `setup-browser-cookies`, `pair-agent`, `codex`, `setup-gbrain`, `sync-gbrain`, `gstack-upgrade` (credentials, outside models, installs), `freeze`, `guard`, `careful`, `unfreeze` (they change what the session may edit) | the owner types them |
 
-The rules in `CLAUDE.md` still win: no merge, no push to main, no force, no outside action without the owner.
+The rules in `CLAUDE.md` still win: no merge into main without the owner's consent, no push to main, no force, no outside action without the owner.
 
 ## Discover (explain the project)
 

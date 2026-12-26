@@ -1,1 +1,3 @@
-{}
+{
+  "plugins/factory/scripts/writer.mjs": "Writes factory files, stopping if git would ignore locked ones"
+}

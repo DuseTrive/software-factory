@@ -31,3 +31,14 @@ test('gh pr merge asks the owner each time instead of being denied or silently a
   assert.equal(bash('gh pr merge 5 --merge'), 0);
   assert.equal(bash('node .factory/guard/ship.mjs'), 2);
 });
+
+test('the test helpers never write into the repository a git hook points at', async () => {
+  const { execFileSync, spawnSync } = await import('node:child_process');
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
+  const decoy = mkdtempSync(join(tmpdir(), 'factory decoy '));
+  execFileSync('git', ['init', '-q'], { cwd: decoy, env });
+  const code = `const { project } = await import(${JSON.stringify(String(pathToFileURL(join(import.meta.dirname, 'helpers.mjs'))))}); project();`;
+  const child = spawnSync(process.execPath, ['--input-type=module', '-e', code], { env: { ...env, GIT_DIR: join(decoy, '.git') }, encoding: 'utf8' });
+  assert.equal(spawnSync('git', ['config', '--local', '--get', 'user.name'], { cwd: decoy, env, encoding: 'utf8' }).stdout, '');
+  assert.equal(child.status, 0, child.stderr);
+});

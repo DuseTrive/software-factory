@@ -11,7 +11,7 @@ const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g
 function flowSection(files) {
   if (!existsSync(`${ROOT}/${FLOWS}`)) return [];
   const tests = files.filter(isTest);
-  const names = readFileSync(`${ROOT}/${FLOWS}`, 'utf8').split(/^(?=## )/m).filter((sec) => /^Trigger:/m.test(sec)).map((sec) => sec.match(/^## (.+)/)[1].trim());
+  const names = readFileSync(`${ROOT}/${FLOWS}`, 'utf8').split(/^(?=#{1,2} )/m).filter((sec) => /^Trigger:/m.test(sec)).map((sec) => sec.match(/^##[ \t]+(\S.*)/)?.[1].trim()).filter(Boolean);
   const rows = names.map((name) => {
     const hits = tests.filter((t) => slug(t).includes(slug(name)));
     return `| ${name} | ${hits.map((t) => `\`${t}\``).join(', ') || '**none**'} |`;

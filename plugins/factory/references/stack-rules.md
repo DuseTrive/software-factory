@@ -32,6 +32,7 @@ Add the project's own hard rules from `03-flows.md` and `04-security.md` as rows
 - `protected`: the locked flow test folder, the linter and formatter configs, the type-check config, the test runner config, the build config, dependency-rule config. Anything an agent could weaken to make a check pass.
 - `protectedJsonKeys`: when the build scripts live inside a manifest that also changes for normal reasons, lock only that key, as `file#key`.
 - `commands.fileCheck`: the stack's fastest check of one file, with `{file}` where the path goes. It runs after every edit, so it must finish in a few seconds. Leave it null if the stack has no fast single-file check.
+  `{dir}` is the file's folder (`.` at the root) and `{crate}` the package name from the nearest `Cargo.toml` above the file; with no crate found, that file is not checked.
 - `commands.verifyFast`: under about a minute: type check or compile, lint, flow tests.
 - `commands.verify`: everything: format check, lint, type check, all tests, dependency rule, audit.
 - Write commands as argument arrays, not shell strings, so paths with spaces work on every OS.

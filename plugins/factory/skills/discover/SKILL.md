@@ -52,8 +52,10 @@ One question at a time. Stop asking when the answers would no longer change the 
     ## Data               (what, sensitivity, retention, where it may live)
     ## Qualities          (load, speed, availability, offline, accessibility; only the ones that matter)
     ## Existing code      (brownfield only: what is there, what works, what is in the way)
-    ## Glossary           (the expert terms, one line each)
+    ## Glossary           (one line: "See `CONTEXT.md`")
     ## Open questions     (each with the default assumed until answered)
+
+The words themselves go in `CONTEXT.md` in the project root, copied from `${CLAUDE_PLUGIN_ROOT}/templates/CONTEXT.md` (keep an existing one): the expert terms and every project word that could be read two ways. Add a word there when the owner or an agent uses it differently later.
 
 Rules:
 - Do not name a language, framework, database or host anywhere except under Constraints, and only when the owner said it is fixed. "We use X at work" is a preference unless the owner says it is fixed.

@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+for (const key of Object.keys(process.env)) if (key.startsWith('GIT_')) delete process.env[key];
+
 export const PLUGIN = join(dirname(fileURLToPath(import.meta.url)), '..', 'plugins', 'factory');
 export const { install, mergeClaudeMd, mergeSettings } = await import(pathToFileURL(join(PLUGIN, 'scripts', 'install.mjs')));
 

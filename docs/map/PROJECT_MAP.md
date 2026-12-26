@@ -20,44 +20,46 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 
 | File | Lines | Purpose | Symbols |
 | --- | --- | --- | --- |
-| `install.mjs` | 171 |  | render, mergeSettings, mergeClaudeMd, dependabotConfig, install |
+| `install.mjs` | 221 |  | render, mergeSettings, mergeClaudeMd, dependabotConfig, install |
 | `learnings.mjs` | 163 |  | parse, load, find, privateTerms, scrub, writeIndex |
 | `mean.mjs` | 64 |  | patternsFile, load, add, isTask, guide |
-| `prereq.mjs` | 34 |  | prerequisites, prereqHash, runPrereqs |
-| `progress.mjs` | 135 |  | PLAN, parse, score, summary, refresh, addItem, setState, moveItem, seed |
-| `tools.mjs` | 244 |  | MANIFEST, SCOPES, which, sourceDir, scanRecord, skillTarget, detect, check, fetchTool, treeOf, knownScan, scanTargets |
-| `watch.mjs` | 72 |  | verdict, apply |
+| `prereq.mjs` | 37 |  | TIMEOUT_MS, prerequisites, prereqHash, runPrereqs |
+| `progress.mjs` | 136 |  | PLAN, parse, score, summary, refresh, addItem, setState, moveItem, seed |
+| `scantree.mjs` | 47 |  | scanTargets, gitEntries, copyScanned, treeOf |
+| `tools.mjs` | 250 |  | MANIFEST, SCOPES, which, sourceDir, scanRecord, skillTarget, detect, check, fetchTool, knownScan, scanTool, refuseLinks |
+| `watch.mjs` | 80 |  | worktreeSignal, verdict, apply |
+| `writer.mjs` | 75 | Writes factory files, stopping if git would ignore locked ones | writer |
 
 ## plugins/factory/templates/guard
 
 | File | Lines | Purpose | Symbols |
 | --- | --- | --- | --- |
-| `checks.mjs` | 117 |  | BASELINE, isTest, isChecked, countMarkers, sourceFiles, countComments, checkText, readBaseline, checkFiles, makeBaseline |
-| `config.mjs` | 110 |  | ROOT, MAX_OUTPUT, BUILTIN_PROTECTED, POLICY_ROOT, loadConfig, toRegex, matcher, canon, relative, run, tail, isEntry |
+| `checks.mjs` | 118 |  | BASELINE, isTest, isChecked, countMarkers, sourceFiles, countComments, checkText, readBaseline, checkFiles, makeBaseline |
+| `config.mjs` | 111 |  | ROOT, MAX_OUTPUT, BUILTIN_PROTECTED, POLICY_ROOT, loadConfig, toRegex, matcher, canon, relative, run, tail, isEntry |
 | `gate.mjs` | 79 |  | GATES, REPORTS, stepsFor, runGate, report |
 | `map.mjs` | 82 |  | MAP, PURPOSES, symbolsOf, render, checkMap, writeMap |
 | `merge.mjs` | 56 |  | problems |
-| `protected.mjs` | 86 |  | LOCK, isProtected, snapshot, diffLock, changedSince, checkLock, lockReport |
+| `protected.mjs` | 120 |  | LOCK, isProtected, snapshot, diffLock, changedSince, checkLock, lockReport |
 | `readme.mjs` | 21 |  | readmeFinding |
-| `review-size.mjs` | 43 |  | defaultBase, diffSize |
+| `review-size.mjs` | 73 |  | defaultBase, diffSize |
 | `selftest.mjs` | 88 |  | CASES, runSelftest |
-| `ship.mjs` | 86 |  | plan |
-| `unlock.mjs` | 28 |  |  |
+| `ship.mjs` | 89 |  | plan, closes |
+| `unlock.mjs` | 31 |  |  |
 | `verify.mjs` | 50 |  | checkCorrections, builtin |
-| `window.mjs` | 43 |  | WINDOW, readWindow, windowAllows |
+| `window.mjs` | 45 |  | WINDOW, readWindow, windowAllows |
 
 ## plugins/factory/templates/hooks
 
 | File | Lines | Purpose | Symbols |
 | --- | --- | --- | --- |
-| `fast-check.mjs` | 25 |  |  |
-| `guard-bash.mjs` | 65 |  |  |
+| `fast-check.mjs` | 63 |  |  |
+| `guard-bash.mjs` | 146 |  |  |
 | `guard-files.mjs` | 33 |  |  |
-| `lib.mjs` | 69 |  | config, readInput, block, git, nearestDir, branchOf, topOf, isMain, state, progressFile, readNote, CHECKPOINT |
+| `lib.mjs` | 70 |  | config, readInput, block, git, nearestDir, branchOf, topOf, isMain, state, progressFile, readNote, CHECKPOINT |
 | `pre-compact.mjs` | 17 |  |  |
 | `session-start.mjs` | 34 |  |  |
 | `step-counter.mjs` | 7 |  |  |
-| `verify-gate.mjs` | 32 |  |  |
+| `verify-gate.mjs` | 115 |  |  |
 
 ## scripts
 
