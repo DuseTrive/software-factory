@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync,mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -7,6 +7,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const SHIPPED = join(HERE, '..', 'learnings');
 const NAMESPACES = ['stack', 'setup', 'area', 'phase', 'os'];
 const MAX_BODY = 1200;
+const MAX_TITLE = 200;
 const GENERIC = new Set(['src', 'lib', 'app', 'api', 'web', 'test', 'tests', 'docs', 'main', 'index', 'core', 'utils', 'config', 'server', 'client', 'shared', 'common', 'scripts', 'tools', 'build', 'package', 'readme', 'project', 'module', 'types', 'models', 'services', 'components', 'hooks', 'guard', 'factory', 'claude', 'owner']);
 
 export function parse(text) {
@@ -55,7 +56,7 @@ export function privateTerms(project) {
   const config = readJson(join(root, '.factory', 'config.json'));
   const remote = git(root, 'config', '--get', 'remote.origin.url').replace(/\.git$/, '').split(/[/:]/).slice(-2);
   const OWN = /^(\.factory|\.claude|\.githooks|\.github|\.wrapup|docs\/factory|docs\/map)\/|^(CLAUDE|CORRECTIONS|README|LICENSE)\b/;
-  const files = git(root, 'ls-files', '--cached', '--others', '--exclude-standard').split('\n').filter((f) => f && !OWN.test(f));
+  const files = git(root, 'ls-files', '-z', '--cached', '--others', '--exclude-standard').split('\0').filter((f) => f && !OWN.test(f));
   const brief = existsSync(join(root, 'docs/factory/01-brief.md')) ? readFileSync(join(root, 'docs/factory/01-brief.md'), 'utf8') : '';
   const terms = [
     basename(root),
@@ -83,6 +84,39 @@ const PATTERNS = [
   ['long inline code', /`[^`\n]{61,}`/],
 ];
 
+const fold = (s) => s.normalize('NFKD').toLowerCase().replace(/[\p{M}\p{Cf}\p{Default_Ignorable_Code_Point}]/gu, '');
+const WORD = /[\p{L}\p{N}]+/gu;
+const ALNUM = /[\p{L}\p{N}]/u;
+
+function joined(folded) {
+  const starts = new Set();
+  const ends = new Set();
+  let letters = '';
+  for (const word of folded.match(WORD) ?? []) {
+    starts.add(letters.length);
+    letters += word;
+    ends.add(letters.length);
+  }
+  return { letters, starts, ends };
+}
+
+function occurs(haystack, needle, bounded) {
+  for (let at = haystack.indexOf(needle); needle && at !== -1; at = haystack.indexOf(needle, at + 1)) if (bounded(at, at + needle.length)) return true;
+  return false;
+}
+
+// WHY: indexOf over the joined words, not a regex with optional separators, so long terms cannot backtrack.
+function named(text, terms) {
+  const folded = fold(text);
+  const { letters, starts, ends } = joined(folded);
+  return terms.filter((term) => {
+    const whole = fold(term);
+    if (occurs(folded, whole, (from, to) => !ALNUM.test(folded.charAt(from - 1)) && !ALNUM.test(folded.charAt(to)))) return true;
+    const squashed = (whole.match(WORD) ?? []).join('');
+    return !whole.includes('/') && squashed.length >= 3 && occurs(letters, squashed, (from, to) => starts.has(from) && ends.has(to));
+  });
+}
+
 export function scrub(text, terms) {
   const lesson = parse(text);
   if (!lesson) return ['missing frontmatter (id, title, date, tags)'];
@@ -92,15 +126,12 @@ export function scrub(text, terms) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(lesson.date)) problems.push('date must be YYYY-MM-DD');
   if (!/^\d{4}-\d{2}-\d{2}-[a-z0-9-]{3,60}$/.test(lesson.id)) problems.push('id must be YYYY-MM-DD-short-slug');
   if (!lesson.title) problems.push('title is empty');
+  if (lesson.title.length > MAX_TITLE) problems.push(`title is ${lesson.title.length} characters, limit ${MAX_TITLE}`);
   if (!lesson.tags.length) problems.push('at least one tag is required');
   for (const tag of lesson.tags) if (!NAMESPACES.includes(tag.split(':')[0]) || !/^[a-z]+:[a-z0-9.+#-]+$/.test(tag)) problems.push(`tag "${tag}" must be <${NAMESPACES.join('|')}>:<value>`);
   if (lesson.body.length > MAX_BODY) problems.push(`body is ${lesson.body.length} characters, limit ${MAX_BODY}`);
   for (const [label, re] of PATTERNS) if (re.test(text)) problems.push(`contains a ${label}`);
-  const lower = text.toLowerCase();
-  for (const term of terms) {
-    const re = new RegExp(`(^|[^a-z0-9])${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z0-9]|$)`);
-    if (re.test(lower)) problems.push(`names something from the project: "${term}"`);
-  }
+  for (const term of named(text, terms)) problems.push(`names something from the project: "${term}"`);
   return problems;
 }
 
@@ -154,7 +185,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
         console.error(`learnings: ${basename(target)} already exists`);
         process.exit(1);
       }
-      copyFileSync(file, target);
+      writeFileSync(target, text);
       writeIndex(repoDir);
       console.log(`learnings: added ${basename(target)} and rebuilt INDEX.md`);
     } else console.log('learnings: clean');
