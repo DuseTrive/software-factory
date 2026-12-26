@@ -39,7 +39,7 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 | `gate.mjs` | 79 |  | GATES, REPORTS, stepsFor, runGate, report |
 | `map.mjs` | 82 |  | MAP, PURPOSES, symbolsOf, render, checkMap, writeMap |
 | `merge.mjs` | 56 |  | problems |
-| `protected.mjs` | 120 |  | LOCK, isProtected, snapshot, diffLock, changedSince, checkLock, lockReport |
+| `protected.mjs` | 125 |  | LOCK, isProtected, snapshot, diffLock, changedSince, checkLock, lockReport |
 | `readme.mjs` | 21 |  | readmeFinding |
 | `review-size.mjs` | 73 |  | defaultBase, diffSize |
 | `selftest.mjs` | 88 |  | CASES, runSelftest |

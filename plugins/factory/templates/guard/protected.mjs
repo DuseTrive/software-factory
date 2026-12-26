@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, readFileSync, writeFileSync } from 'node:fs';
+import { posix } from 'node:path';
 import { readWindow, windowAllows } from './window.mjs';
 import { BUILTIN_PROTECTED, ROOT, isEntry, loadConfig, matcher, relative } from './config.mjs';
 
@@ -29,7 +30,7 @@ export function snapshot() {
   for (const spec of config.protectedJsonKeys) out[spec] = jsonKeyHash(spec, (f) => readFileSync(`${ROOT}/${f}`, 'utf8'));
   const files = git('ls-files', '-z').split('\0').filter(Boolean);
   for (const f of files) {
-    if (f === LOCK || !matches(f) || gone(`${ROOT}/${f}`)) continue;
+    if (f === LOCK || !matches(f) || gone(f)) continue;
     try {
       out[f] = sha(readFileSync(`${ROOT}/${f}`, 'utf8'));
     } catch {
@@ -39,13 +40,17 @@ export function snapshot() {
   return out;
 }
 
-function gone(path) {
-  try {
-    lstatSync(path);
-    return false;
-  } catch (error) {
-    return error.code === 'ENOENT';
+// WHY: under a broken link every file gives ENOENT, so the nearest existing parent must be a real folder.
+function gone(file) {
+  for (let rel = file; rel !== '.'; rel = posix.dirname(rel)) {
+    try {
+      const info = lstatSync(`${ROOT}/${rel}`);
+      return rel !== file && info.isDirectory();
+    } catch (error) {
+      if (error.code !== 'ENOENT') return false;
+    }
   }
+  return true;
 }
 
 function relock() {
