@@ -1,10 +1,11 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, writeFileSync } from 'node:fs';
 import { readWindow, windowAllows } from './window.mjs';
 import { BUILTIN_PROTECTED, ROOT, isEntry, loadConfig, matcher, relative } from './config.mjs';
 
 export const LOCK = '.factory/protected.lock';
+const UNREADABLE = 'unreadable';
 
 const config = loadConfig();
 const matches = matcher([...BUILTIN_PROTECTED, ...config.protected]);
@@ -26,9 +27,44 @@ function jsonKeyHash(spec, read) {
 export function snapshot() {
   const out = {};
   for (const spec of config.protectedJsonKeys) out[spec] = jsonKeyHash(spec, (f) => readFileSync(`${ROOT}/${f}`, 'utf8'));
-  const files = git('ls-files').split('\n').filter(Boolean);
-  for (const f of files) if (f !== LOCK && matches(f)) out[f] = sha(readFileSync(`${ROOT}/${f}`, 'utf8'));
+  const files = git('ls-files', '-z').split('\0').filter(Boolean);
+  for (const f of files) {
+    if (f === LOCK || !matches(f) || gone(`${ROOT}/${f}`)) continue;
+    try {
+      out[f] = sha(readFileSync(`${ROOT}/${f}`, 'utf8'));
+    } catch {
+      out[f] = UNREADABLE;
+    }
+  }
   return out;
+}
+
+function gone(path) {
+  try {
+    lstatSync(path);
+    return false;
+  } catch (error) {
+    return error.code === 'ENOENT';
+  }
+}
+
+function relock() {
+  const now = snapshot();
+  const unreadable = Object.keys(now).filter((k) => now[k] === UNREADABLE);
+  if (unreadable.length) {
+    console.log(`protected: lock not written, cannot read: ${unreadable.join(', ')}`);
+    process.exitCode = 1;
+    return;
+  }
+  let old = {};
+  try {
+    old = JSON.parse(readFileSync(`${ROOT}/${LOCK}`, 'utf8'));
+  } catch {
+    console.log('protected: no readable old lock to compare with');
+  }
+  for (const k of Object.keys(old).filter((k) => !(k in now))) console.log(`protected: removed from the lock: ${k}`);
+  writeFileSync(`${ROOT}/${LOCK}`, `${JSON.stringify(now, null, 1)}\n`);
+  console.log(`protected: lock written (${Object.keys(now).length} entries). Review the diff, then commit ${LOCK}.`);
 }
 
 export function diffLock(lock, now) {
@@ -37,7 +73,7 @@ export function diffLock(lock, now) {
 }
 
 export function changedSince(base) {
-  const names = git('diff', '--name-only', `${base}...HEAD`).split('\n').filter(Boolean);
+  const names = git('diff', '--name-only', '-z', `${base}...HEAD`).split('\0').filter(Boolean);
   const hits = names.filter((f) => matches(f));
   for (const spec of config.protectedJsonKeys) {
     const before = jsonKeyHash(spec, (f) => git('show', `${base}:${f}`));
@@ -65,11 +101,8 @@ export function lockReport({ ci = false } = {}) {
 
 if (isEntry(import.meta.url)) {
   const args = process.argv.slice(2);
-  if (args.includes('--relock')) {
-    const now = snapshot();
-    writeFileSync(`${ROOT}/${LOCK}`, `${JSON.stringify(now, null, 1)}\n`);
-    console.log(`protected: lock written (${Object.keys(now).length} entries). Review the diff, then commit ${LOCK}.`);
-  } else if (args.includes('--base')) {
+  if (args.includes('--relock')) relock();
+  else if (args.includes('--base')) {
     const base = args[args.indexOf('--base') + 1];
     const hits = changedSince(base);
     const approved = Boolean(config.approvalLabel) && (process.env.PR_LABELS ?? '').split(',').filter(Boolean).includes(config.approvalLabel);

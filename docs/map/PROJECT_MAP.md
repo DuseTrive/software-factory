@@ -20,7 +20,7 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 
 | File | Lines | Purpose | Symbols |
 | --- | --- | --- | --- |
-| `install.mjs` | 249 |  | render, mergeSettings, mergeClaudeMd, dependabotConfig, install |
+| `install.mjs` | 221 |  | render, mergeSettings, mergeClaudeMd, dependabotConfig, install |
 | `learnings.mjs` | 207 |  | parse, load, find, privateTerms, scrub, writeIndex |
 | `mean.mjs` | 64 |  | patternsFile, load, add, isTask, guide |
 | `prereq.mjs` | 37 |  | TIMEOUT_MS, prerequisites, prereqHash, runPrereqs |
@@ -28,17 +28,18 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 | `scantree.mjs` | 47 |  | scanTargets, gitEntries, copyScanned, treeOf |
 | `tools.mjs` | 250 |  | MANIFEST, SCOPES, which, sourceDir, scanRecord, skillTarget, detect, check, fetchTool, knownScan, scanTool, refuseLinks |
 | `watch.mjs` | 80 |  | worktreeSignal, verdict, apply |
+| `writer.mjs` | 75 | Writes factory files, stopping if git would ignore locked ones | writer |
 
 ## plugins/factory/templates/guard
 
 | File | Lines | Purpose | Symbols |
 | --- | --- | --- | --- |
-| `checks.mjs` | 117 |  | BASELINE, isTest, isChecked, countMarkers, sourceFiles, countComments, checkText, readBaseline, checkFiles, makeBaseline |
+| `checks.mjs` | 118 |  | BASELINE, isTest, isChecked, countMarkers, sourceFiles, countComments, checkText, readBaseline, checkFiles, makeBaseline |
 | `config.mjs` | 111 |  | ROOT, MAX_OUTPUT, BUILTIN_PROTECTED, POLICY_ROOT, loadConfig, toRegex, matcher, canon, relative, run, tail, isEntry |
 | `gate.mjs` | 79 |  | GATES, REPORTS, stepsFor, runGate, report |
 | `map.mjs` | 82 |  | MAP, PURPOSES, symbolsOf, render, checkMap, writeMap |
 | `merge.mjs` | 56 |  | problems |
-| `protected.mjs` | 87 |  | LOCK, isProtected, snapshot, diffLock, changedSince, checkLock, lockReport |
+| `protected.mjs` | 120 |  | LOCK, isProtected, snapshot, diffLock, changedSince, checkLock, lockReport |
 | `readme.mjs` | 21 |  | readmeFinding |
 | `review-size.mjs` | 73 |  | defaultBase, diffSize |
 | `selftest.mjs` | 88 |  | CASES, runSelftest |
