@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, before, test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { git, sh } from './helpers.mjs';
 
-const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
+let REPO = dirname(fileURLToPath(import.meta.url));
+while (!existsSync(join(REPO, 'plugins', 'factory')) && dirname(REPO) !== REPO) REPO = dirname(REPO);
 const SKILL = 'plugins/factory/skills/lock/SKILL.md';
 const MANIFEST = 'plugins/factory/references/tools.json';
 const FAKE = `
@@ -17,6 +18,7 @@ globalThis.fetch = async (url) => {
   const body = String(url).endsWith('schedule.json') ? world.schedule : String(url).includes('/commits/') ? { sha: world.head } : { tag_name: world.tag };
   return { ok: !fault, status: fault?.status ?? 200, json: async () => body };
 };`;
+const TOOLS = [{ name: 'a', repo: 'x/tagged', pin: 'v1.0.0' }, { name: 'b', repo: 'x/committed', pin: 'abc1234' }];
 const WORLD = {
   schedule: { v24: { lts: '2000-01-01', end: '2999-01-01' }, v26: { lts: '2001-01-01', end: '2999-01-01' }, v28: { lts: '2998-01-01', end: '2999-01-01' } },
   tag: 'v1.0.0',
@@ -35,7 +37,8 @@ before(() => {
   git(dir, 'init', '-q', '-b', 'main');
   put('README.md', 'Needs Node 26 or newer.\n');
   put(SKILL, 'Node 26 or newer\n');
-  put(MANIFEST, JSON.stringify({ node: { floor: 26 }, tools: [{ name: 'a', repo: 'x/tagged', pin: 'v1.0.0' }, { name: 'b', repo: 'x/committed', pin: 'abc1234' }] }));
+  put(MANIFEST, JSON.stringify({ node: { floor: 26 }, tools: TOOLS }));
+  git(dir, 'config', 'commit.gpgsign', 'false');
   mkdirSync(join(dir, 'scripts'));
   copyFileSync(join(REPO, 'scripts', 'freshness.mjs'), join(dir, 'scripts', 'freshness.mjs'));
   git(dir, 'add', '.');
@@ -81,7 +84,8 @@ test('step 3: a commit pin behind is listed', () => {
   stale({ head: 'f'.repeat(40) }, /x\/committed: pinned abc1234, latest fffffff/);
 });
 
-test('done when: the output lists each stale item once', () => {
+test('done when: the output lists each stale item once, even a pin the manifest holds twice', () => {
+  put(MANIFEST, JSON.stringify({ node: { floor: 26 }, tools: [...TOOLS, { ...TOOLS[0], name: 'c' }] }));
   const out = stale({ tag: 'v2.0.0', head: 'f'.repeat(40) });
   assert.equal(out.trim().split('\n').filter((l) => l.startsWith('- ')).length, 2);
 });
@@ -123,6 +127,13 @@ test('step 4: CI opens or comments on one freshness issue only when something is
   assert.match(workflow(), /if: steps\.check\.outputs\.stale == '1'/);
   assert.match(workflow(), /gh issue list --label freshness --state open/);
   assert.match(workflow(), /then gh issue comment "\$n" -F report\.md; else gh issue create .*--label freshness -F report\.md/);
+});
+
+test('step 4: the freshness step runs before the issue step and cannot be ignored', () => {
+  const job = workflow().split(/^  (?=[\w-]+:$)/m).find((part) => part.startsWith('freshness:'));
+  const checkAt = job.indexOf('node scripts/freshness.mjs');
+  assert.ok(checkAt >= 0 && checkAt < job.indexOf('gh issue'));
+  assert.doesNotMatch(job, /continue-on-error/);
 });
 
 test('failure: CI fails the job on a check error, before any issue step', () => {
