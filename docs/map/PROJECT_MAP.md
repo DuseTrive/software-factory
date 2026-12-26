@@ -21,7 +21,7 @@ From `docs/factory/03-flows.md`. To check a flow, run its tests; a flow with non
 | File | Lines | Purpose | Symbols |
 | --- | --- | --- | --- |
 | `install.mjs` | 249 |  | render, mergeSettings, mergeClaudeMd, dependabotConfig, install |
-| `instincts.mjs` | 120 | Keeps learned habits with confidence and drafts lessons from them |  |
+| `instincts.mjs` | 124 | Keeps learned habits with confidence and drafts lessons from them |  |
 | `learnings.mjs` | 163 |  | parse, load, find, privateTerms, scrub, writeIndex |
 | `mean.mjs` | 64 |  | patternsFile, load, add, isTask, guide |
 | `prereq.mjs` | 37 |  | TIMEOUT_MS, prerequisites, prereqHash, runPrereqs |
