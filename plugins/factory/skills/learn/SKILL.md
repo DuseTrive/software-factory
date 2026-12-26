@@ -46,7 +46,7 @@ Tags (lower case, as many as apply, at least one):
 - `phase:` where it applies (`phase:discover`, `phase:decide`, `phase:lock`, `phase:build`).
 - `os:` only when it is specific to one (`os:windows`).
 
-Reuse existing tags before inventing one: `learnings.mjs tags`. Body at most 1200 characters. Generic placeholders ("an outside system", "the vendor client") instead of names. No code blocks.
+Reuse existing tags before inventing one: `node "${CLAUDE_PLUGIN_ROOT}/scripts/learnings.mjs" tags`. Body at most 1200 characters. Generic placeholders ("an outside system", "the vendor client") instead of names. No code blocks.
 
 ## 3. Check it
 
