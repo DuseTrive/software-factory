@@ -25,12 +25,15 @@ function tree(dir) {
   return Object.fromEntries(files.sort().map((path) => [path, readFileSync(path, 'utf8')]));
 }
 
+const hooksPath = (dir) => sh(dir, 'git', 'config', '--local', '--get', 'core.hooksPath').stdout;
+
 function assertStops(dir, ...flags) {
   const before = tree(dir);
+  const hooksBefore = hooksPath(dir);
   const result = run(dir, ...flags);
   assert.notEqual(result.status, 0, result.out);
   assert.deepEqual(tree(dir), before);
-  assert.equal(sh(dir, 'git', 'config', '--local', '--get', 'core.hooksPath').stdout, '');
+  assert.equal(hooksPath(dir), hooksBefore);
   return result.out;
 }
 
@@ -93,6 +96,13 @@ test('only the untracked files under an ignored folder are named', () => {
   const out = assertStops(dir);
   assert.match(out, /guard-bash\.mjs/);
   assert.doesNotMatch(out, /guard-files\.mjs/);
+});
+
+test('an ignored untracked factory file already on disk stops the install', () => {
+  const dir = installedAndTracked();
+  git(dir, 'rm', '-q', '--cached', '.claude/hooks/guard-bash.mjs');
+  ignore(dir, '.claude/');
+  assert.match(assertStops(dir), /guard-bash\.mjs/);
 });
 
 test('ignored files that are not locked do not stop an install', () => {
