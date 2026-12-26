@@ -8,7 +8,7 @@ import { PLUGIN, git, locked, node } from './helpers.mjs';
 const temp = (name) => mkdtempSync(join(tmpdir(), `factory-${name}-`));
 const script = join(PLUGIN, 'scripts', 'learnings.mjs');
 
-const dir = locked({ owner: 'Quentin Vale', privateTerms: ['acmewidget'] });
+const dir = locked({ owner: 'Quentin Vale', privateTerms: ['acmewidget', 'pid', 'cr\u00e8me br\u00fbl\u00e9e', 'z\u00f6ebox'] });
 git(dir, 'remote', 'add', 'origin', 'https://example.invalid/bluebarn/nightjar.git');
 git(dir, 'config', 'user.name', 'Harriet Quill');
 git(dir, 'config', 'user.email', 'hquill@example.invalid');
@@ -21,9 +21,9 @@ const clone = temp('clone');
 git(clone, 'init', '-q', '-b', 'learn/sample');
 const shelf = join(clone, 'plugins', 'factory', 'learnings');
 
-const lesson = (body, { id = '2026-01-01-sample-lesson', extra = '', date = '2026-01-01' } = {}) => {
+const lesson = (body, { id = '2026-01-01-sample-lesson', extra = '', date = '2026-01-01', title = 'Do the thing' } = {}) => {
   const file = join(temp('lesson'), 'lesson.md');
-  writeFileSync(file, `---\nid: ${id}\ntitle: Do the thing\ndate: ${date}\ntags: [stack:any, area:hooks]\n${extra}---\n${body}\n`);
+  writeFileSync(file, `---\nid: ${id}\ntitle: ${title}\ndate: ${date}\ntags: [stack:any, area:hooks]\n${extra}---\n${body}\n`);
   return file;
 };
 
@@ -122,3 +122,89 @@ for (const [where, options] of [
     assert.doesNotMatch(existsSync(filed) ? readFileSync(filed, 'utf8') : '', /acmewidget/);
   });
 }
+
+const refusedByBoth = (body, options, reason = /names something from the project/) => {
+  const file = lesson(body, options);
+  const repo = temp('split');
+  for (const r of [check(file), add(file, repo)]) {
+    assert.equal(r.status, 1, r.stdout);
+    assert.match(r.stderr, reason);
+  }
+  assert.deepEqual(readdirSync(repo), []);
+};
+
+for (const [form, separator] of [
+  ['a line break', '\n'],
+  ['a double space', '  '],
+  ['a tab', '\t'],
+  ['a non-breaking space', '\u00a0'],
+  ['a hyphen', '-'],
+  ['an underscore', '_'],
+  ['nothing', ''],
+]) {
+  test(`step 2: a two-word term joined by ${form} is refused`, () => {
+    refusedByBoth(`Problem: moonlit${separator}ledger broke.`);
+  });
+  if (separator) {
+    test(`step 2: a one-word term split by ${form} is refused`, () => {
+      refusedByBoth(`Problem: acme${separator}widget broke.`);
+    });
+  }
+}
+
+const fullWidth = (word) => word.replace(/[a-z]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0xfee0));
+
+for (const [form, text] of [
+  ['a zero-width space in one word', 'acme\u200bwidget'],
+  ['a zero-width joiner in one word', 'acme\u200dwidget'],
+  ['a soft hyphen in one word', 'acme\u00adwidget'],
+  ['a zero-width space in two words', 'moon\u200blit ledger'],
+  ['a soft hyphen in two words', 'moonlit led\u00adger'],
+  ['full-width letters in one word', fullWidth('acmewidget')],
+  ['full-width letters in two words', `${fullWidth('moonlit')} ${fullWidth('ledger')}`],
+  ['decomposed accents in one word', 'zo\u0308ebox'],
+  ['decomposed accents in two words', 'cre\u0300me bru\u0302le\u0301e'],
+]) {
+  test(`step 2: a term hidden by ${form} is refused`, () => refusedByBoth(`Problem: ${text} broke.`));
+}
+
+for (const [form, slug] of [
+  ['one word', 'acmewidget'],
+  ['one word split', 'acme-widget'],
+  ['two words', 'moonlit-ledger'],
+]) {
+  test(`step 2: a term of ${form} in the lesson id is refused`, () => {
+    refusedByBoth(CLEAN, { id: `2026-01-01-${slug}-fix` });
+  });
+}
+
+test('step 2: a title over 200 characters is refused', () => {
+  refusedByBoth(CLEAN, { title: 'word '.repeat(41).trim() }, /title/);
+});
+
+for (const [kind, body] of [
+  ['the common words of a term apart', 'Problem: the widget and the ledger ran under moonlit skies.'],
+  ['a short term inside a longer word', 'Problem: a rapid retry hid the fault.'],
+]) {
+  test(`step 2: a lesson with ${kind} passes`, () => {
+    const r = check(lesson(body));
+    assert.equal(r.status, 0, r.stderr);
+  });
+}
+
+test('step 2: a short term on its own is refused', () => refusedByBoth('Problem: the pid was stale.'));
+
+test('step 2: every shipped lesson passes against this project', () => {
+  const shipped = join(PLUGIN, 'learnings');
+  for (const name of readdirSync(shipped).filter((f) => f !== 'INDEX.md')) {
+    const r = check(join(shipped, name));
+    assert.equal(r.status, 0, `${name}: ${r.stderr}`);
+  }
+});
+
+test('step 3: add files exactly the bytes that were checked', () => {
+  const file = lesson('Problem: caf\u00e9  checks\tran.\r\nFix: pass a list.\r\n');
+  const repo = temp('bytes');
+  assert.equal(add(file, repo).status, 0);
+  assert.deepEqual(readFileSync(join(repo, 'plugins', 'factory', 'learnings', '2026-01-01-sample-lesson.md')), readFileSync(file));
+});
