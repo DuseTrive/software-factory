@@ -23,8 +23,6 @@ If a lesson cannot be stated without one of these, it is not a factory lesson. K
 
 Sources: `CORRECTIONS.md` rows that are `done`, fixed issues in `.wrapup/ISSUES.md`, gaps found in the guard or the skills. Keep a lesson only if all are true: it would have saved time on a different project; it is about method, tooling or setup, not about this project's domain; it is not already in the factory (`node "${CLAUDE_PLUGIN_ROOT}/scripts/learnings.mjs" find --any --tags <tags>`).
 
-A habit that held in two projects is also a source: `node "${CLAUDE_PLUGIN_ROOT}/scripts/instincts.mjs" promote <slug> --project .` prints a draft lesson. Treat it as a draft: rewrite it as below, then check, show and send it like any other.
-
 ## 2. Write it
 
 A scratch file outside the repository's tracked files, in this form:
@@ -46,7 +44,7 @@ Tags (lower case, as many as apply, at least one):
 - `phase:` where it applies (`phase:discover`, `phase:decide`, `phase:lock`, `phase:build`).
 - `os:` only when it is specific to one (`os:windows`).
 
-Reuse existing tags before inventing one: `node "${CLAUDE_PLUGIN_ROOT}/scripts/learnings.mjs" tags`. Body at most 1200 characters. Generic placeholders ("an outside system", "the vendor client") instead of names. No code blocks.
+Reuse existing tags before inventing one: `learnings.mjs tags`. Body at most 1200 characters. Generic placeholders ("an outside system", "the vendor client") instead of names. No code blocks.
 
 ## 3. Check it
 
