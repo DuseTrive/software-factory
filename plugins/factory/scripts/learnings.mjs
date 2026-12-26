@@ -87,14 +87,16 @@ export function scrub(text, terms) {
   const lesson = parse(text);
   if (!lesson) return ['missing frontmatter (id, title, date, tags)'];
   const problems = [];
+  const header = text.replace(/\r\n/g, '\n').split('\n---\n')[0].split('\n').slice(1);
+  if (header.some((line) => !/^(id|title|date|tags):/.test(line))) problems.push('frontmatter may hold only id, title, date and tags');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(lesson.date)) problems.push('date must be YYYY-MM-DD');
   if (!/^\d{4}-\d{2}-\d{2}-[a-z0-9-]{3,60}$/.test(lesson.id)) problems.push('id must be YYYY-MM-DD-short-slug');
   if (!lesson.title) problems.push('title is empty');
   if (!lesson.tags.length) problems.push('at least one tag is required');
   for (const tag of lesson.tags) if (!NAMESPACES.includes(tag.split(':')[0]) || !/^[a-z]+:[a-z0-9.+#-]+$/.test(tag)) problems.push(`tag "${tag}" must be <${NAMESPACES.join('|')}>:<value>`);
   if (lesson.body.length > MAX_BODY) problems.push(`body is ${lesson.body.length} characters, limit ${MAX_BODY}`);
-  const whole = `${lesson.id}\n${lesson.title}\n${lesson.tags.join(' ')}\n${lesson.body}`;
-  for (const [label, re] of PATTERNS) if (re.test(whole)) problems.push(`contains a ${label}`);
-  const lower = whole.toLowerCase();
+  for (const [label, re] of PATTERNS) if (re.test(text)) problems.push(`contains a ${label}`);
+  const lower = text.toLowerCase();
   for (const term of terms) {
     const re = new RegExp(`(^|[^a-z0-9])${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z0-9]|$)`);
     if (re.test(lower)) problems.push(`names something from the project: "${term}"`);
