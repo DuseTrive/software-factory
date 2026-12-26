@@ -27,7 +27,7 @@ export function snapshot() {
   const out = {};
   for (const spec of config.protectedJsonKeys) out[spec] = jsonKeyHash(spec, (f) => readFileSync(`${ROOT}/${f}`, 'utf8'));
   const files = git('ls-files').split('\n').filter(Boolean);
-  for (const f of files) if (f !== LOCK && matches(f)) out[f] = sha(readFileSync(`${ROOT}/${f}`, 'utf8'));
+  for (const f of files) if (f !== LOCK && matches(f) && existsSync(`${ROOT}/${f}`)) out[f] =sha(readFileSync(`${ROOT}/${f}`, 'utf8'));
   return out;
 }
 
