@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, before, test } from 'node:test';
@@ -50,6 +50,59 @@ test('step 1 and never: a changed locked file fails and is named', () => {
 test('step 1: a removed locked file fails', () => {
   rmSync(join(dir, '.claude', 'agents', 'reviewer.md'));
   fails(/protected\/lock \.claude\/agents\/reviewer\.md: removed/);
+});
+
+const AGENT = '.claude/agents/reviewer.md';
+const relock = () => node(dir, '.factory/guard/protected.mjs', '--relock');
+const lockHas = (file) => file in JSON.parse(readFileSync(join(dir, '.factory/protected.lock'), 'utf8'));
+const commitAll = () => {
+  git(dir, 'add', '-A');
+  const commit = sh(dir, 'git', 'commit', '-q', '-m', 'owner change');
+  assert.equal(commit.status, 0, commit.stdout + commit.stderr);
+};
+
+test('step 1: a relock names each entry it drops, and verify passes once committed', () => {
+  rmSync(join(dir, AGENT));
+  const result = relock();
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.equal(lockHas(AGENT), false);
+  assert.match(result.stdout, /(remov|drop)[^\n]*reviewer\.md|reviewer\.md[^\n]*(remov|drop)/i);
+  commitAll();
+  const after = verify();
+  assert.equal(after.status, 0, after.stdout + after.stderr);
+});
+
+const lockQuoted = () => {
+  git(dir, 'config', 'core.quotepath', 'true');
+  mkdirSync(join(dir, 'tests/flows'), { recursive: true });
+  put('tests/flows/é.js', 'export const a = 1;\n');
+  git(dir, 'add', 'tests/flows');
+  assert.equal(relock().status, 0);
+  commitAll();
+};
+
+test('step 1: an edit to a locked file whose name git quotes fails and is named', () => {
+  lockQuoted();
+  put('tests/flows/é.js', 'export const a = 2;\n');
+  fails(/protected\/lock tests\/flows\/é\.js: changed/);
+});
+
+test('step 1: deleting a locked file whose name git quotes fails and is named', () => {
+  lockQuoted();
+  rmSync(join(dir, 'tests/flows/é.js'));
+  fails(/protected\/lock tests\/flows\/é\.js: removed/);
+});
+
+test('never: a locked file replaced by a broken link is not accepted as a removal', (t) => {
+  rmSync(join(dir, AGENT));
+  symlinkSync(join(dir, 'no-such-target'), join(dir, AGENT), 'junction');
+  // WHY: git reset cannot clear a dangling junction on Windows, which would break the later tests.
+  t.after(() => unlinkSync(join(dir, AGENT)));
+  const before = verify();
+  assert.equal(before.status, 1, before.stdout + before.stderr);
+  assert.doesNotMatch(before.stdout, /reviewer\.md: removed/);
+  const result = relock();
+  assert.ok(result.status !== 0 || lockHas(AGENT), `relock dropped the entry: ${result.stdout}`);
 });
 
 test('step 1: a file added to a locked path fails', () => {
