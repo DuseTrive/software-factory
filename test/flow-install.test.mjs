@@ -25,21 +25,38 @@ const OWN = {
   'docs/map/purposes.json': '{"src/main.py":"mine"}\n',
   '.wrapup/STATE.md': 'my state\n',
 };
-const SETTINGS = { model: 'mine', permissions: { deny: ['Read(x)'], allow: ['Bash(ls:*)'] }, hooks: { Stop: [{ hooks: [{ type: 'command', command: 'echo mine' }] }] } };
+const SETTINGS = { model: 'mine', permissions: { deny: ['Read(x)'], allow: ['Bash(ls:*)'], ask: ['Bash(deploy:*)'] }, hooks: { Stop: [{ hooks: [{ type: 'command', command: 'echo mine' }] }] } };
+const WIRED = { PreToolUse: ['guard-files', 'guard-bash'], PostToolUse: ['fast-check', 'step-counter'], PreCompact: ['pre-compact'], SessionStart: ['session-start'], Stop: ['verify-gate'], SubagentStop: ['verify-gate'] };
+const unsigned = (dir) => {
+  git(dir, 'config', 'commit.gpgsign', 'false');
+  return dir;
+};
+const bare = (dir) => {
+  git(dir, 'init', '-q');
+  return unsigned(dir);
+};
+// WHY: the helper commits before the new repository can be configured, so the environment covers that commit.
+const repo = () => {
+  Object.assign(process.env, { GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'commit.gpgsign', GIT_CONFIG_VALUE_0: 'false' });
+  return unsigned(project());
+};
 let dir;
 let first;
+let bad;
 
 before(() => {
-  dir = project();
+  dir = repo();
   for (const [rel, text] of Object.entries(OWN)) write(dir, rel, text);
   write(dir, '.claude/settings.json', JSON.stringify(SETTINGS));
   write(dir, 'CLAUDE.md', '# Mine\n\nKeep this.\n');
   first = run(dir);
+  bad = repo();
+  git(bad, 'add', '.');
+  git(bad, 'commit', '-q', '-m', 'clean state');
 });
 
 test('step 1: a missing config is written from the example and the installer stops', () => {
-  const fresh = mkdtempSync(join(tmpdir(), 'factory-test-'));
-  git(fresh, 'init', '-q');
+  const fresh = bare(mkdtempSync(join(tmpdir(), 'factory-test-')));
   const result = run(fresh);
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /Fill it in/);
@@ -49,7 +66,8 @@ test('step 1: a missing config is written from the example and the installer sto
 });
 
 const refuses = (breakIt, message) => {
-  const bad = project();
+  git(bad, 'reset', '-q', '--hard');
+  git(bad, 'clean', '-qfd');
   breakIt(bad);
   const snapshot = tree(bad);
   const result = run(bad);
@@ -101,7 +119,15 @@ test('step 3 and never: settings gain deny rules and hooks and keep the project\
   assert.ok(settings.permissions.deny.includes('Edit(/.factory/**)'));
   assert.ok(settings.hooks.Stop.some((e) => e.hooks[0].command === 'echo mine'));
   assert.equal(settings.hooks.Stop.length, 2);
-  assert.ok(settings.hooks.PreToolUse.length >= 2);
+  assert.ok(settings.permissions.ask.includes('Bash(deploy:*)'));
+});
+
+test('step 3: every hook event is wired to its factory hook', () => {
+  const { hooks } = JSON.parse(read(dir, '.claude/settings.json'));
+  for (const [event, names] of Object.entries(WIRED)) {
+    const commands = (hooks[event] ?? []).flatMap((e) => e.hooks.map((h) => h.command)).join('\n');
+    for (const name of names) assert.ok(commands.includes(`/.claude/hooks/${name}.mjs`), `${event} ${name}`);
+  }
 });
 
 test('step 4 and never: the factory section goes between markers and keeps other text', () => {
@@ -118,9 +144,17 @@ test('step 5 and never: existing CI, template, corrections, purposes and notes a
 
 test('step 5: the missing ones are created', () => {
   for (const rel of ['.wrapup/DECISIONS.md', '.wrapup/ISSUES.md', '.wrapup/LOG.md']) assert.ok(existsSync(join(dir, rel)), rel);
-  const empty = project();
+  const empty = repo();
   assert.equal(run(empty).status, 0);
   for (const rel of Object.keys(OWN)) assert.ok(existsSync(join(empty, rel)), rel);
+});
+
+test('step 4 and never: a reinstall leaves text after the end marker unchanged', () => {
+  const after = () => read(dir, 'CLAUDE.md').split('<!-- factory:end -->')[1];
+  write(dir, 'CLAUDE.md', `${read(dir, 'CLAUDE.md')}\n## Later\n\nMine too.\n`);
+  const mine = after();
+  assert.equal(run(dir).status, 0);
+  assert.equal(after(), mine);
 });
 
 test('branch: running again gives the same result', () => {
@@ -134,7 +168,7 @@ test('writes and never: nothing is written outside the project folder', () => {
   const parent = mkdtempSync(join(tmpdir(), 'factory-test-'));
   const inner = join(parent, 'app');
   mkdirSync(inner);
-  git(inner, 'init', '-q');
+  bare(inner);
   write(inner, '.factory/config.json', '{"owner":"Tester"}');
   write(parent, 'neighbour.txt', 'x');
   assert.equal(run(inner).status, 0);
