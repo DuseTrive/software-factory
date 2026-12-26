@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync,mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -87,7 +87,7 @@ const PATTERNS = [
 ];
 
 const INVISIBLE = /[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu;
-const fold = (s) => s.normalize('NFKD').toLowerCase().replace(INVISIBLE, '').replace(/\p{M}/gu, '');
+const fold = (s, gap = '') => s.normalize('NFKD').toLowerCase().replace(INVISIBLE, gap).replace(/\p{M}/gu, '');
 const WORD = /[\p{Script=Latin}\p{Nd}]+|[^\P{L}\p{Script=Latin}]+/gu;
 const NEIGHBOUR = /[\p{Script=Latin}\p{Nd}]/u;
 
@@ -109,20 +109,19 @@ function first(haystack, needle, bounded) {
 }
 
 // WHY: indexOf over the joined words, not a regex with optional separators, so long terms cannot backtrack.
-function named(text, terms) {
-  const folded = fold(text);
+function named(folded, terms) {
   const { letters, starts, ends } = joined(folded);
   const alone = (from, to) => !NEIGHBOUR.test(folded.charAt(from - 1)) && !NEIGHBOUR.test(folded.charAt(to));
   const loosely = (whole) => {
     const squashed = (whole.match(WORD) ?? []).join('');
-    if (whole.includes('/') || squashed.length < 3) return null;
+    if (squashed.length < 3) return null;
     const hit = first(letters, squashed, (from, to) => starts.has(from) && ends.has(to));
     return hit && [starts.get(hit[0]), ends.get(hit[1])];
   };
   return terms.flatMap((term) => {
     const whole = fold(term);
     const hit = first(folded, whole, alone) ?? (terms.files?.has(term) ? null : loosely(whole));
-    return hit ? [{ term, words: folded.slice(...hit).replace(/\s+/g, ' ') }] : [];
+    return hit ? [[term, folded.slice(...hit).replace(/\s+/g, ' ')]] : [];
   });
 }
 
@@ -142,7 +141,8 @@ export function scrub(text, terms) {
   if (lesson.body.length > MAX_BODY) problems.push(`body is ${lesson.body.length} characters, limit ${MAX_BODY}`);
   const bare = text.replace(INVISIBLE, '');
   for (const [label, re] of PATTERNS) if (re.test(text) || re.test(bare)) problems.push(`contains a ${label}`);
-  for (const { term, words } of named(text, terms)) problems.push(`names something from the project: "${term}" (matched "${words}")`);
+  const found = new Map(['', ' '].flatMap((gap) => named(fold(text, gap), terms)));
+  for (const [term, words] of found) problems.push(`names something from the project: "${term}" (matched "${words}")`);
   return problems;
 }
 
